@@ -53,9 +53,11 @@ jobs:
 
       - name: Package complete Studio source and built app
         run: |
-          mkdir -p artifacts
-          zip -qr artifacts/Antenehe-AI-STUDIO-v0.7.0-FULL.zip . \
-            -x ".git/*" "node_modules/*" "artifacts/*"
+          mkdir -p artifacts release
+          git archive --format=tar HEAD | tar -xf - -C release
+          cp -a dist release/dist
+          (cd release && zip -qr "$GITHUB_WORKSPACE/artifacts/Antenehe-AI-STUDIO-v0.7.0-FULL.zip" .)
+          rm -rf release
       - uses: actions/upload-artifact@v4
         with:
           name: Antenehe-AI-STUDIO-v0.7.0-FULL
