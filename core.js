@@ -1,4 +1,4 @@
-export const APP_VERSION = "0.5.0";
+export const APP_VERSION = "0.6.0";
 export const MODEL_CATALOG = {
   llm: {id:"google/gemma-4-E2B-it-qat-mobile-transformers",license:"Apache-2.0",size:"2.34 GB",status:"open-weights; local runtime required"},
   tts: [
@@ -51,11 +51,11 @@ export const FIELDS = {
 export function uid(prefix="item"){return prefix+"_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,8)}
 export function createProject(){
  const records={}; for(const d of DEPARTMENTS)if(d.collection)records[d.collection]=[];
- return {schemaVersion:3,id:uid("project"),title:"አዲስ ፊልም",language:"am",genre:"ድራማ",format:"Short film",logline:"",premise:"",synopsis:"",theme:"",acts:[{name:"Act I",summary:""},{name:"Act II",summary:""},{name:"Act III",summary:""}],screenplay:"",scenes:[],records,qualityEvidence:{},createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};
+ return {schemaVersion:4,id:uid("project"),title:"አዲስ ፊልም",language:"am",genre:"ድራማ",format:"Short film",logline:"",premise:"",synopsis:"",theme:"",acts:[{name:"Act I",summary:""},{name:"Act II",summary:""},{name:"Act III",summary:""}],screenplay:"",scenes:[],records,qualityEvidence:{},aiDrafts:[],createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};
 }
 export function migrateProject(input){
  if(!input||typeof input!=="object"||Array.isArray(input))throw new Error("የፕሮጀክት ፋይሉ ትክክል አይደለም።");
- const fresh=createProject(),p={...fresh,...input}; p.schemaVersion=3;
+ const fresh=createProject(),p={...fresh,...input}; p.schemaVersion=4;\n p.aiDrafts=Array.isArray(input.aiDrafts)?input.aiDrafts.filter(d=>d&&typeof d==="object"&&typeof d.id==="string"&&typeof d.content==="string"):[];
  p.scenes=Array.isArray(input.scenes)?input.scenes:[];
  p.acts=Array.isArray(input.acts)&&input.acts.length?input.acts:fresh.acts;
  p.records={...fresh.records,...(input.records||{})};
