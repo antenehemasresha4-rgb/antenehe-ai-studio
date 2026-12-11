@@ -1,5 +1,5 @@
-const CACHE="antenehe-studio-shell-v5";
-const FILES=["./","./index.html","./styles.css","./app.js","./core.js","./cloud-media-lab.js","./movie-studio.js","./workflows/z-image-turbo-api.json","./workflows/wan2.2-ti2v-5b-api.json","./manifest.json","./assets/app-icon.svg"];
+const CACHE="antenehe-studio-shell-v6";
+const FILES=["./","./index.html","./styles.css","./app.js","./core.js","./cloud-media-lab.js","./movie-studio.js","./audio-studio.js","./workflows/z-image-turbo-api.json","./workflows/wan2.2-ti2v-5b-api.json","./manifest.json","./assets/app-icon.svg"];
 self.addEventListener("install",event=>{
  event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES)).then(()=>self.skipWaiting()));
 });
