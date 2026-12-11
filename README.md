@@ -43,6 +43,8 @@ The app links out to tools; the tools are not bundled into the static site.
 | [Gemma 4 E2B Mobile QAT](https://huggingface.co/google/gemma-4-E2B-it-qat-mobile-transformers) | Apache 2.0; 2.34 GB open weights | Local LLM candidate. The mobile QAT format is not verified as directly executable in this browser app. |
 | [Amharic OmniVoice TTS](https://huggingface.co/gheero-Leyu/amharic-omnivoice-tts) | Apache 2.0; ~612 MB | Amharic TTS candidate; pronunciation/runtime still need validation. |
 | [MMS Amharic TTS fine-tune](https://huggingface.co/natidotnet/mms-tts-amharic-finetuned) | CC BY 4.0; ~36 MB | Small TTS candidate; attribution is required. Check the upstream card and data terms. |
+| [FLUX.1 Schnell](https://huggingface.co/black-forest-labs/FLUX.1-schnell) | Apache-2.0 model weights | Hosted text-to-image through an inspected public ZeroGPU Space. |
+| [Wan2.2 TI2V-5B](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B) | Apache-2.0 model weights | Hosted image-to-video through an inspected public ZeroGPU Space. |
 | [Wan2.1 T2V 1.3B](https://huggingface.co/Wan-AI/Wan2.1-T2V-1.3B) | Apache 2.0 open weights | Local video generation candidate. The model card reports 8.19 GB VRAM for the 1.3B model; not a cloud-free or phone-ready service. |
 | [Ollama](https://github.com/ollama/ollama) | MIT | Local model runtime on a compatible computer. |
 | [ComfyUI](https://github.com/comfyanonymous/ComfyUI) | GPL-3.0 | Node-based image/video generation workflows on local hardware. Model licenses vary. |
@@ -58,7 +60,15 @@ The app links out to tools; the tools are not bundled into the static site.
 
 The AI Media Lab offers phone-first cloud generation through two inspected public Hugging Face Gradio Spaces: FLUX.1 Schnell for text-to-image and Wan2.2 TI2V-5B for image-to-video. The browser uses the official @gradio/client JavaScript client. A user may enter a Hugging Face read token; it remains in page memory only and is never stored in localStorage, sessionStorage, or Netlify. Without a token, anonymous access may work with stricter shared limits. Uploaded source images are sent to the selected third-party Space for processing. The original local ComfyUI workflow and Python bridge remain in the source repository as an optional PC/GPU path.
 
-## Android browser and Netlify deployment\n\n- The app is a responsive installable PWA and is built as a static dist/ bundle by npm run build.\n- netlify.toml configures Netlify to run tests, syntax checks and the production bundle before publishing.\n- The Netlify site antenehe-ai-studio currently has team SSO access protection enabled for all deploys; users must be signed in to the authorized Netlify team to open it. This protection is not changed by this feature branch.\n- The browser can generate without a local PC/GPU when the selected Hugging Face Space is running and the account has quota. A free Hugging Face account is documented with about 5 minutes/day of ZeroGPU time; anonymous use is about 2 minutes/day. Limits and Space availability can change. Inference Providers are pay-as-you-go and are not assumed to be free.\n- The token field is memory-only and cleared when the page is reloaded or the user taps Clear token. Use a read-only Hugging Face token, never a write token.\n- The app does not send the studio project database to Hugging Face. Only the prompt and the selected image upload are sent for generation.\n## Current technical limits
+## Android browser and Netlify deployment
+
+- The app is a responsive installable PWA and is built as a static dist/ bundle by npm run build.
+- netlify.toml configures Netlify to run tests, syntax checks and the production bundle before publishing.
+- The Netlify site antenehe-ai-studio currently has team SSO access protection enabled for all deploys; users must be signed in to the authorized Netlify team to open it. This protection is not changed by this feature branch.
+- The browser can generate without a local PC/GPU when the selected Hugging Face Space is running and the account has quota. A free Hugging Face account is documented with about 5 minutes/day of ZeroGPU time; anonymous use is about 2 minutes/day. Limits and Space availability can change. Inference Providers are pay-as-you-go and are not assumed to be free.
+- The token field is memory-only and cleared when the page is reloaded or the user taps Clear token. Use a read-only Hugging Face token, never a write token.
+- The app does not send the studio project database to Hugging Face. Only the prompt and the selected image upload are sent for generation.
+## Current technical limits
 
 - The AI Film Director still generates a context-rich prompt only; text-model inference is not yet wired into the app. Image generation uses FLUX.1 Schnell (Apache-2.0 weights; MIT hosted Space wrapper). Video generation currently uses Wan2.2 TI2V-5B (Apache-2.0 weights) as image-to-video, not text-only video. The selected Spaces were inspected while running, but actual generation from the user's Android browser still requires owner-side acceptance testing.
 - Video/image model quality and hardware compatibility have not been tested on the user's devices.
@@ -73,6 +83,7 @@ Requires Node.js 20+.
 ```bash
 npm test
 npm run check
+npm run build
 python3 -m http.server 8000
 ```
 
@@ -88,7 +99,3 @@ Tests cover the department registry, project migration, Ethiopic Unicode, relati
 
 The Antenehe AI STUDIO application code is MIT licensed. Third-party models, datasets, tools and generated voices retain their own licenses and attribution requirements; review the upstream license before commercial use.
 
-
-## AI Media Lab (v0.4.0)
-
-Z-Image-Turbo and Wan2.2 TI2V-5B are Apache-2.0 models. The Studio calls ComfyUI through media-bridge/server.py, which binds to loopback, requires a random session token and exposes a fixed route allowlist. Run Studio at http://127.0.0.1:8000, ComfyUI at http://127.0.0.1:8188, then python3 media-bridge/server.py. Default Wan generation is 832x480, 49 frames at 24fps (about two seconds). Model files are external: Z-Image BF16 about 19.3 GB; Wan2.2 TI2V-5B about 16.9 GB. Free weights do not mean free compute. HTTPS Pages may block an HTTP local bridge; test locally first. Never expose the bridge publicly. A Z-Image hosted Space call succeeded during development, but its image could not be retrieved here for visual inspection; Wan video has not been run end-to-end.
