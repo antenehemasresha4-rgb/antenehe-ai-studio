@@ -6,7 +6,7 @@ A browser-based production management workspace for Ethiopian filmmakers. It con
 
 ## Product architecture
 
-The Command Center plus 14 production departments form the 15-department workspace. The AI Film Director is an orchestration layer that compiles project context into specialist prompts; it does not pretend to have generated an AI response.
+The Command Center plus 14 production departments form the 15-department workspace. The new AI Movie Creator sends Amharic-first writing tasks (concept, three-act outline, scenes, screenplay, characters, storyboard and art-direction prompts) to a community-hosted Gemma 4 E4B Hugging Face Space through a same-origin Netlify Function. AI drafts are stored in the local project and can be appended to the screenplay. The separate AI Film Director still compiles specialist prompts; it is not a text inference engine.
 
 1. Command Center — project progress, readiness and department overview.
 2. AI Writers' Room — story beats, stakes, turning points and dramatic structure.
@@ -31,7 +31,7 @@ The Command Center plus 14 production departments form the 15-department workspa
 - JSON backup/restore; Fountain, shot CSV, SRT and VTT exports.
 - Ethiopic Unicode preserved as text; interface supports Amharic and English.
 - Local file preview creates browser object URLs only. Selected media is not uploaded.
-- No in-app user account, cloud project database or paid API is required. The current Netlify site is protected by team SSO; Hugging Face login/token is optional for cloud inference and improves public Space access limits.
+- No in-app user account or cloud project database is used. The current Netlify site is protected by team SSO. For AI Movie Creator, an optional read-only Hugging Face token may be stored as the Netlify Function environment variable `HF_TOKEN`; never put it in browser code or this repository. AI Media Lab has its own optional token field held in page memory only.
 - Service worker caches the app shell for offline access after the first successful visit.
 
 ## Free/open-source tools and models
@@ -58,7 +58,7 @@ The app links out to tools; the tools are not bundled into the static site.
 
 **Free tool does not mean free hosted compute.** The model weights may be free to download while inference still requires suitable hardware, electricity, storage and time. Hugging Face Spaces/ZeroGPU, hosted inference and community demos can have queues, quotas, sleeping states or changing availability. They are not represented as unlimited production services here.
 
-The AI Media Lab offers phone-first cloud generation through two inspected public Hugging Face Gradio Spaces: FLUX.1 Schnell for text-to-image and Wan2.2 TI2V-5B for image-to-video. The browser uses the official @gradio/client JavaScript client. A user may enter a Hugging Face read token; it remains in page memory only and is never stored in localStorage, sessionStorage, or Netlify. Without a token, anonymous access may work with stricter shared limits. Uploaded source images are sent to the selected third-party Space for processing. The original local ComfyUI workflow and Python bridge remain in the source repository as an optional PC/GPU path.
+AI Movie Creator uses a Netlify Function to call the public `kenken999/gemma-4-e4b-it-gm` Space's OpenAI-compatible `/v1/chat/completions` route. The application sends only the writing task, selected project context and creative direction—not the full IndexedDB project database. An optional `HF_TOKEN` is read server-side from Netlify environment variables and is never delivered to the browser. The function enforces same-origin requests, bounded input and a 54-second upstream timeout. The Gemma Space and route were inspected in source, but the actual Netlify-to-Space generation flow still requires branch-deploy acceptance testing.\n\nThe AI Media Lab offers phone-first cloud generation through two inspected public Hugging Face Gradio Spaces: FLUX.1 Schnell for text-to-image and Wan2.2 TI2V-5B for image-to-video. The browser uses the official @gradio/client JavaScript client. A user may enter a Hugging Face read token; it remains in page memory only and is never stored in localStorage, sessionStorage, or Netlify. Without a token, anonymous access may work with stricter shared limits. Uploaded source images are sent to the selected third-party Space for processing. The original local ComfyUI workflow and Python bridge remain in the source repository as an optional PC/GPU path.
 
 ## Android browser and Netlify deployment
 
@@ -70,10 +70,10 @@ The AI Media Lab offers phone-first cloud generation through two inspected publi
 - The app does not send the studio project database to Hugging Face. Only the prompt and the selected image upload are sent for generation.
 ## Current technical limits
 
-- The AI Film Director still generates a context-rich prompt only; text-model inference is not yet wired into the app. Image generation uses FLUX.1 Schnell (Apache-2.0 weights; MIT hosted Space wrapper). Video generation currently uses Wan2.2 TI2V-5B (Apache-2.0 weights) as image-to-video, not text-only video. The selected Spaces were inspected while running, but actual generation from the user's Android browser still requires owner-side acceptance testing.
+- AI Movie Creator now calls a community-hosted Gemma 4 E4B Space through a Netlify Function. The remote model can queue, sleep or time out; Amharic spelling, cultural accuracy and dialogue quality require human review. The Space was inspected in source but not yet proven end-to-end through the user's protected Netlify deploy. AI Media Lab uses FLUX.1 Schnell for text-to-image and Wan2.2 TI2V-5B for image-to-video; the selected generation Spaces still require owner-side Android acceptance testing.
 - Video/image model quality and hardware compatibility have not been tested on the user's devices.
 - The QC score is an internal review rubric, not an official Ethiopian film classification, award score or guarantee of festival selection.
-- A browser-based media preview is not an NLE. Final editing/rendering should happen in Kdenlive, FFmpeg, Blender or another locally installed tool.
+- A browser-based media preview is not an NLE. Final film assembly, sound mixing, titles, subtitles burn-in and MP4 rendering are not automated in this release. Use Kdenlive, Shotcut, FFmpeg or another editor for the final master.
 - Amharic TTS model cards are candidates, not proof of natural voice quality. Have an Amharic speaker review pronunciation, dialect and performance before release.
 
 ## Local development and tests
