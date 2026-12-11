@@ -1,0 +1,392 @@
+import { getHuggingFaceToken, setHuggingFaceToken, loadGradioClient } from "./cloud-media-lab.js";
+
+const VOICE_SPACE = "Professor/epfl-light-tts-comparison";
+const VOICE_HOST = "https://professor-epfl-light-tts-comparison.hf.space";
+const SFX_SPACE = "OpenMOSS-Team/MOSS-SoundEffect-v2.0";
+const SFX_HOST = "https://openmoss-team-moss-soundeffect-v2-0.hf.space";
+
+let clients = new Map();
+let lastToken = "";
+let blobUrls = [];
+
+const html = value => String(value ?? "").replace(/[&<>"']/g, c => ({
+  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+})[c]);
+
+const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+export function validateVoiceText(value) {
+  const text = String(value ?? "").trim();
+  if (!text) return "Enter Amharic dialogue or narration first.";
+  if (text.length > 3000) return "Voice text must be 3,000 characters or fewer.";
+  return "";
+}
+
+export function validateSoundPrompt(value, seconds = 8) {
+  if (!String(value ?? "").trim()) return "Describe the sound effect first.";
+  if (String(value).length > 1000) return "Sound prompt must be 1,000 characters or fewer.";
+  const duration = Number(seconds);
+  if (!Number.isFinite(duration) || duration < 1 || duration > 30) return "Sound duration must be between 1 and 30 seconds.";
+  return "";
+}
+
+export function renderAudioStudio(language = "am", project = {}) {
+  const am = language === "am";
+  const script = project.pendingVoiceText || "";
+  return `
+    <section class="panel audio-studio">
+      <div class="panel-head">
+        <div><h2>5. Audio Studio · Voice-over & Sound FX</h2>
+        <p class="muted">${am ? "የአማርኛ ውይይት ወደ ድምፅ፤ ambience እና Foley ወደ audio ቀይር።" : "Turn Amharic dialogue into speech and create ambience or Foley sound effects."}</p></div>
+        <span class="tag info">Hugging Face · Gradio</span>
+      </div>
+      <div class="notice info">
+        ${am ? "Voice እና Sound FX ጥያቄዎች በቀጥታ ወደ public Hugging Face Spaces ይሄዳሉ። የምትጭነው የReference voice ፋይል ለvoice cloning ይጠቀማል፤ የሌላ ሰው ድምፅ ከመጠቀምህ በፊት ፈቃድ አግኝ። ውጤቱን በቀጥታ አውርድ፤ የSpace ፋይሎች ጊዜያዊ ናቸው።" : "Voice and sound prompts are sent directly to public Hugging Face Spaces. An uploaded reference voice can be used for voice cloning; get permission before using another person's voice. Download outputs promptly because hosted files may be temporary."}
+      </div>
+      <div class="field">
+        <label for="audioHfToken">${am ? "Hugging Face read token (አማራጭ)" : "Hugging Face read token (optional)"}</label>
+        <input id="audioHfToken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="hf_••••••••••••••••">
+        <small>${am ? "በmemory ብቻ ይቆያል፤ Media Lab ጋር ይጋራል፣ አይቀመጥም። Anonymous quota ከዚያ ያነሰ ነው።" : "Held in memory only and shared with AI Media Lab; never persisted. Anonymous usage has a lower quota."}</small>
+      </div>
+      <div class="form-actions">
+        <button class="button button-ghost" id="audioConnect">${am ? "ግንኙነት ፈትሽ" : "Connect & verify"}</button>
+        <a class="button button-ghost" href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener noreferrer">${am ? "Token ፍጠር" : "Create token"} ↗</a>
+        <button class="button button-ghost" id="audioClearToken">${am ? "Token አጥፋ" : "Clear token"}</button>
+        <span id="audioConnectionBadge" class="tag warn">${am ? "አልተገናኘም" : "Not connected"}</span>
+      </div>
+      <div class="grid grid-2 audio-tool-grid">
+        <section class="panel panel-nested">
+          <div class="panel-head"><h3>Amharic Voice-over</h3><span class="tag good">OmniVoice · Apache-2.0</span></div>
+          <div class="field">
+            <label for="voiceText">${am ? "የሚነበብ የአማርኛ ጽሑፍ" : "Amharic dialogue / narration"}</label>
+            <textarea id="voiceText" rows="7" maxlength="3000" placeholder="${am ? "የፊልሙን ውይይት ወይም ትረካ እዚህ አስገባ..." : "Paste the dialogue or narration to speak..."}">${html(script)}</textarea>
+          </div>
+          <div class="form-actions">
+            <button class="button button-ghost button-small" id="voiceLoadAiOutput">${am ? "AI ውጤት አስገባ" : "Load AI output"}</button>
+            <button class="button button-ghost button-small" id="voiceLoadScreenplay">${am ? "Screenplay አስገባ" : "Load screenplay"}</button>
+          </div>
+          <div class="field">
+            <label for="voiceReferenceAudio">${am ? "የReference voice ፋይል (አማራጭ)" : "Reference voice file (optional)"}</label>
+            <input id="voiceReferenceAudio" type="file" accept="audio/*">
+            <small>${am ? "ራስህ ድምፅ ወይም ፈቃድ ያለው ድምፅ፤ ከ10MB በታች። ካልጫንክ የሞዴሉ default voice ይጠቀማል።" : "Use your own or a voice you have permission to clone; under 10 MB. Without a sample, the model uses its default voice."}</small>
+          </div>
+          <div class="field">
+            <label for="voiceReferenceText">${am ? "የReference voice ጽሑፍ (አማራጭ)" : "Reference voice transcript (optional)"}</label>
+            <textarea id="voiceReferenceText" rows="2" maxlength="500" placeholder="${am ? "በድምፅ ናሙናው የተነገረው..." : "Words spoken in the reference audio..."}"></textarea>
+          </div>
+          <button class="button" id="voiceGenerate">${am ? "✦ የአማርኛ ድምፅ ፍጠር" : "✦ Generate Amharic voice"}</button>
+          <div id="voiceStatus" class="notice info" role="status" aria-live="polite">${am ? "ጽሑፍ አስገባ፤ reference voice አማራጭ ነው።" : "Enter dialogue or narration. A reference voice is optional."}</div>
+          <div id="voiceOutput" class="audio-result empty">${am ? "የድምፅ ውጤት እዚህ ይታያል።" : "Generated voice will appear here."}</div>
+        </section>
+        <section class="panel panel-nested">
+          <div class="panel-head"><h3>Sound Effects · Ambient · Foley</h3><span class="tag info">MOSS v2.0</span></div>
+          <div class="field">
+            <label for="sfxPrompt">${am ? "የድምፅ መግለጫ (English prompt ይመከራል)" : "Sound description (English prompts recommended)"}</label>
+            <textarea id="sfxPrompt" rows="6" maxlength="1000" placeholder="Soft rain on a tin roof at night, distant city traffic, intimate cinematic ambience..."></textarea>
+          </div>
+          <div class="field-grid">
+            <div class="field"><label for="sfxDuration">${am ? "ርዝመት" : "Duration"}</label>
+              <select id="sfxDuration"><option value="5">5 seconds</option><option value="8" selected>8 seconds</option><option value="10">10 seconds</option><option value="15">15 seconds</option><option value="20">20 seconds</option><option value="30">30 seconds</option></select>
+            </div>
+            <div class="field"><label for="sfxSeed">Seed</label><input id="sfxSeed" type="number" min="0" max="2147483647" value="0"></div>
+          </div>
+          <button class="button" id="sfxGenerate">${am ? "✦ Sound Effect ፍጠር" : "✦ Generate sound effect"}</button>
+          <div id="sfxStatus" class="notice info" role="status" aria-live="polite">${am ? "የambient ወይም Foley ድምፅ መግለጫ ጻፍ።" : "Describe an ambience or Foley sound."}</div>
+          <div id="sfxOutput" class="audio-result empty">${am ? "Sound FX ውጤት እዚህ ይታያል።" : "Sound effect output will appear here."}</div>
+        </section>
+      </div>
+      <div class="notice warn">${am ? "ZeroGPU ነፃ ጊዜ ውስን ነው፤ የTTS እና Sound FX Space ሊጠብቁ ወይም ሊያልቁ ይችላሉ። የድምፅ ጥራት፣ ዘዬ እና ትክክለኛነት በሰው መፈተሽ አለበት።" : "ZeroGPU time is limited; TTS and sound-effect Spaces may queue or become unavailable. Review pronunciation, accent and audio quality manually."}</div>
+    </section>
+  `;
+}
+
+function findAudioPayload(value, depth = 0) {
+  if (value == null || depth > 7) return null;
+  if (value instanceof Blob) return { blob: value };
+  if (Array.isArray(value)) {
+    if (value.length === 2 && Number.isFinite(Number(value[0])) &&
+        (Array.isArray(value[1]) || ArrayBuffer.isView(value[1]))) {
+      return { sampleRate: Number(value[0]), samples: value[1] };
+    }
+    for (const item of value) {
+      const found = findAudioPayload(item, depth + 1);
+      if (found) return found;
+    }
+    return null;
+  }
+  if (typeof value === "string") {
+    if (/^data:audio\//i.test(value) || /^https?:\/\//i.test(value) || /\.(wav|mp3|m4a|ogg|flac)(?:$|\?)/i.test(value)) {
+      return { url: value };
+    }
+    return null;
+  }
+  if (typeof value !== "object") return null;
+  const mime = String(value.mime_type ?? value.mimeType ?? "");
+  const url = typeof value.url === "string" ? value.url : "";
+  const path = typeof value.path === "string" ? value.path : "";
+  if (url || path) {
+    const location = url || path;
+    if (mime.startsWith("audio/") || /\.(wav|mp3|m4a|ogg|flac)(?:$|\?)/i.test(location) || path.startsWith("/tmp/")) {
+      return { url, path, mime };
+    }
+  }
+  if (typeof value.data === "string" && value.data.startsWith("data:audio/")) return { url: value.data };
+  for (const item of Object.values(value)) {
+    const found = findAudioPayload(item, depth + 1);
+    if (found) return found;
+  }
+  return null;
+}
+
+function wavBlob(sampleRate, input) {
+  const channels = Array.isArray(input?.[0]) ? input : [input];
+  const channelCount = Math.max(1, Math.min(2, channels.length));
+  const frames = Math.min(...channels.slice(0, channelCount).map(channel => channel.length));
+  if (!frames || frames > sampleRate * 31) throw new Error("Invalid sound-effect audio data.");
+  const bytesPerSample = 2;
+  const dataBytes = frames * channelCount * bytesPerSample;
+  const buffer = new ArrayBuffer(44 + dataBytes);
+  const view = new DataView(buffer);
+  const write = (offset, string) => { for (let i = 0; i < string.length; i++) view.setUint8(offset + i, string.charCodeAt(i)); };
+  write(0, "RIFF"); view.setUint32(4, 36 + dataBytes, true); write(8, "WAVE"); write(12, "fmt ");
+  view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, channelCount, true);
+  view.setUint32(24, sampleRate, true); view.setUint32(28, sampleRate * channelCount * bytesPerSample, true);
+  view.setUint16(32, channelCount * bytesPerSample, true); view.setUint16(34, 16, true); write(36, "data"); view.setUint32(40, dataBytes, true);
+  let offset = 44;
+  for (let frame = 0; frame < frames; frame++) {
+    for (let ch = 0; ch < channelCount; ch++) {
+      const raw = Number(channels[ch][frame]) || 0;
+      const sample = Math.max(-1, Math.min(1, raw));
+      view.setInt16(offset, sample < 0 ? sample * 32768 : sample * 32767, true);
+      offset += 2;
+    }
+  }
+  return new Blob([buffer], { type: "audio/wav" });
+}
+
+function audioUrl(payload, host) {
+  if (payload.blob) {
+    const url = URL.createObjectURL(payload.blob);
+    blobUrls.push(url);
+    return url;
+  }
+  if (payload.samples) {
+    const blob = wavBlob(payload.sampleRate, payload.samples);
+    const url = URL.createObjectURL(blob);
+    blobUrls.push(url);
+    return url;
+  }
+  const raw = payload.url || payload.path;
+  if (!raw) throw new Error("The Space did not return an audio file.");
+  if (/^data:audio\//i.test(raw)) return raw;
+  if (/^https?:\/\//i.test(raw)) {
+    const parsed = new URL(raw);
+    if (!parsed.hostname.endsWith(".hf.space") && parsed.hostname !== "huggingface.co") {
+      throw new Error("The Space returned an untrusted audio URL.");
+    }
+    return raw;
+  }
+  if (raw.startsWith("/gradio_api/") || raw.startsWith("/file=")) return new URL(raw, host).href;
+  const encoded = encodeURIComponent(raw);
+  return new URL("/gradio_api/file=" + encoded, host).href;
+}
+
+async function getClient(space, token) {
+  if (token !== lastToken) {
+    clients.clear();
+    lastToken = token;
+  }
+  const key = space;
+  if (clients.has(key)) return clients.get(key);
+  const { Client } = await loadGradioClient();
+  const client = await Client.connect(space, token ? { token } : {});
+  clients.set(key, client);
+  return client;
+}
+
+async function waitForJob(job, statusNode, label, timeoutSeconds = 600) {
+  const resultPromise = job.result();
+  let finished = false;
+  let resultValue;
+  let resultError;
+  resultPromise.then(value => { resultValue = value; finished = true; }, error => { resultError = error; finished = true; });
+  let elapsed = 0;
+  while (!finished && elapsed < timeoutSeconds) {
+    await pause(1800);
+    elapsed += 1.8;
+    try {
+      const state = await job.status();
+      const rank = state?.rank ?? state?.position;
+      const eta = state?.eta;
+      const details = [rank != null ? "Queue " + rank : "", eta != null ? "ETA " + Math.round(eta) + "s" : ""].filter(Boolean).join(" · ");
+      statusNode.textContent = label + details + " · " + Math.round(elapsed) + "s";
+    } catch {
+      statusNode.textContent = label + " · " + Math.round(elapsed) + "s";
+    }
+  }
+  if (!finished) {
+    try { job.cancel(); } catch {}
+    throw new Error("Remote generation timed out after 10 minutes. Try again later.");
+  }
+  if (resultError) throw resultError;
+  return resultValue;
+}
+
+function showAudio(output, payload, host, filename) {
+  for (const url of blobUrls.splice(0)) URL.revokeObjectURL(url);
+  const url = audioUrl(payload, host);
+  output.classList.remove("empty");
+  output.replaceChildren();
+  const player = document.createElement("audio");
+  player.controls = true;
+  player.preload = "metadata";
+  player.playsInline = true;
+  player.src = url;
+  player.className = "audio-player";
+  const link = document.createElement("a");
+  link.className = "button";
+  link.href = url;
+  link.download = filename;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  link.textContent = "↓ Download audio";
+  output.append(player, link);
+}
+
+export function bindAudioStudio(root, { language = "am", project = {}, toast = () => {} } = {}) {
+  const $ = selector => root.querySelector(selector);
+  const am = language === "am";
+  const token = $("#audioHfToken");
+  token.value = getHuggingFaceToken();
+  const connectionBadge = $("#audioConnectionBadge");
+  const connectButton = $("#audioConnect");
+  const voiceText = $("#voiceText");
+  const voiceStatus = $("#voiceStatus");
+  const voiceOutput = $("#voiceOutput");
+  const voiceGenerate = $("#voiceGenerate");
+  const voiceReferenceAudio = $("#voiceReferenceAudio");
+  const voiceReferenceText = $("#voiceReferenceText");
+  const sfxPrompt = $("#sfxPrompt");
+  const sfxStatus = $("#sfxStatus");
+  const sfxOutput = $("#sfxOutput");
+  const sfxGenerate = $("#sfxGenerate");
+
+  const setStatus = (node, message, kind = "info") => {
+    node.textContent = message;
+    node.className = "notice " + (kind === "danger" ? "danger" : kind === "good" ? "cloud-good" : "info");
+  };
+
+  const getToken = () => setHuggingFaceToken(token.value.trim());
+
+  connectButton.addEventListener("click", async () => {
+    connectButton.disabled = true;
+    try {
+      const currentToken = getToken();
+      await Promise.all([getClient(VOICE_SPACE, currentToken), getClient(SFX_SPACE, currentToken)]);
+      connectionBadge.textContent = am ? "ሁለቱም Spaces ተገናኝተዋል" : "Both Spaces connected";
+      connectionBadge.className = "tag good";
+      toast(am ? "ግንኙነት ተሳክቷል።" : "Connected to both Spaces.");
+    } catch (error) {
+      connectionBadge.textContent = am ? "ግንኙነት አልተሳካም" : "Connection failed";
+      connectionBadge.className = "tag off";
+      setStatus(voiceStatus, error.message || String(error), "danger");
+    } finally {
+      connectButton.disabled = false;
+    }
+  });
+
+  $("#audioClearToken").addEventListener("click", () => {
+    token.value = "";
+    setHuggingFaceToken("");
+    clients.clear();
+    lastToken = "";
+    connectionBadge.textContent = am ? "Token ተሰርዟል" : "Token cleared";
+    connectionBadge.className = "tag warn";
+  });
+
+  $("#voiceLoadAiOutput").addEventListener("click", () => {
+    const aiOutput = $("#movieOutput")?.value?.trim() || "";
+    if (!aiOutput) {
+      setStatus(voiceStatus, am ? "በመጀመሪያ AI output አዘጋጅ ወይም ጽሑፉን በእጅ አስገባ።" : "Generate AI text first or paste the dialogue manually.", "danger");
+      return;
+    }
+    voiceText.value = aiOutput.slice(0, 3000);
+    setStatus(voiceStatus, am ? "የAI ውጤት ወደ voice ጽሑፍ ተገልብጧል፤ ከመላክ በፊት አስተካክለው።" : "AI output copied into the voice script. Edit it before sending.", "good");
+  });
+
+  $("#voiceLoadScreenplay").addEventListener("click", () => {
+    const screenplay = String(project.screenplay || "").trim();
+    if (!screenplay) {
+      setStatus(voiceStatus, am ? "በProject ውስጥ Screenplay የለም።" : "No screenplay is saved in this project.", "danger");
+      return;
+    }
+    voiceText.value = screenplay.slice(0, 3000);
+    setStatus(voiceStatus, am ? "Screenplay ጽሑፍ ተገልብጧል፤ የሚነበበውን ውይይት ብቻ አስቀምጥ።" : "Screenplay copied. Keep only the dialogue or narration you want spoken.", "good");
+  });
+
+  voiceGenerate.addEventListener("click", async () => {
+    const text = voiceText.value.trim();
+    const error = validateVoiceText(text);
+    if (error) { setStatus(voiceStatus, am ? "የአማርኛ ጽሑፍ አስገባ።" : error, "danger"); voiceText.focus(); return; }
+    const reference = voiceReferenceAudio.files[0] || null;
+    if (reference && reference.size > 10 * 1024 * 1024) {
+      setStatus(voiceStatus, am ? "የReference voice ፋይል ከ10MB በላይ ነው።" : "Reference voice exceeds 10 MB.", "danger");
+      return;
+    }
+    voiceGenerate.disabled = true;
+    setStatus(voiceStatus, am ? "OmniVoice Space ጋር በመገናኘት ላይ..." : "Connecting to the OmniVoice Space...");
+    try {
+      const currentToken = getToken();
+      const client = await getClient(VOICE_SPACE, currentToken);
+      const { handle_file } = await loadGradioClient();
+      const referenceFile = reference ? await handle_file(reference) : null;
+      setStatus(voiceStatus, am ? "የአማርኛ voice በGPU queue ላይ ተልኳል..." : "Amharic voice request submitted to the GPU queue...");
+      const job = client.submit("/generate", [
+        "OmniVoice — Amharic specialist",
+        "Amharic",
+        referenceFile,
+        voiceReferenceText.value.trim(),
+        text
+      ]);
+      const result = await waitForJob(job, voiceStatus, am ? "ድምፅ በመፍጠር ላይ · " : "Generating voice · ", 600);
+      const payload = findAudioPayload(result?.data?.[0]);
+      if (!payload) throw new Error("The TTS Space returned no downloadable audio file.");
+      showAudio(voiceOutput, payload, VOICE_HOST, "antenehe-amharic-voice.wav");
+      setStatus(voiceStatus, am ? "የአማርኛ ድምፅ ተፈጥሯል። አውርደህ አስቀምጥ።" : "Voice generated. Download it to keep a copy.", "good");
+      toast(am ? "የአማርኛ voice-over ተፈጥሯል።" : "Amharic voice-over generated.");
+    } catch (err) {
+      setStatus(voiceStatus, err.message || String(err), "danger");
+      toast(err.message || "Voice generation failed.");
+    } finally {
+      voiceGenerate.disabled = false;
+    }
+  });
+
+  sfxGenerate.addEventListener("click", async () => {
+    const seconds = Number($("#sfxDuration").value) || 8;
+    const error = validateSoundPrompt(sfxPrompt.value, seconds);
+    if (error) { setStatus(sfxStatus, error, "danger"); sfxPrompt.focus(); return; }
+    sfxGenerate.disabled = true;
+    setStatus(sfxStatus, am ? "MOSS SoundEffect Space ጋር በመገናኘት ላይ..." : "Connecting to MOSS SoundEffect...");
+    try {
+      const currentToken = getToken();
+      const client = await getClient(SFX_SPACE, currentToken);
+      const seed = Math.max(0, Math.min(2147483647, Math.trunc(Number($("#sfxSeed").value) || 0)));
+      setStatus(sfxStatus, am ? "Sound FX ወደ GPU queue ተልኳል..." : "Sound effect request submitted to the GPU queue...");
+      const job = client.submit("/run_inference", [sfxPrompt.value.trim(), seconds, 50, 4.0, 5.0, seed]);
+      const result = await waitForJob(job, sfxStatus, am ? "Sound FX በመፍጠር ላይ · " : "Generating sound effect · ", 600);
+      const payload = findAudioPayload(result?.data?.[0]);
+      if (!payload) throw new Error("The sound-effect Space returned no downloadable audio file.");
+      showAudio(sfxOutput, payload, SFX_HOST, "antenehe-sound-effect.wav");
+      const returnedStatus = typeof result?.data?.[1] === "string" ? result.data[1] : "";
+      setStatus(sfxStatus, returnedStatus || (am ? "Sound FX ተፈጥሯል። አውርደህ አስቀምጥ።" : "Sound effect generated. Download it to keep a copy."), "good");
+      toast(am ? "Sound FX ተፈጥሯል።" : "Sound effect generated.");
+    } catch (err) {
+      setStatus(sfxStatus, err.message || String(err), "danger");
+      toast(err.message || "Sound effect generation failed.");
+    } finally {
+      sfxGenerate.disabled = false;
+    }
+  });
+}
+
