@@ -48,8 +48,8 @@ Automated tests የvideo quality፣ የAmharic voice quality፣ የተዋናይ 
 - Netlify Environment Variables ውስጥ optional `HF_TOKEN` (read-only) በ **Functions scope** ማስቀመጥ ይቻላል። Token-ን በChat፣ browser local storage ወይም GitHub source ውስጥ አታስገቡ።
 - `HF_TOKEN` ካልተዘጋጀ የanonymous/shared quota ይጠቀማል። Hugging Face ZeroGPU free account በአሁኑ docs 5 minutes/day እና anonymous 2 minutes/day ይጠቀማሉ፤ queue እና availability ይለዋወጣሉ።
 - Netlify synchronous Function 60 seconds ገደብ አለው፤ function 54 seconds ውስጥ timeout ያደርጋል። ጊዜ ካለፈ Prompt fallback ይጠቀሙ።
-- AI Movie Creator text-only ነው፤ TTS/SFX links እንደ beta external tools ተጠቅሰዋል፣ አሁን የapp API አይደሉም። final film assembly በvideo editor ይፈልጋል።
-- በbranch preview ላይ የAmharic output፣ project save/restore፣ timeout፣ no-token/with-token test አድርጉ።
+- Audio Studio በApp ውስጥ OmniVoice Amharic Specialist TTS እና MOSS v2.0 Sound FX ይያዛል። የVoiceover ጽሑፍ ወደ EPFL LIGHT Lab public Space፣ Reference voice ከተጫነ ደግሞ የድምፅ ናሙና ይላካል። Sound FX prompt ወደ public MOSS Space ይሄዳል። ፈቃድ የሌለውን የሰው ድምፅ አትጠቀም። final film assembly ግን በvideo editor ይፈልጋል።
+- በbranch preview ላይ የAmharic output፣ project save/restore፣ timeout፣ no-token/with-token test አድርጉ።\n- Audio Studio ላይ አጭር Amharic narration ፍጠሩ፤ default voice እና ፈቃድ ያለው reference voice ሁለቱንም ለይተው ፈትሹ። MOSS 5-second ambience ፍጠሩ፤ audio preview እና download እንደሚሰሩ ያረጋግጡ።
 
 ## Deployment
 
