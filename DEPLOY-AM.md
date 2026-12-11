@@ -42,3 +42,19 @@ Automated tests የvideo quality፣ የAmharic voice quality፣ የተዋናይ 
 ## Deployment
 
 Deployment እስኪፈቀድ ድረስ Pages workflow እንደ approval gate ተዘጋጅቷል። የAmharic QA፣ restore/backup፣ mobile usability እና automated checks ከተጠናቀቁ በኋላ ብቻ merge/deploy ይወሰናል።
+
+
+## Android Cloud Media Lab — v0.5.0
+
+1. Open the Netlify Deploy Preview only after it is ready; sign in if the existing team SSO screen appears.
+2. On Android Chrome, open AI Media Lab and confirm the page fits the screen without horizontal scrolling.
+3. Create a Hugging Face read-only token with inference access; do not use a write token.
+4. Paste the token, tap Connect & verify, then clear it and confirm the field empties. Reload and confirm the token is not restored.
+5. Select FLUX.1 Schnell, enter a short test prompt and generate one image. Confirm preview and download work.
+6. Select Wan2.2, upload a small test image, enter a short motion prompt and generate one short video. Confirm preview and download work.
+7. Test once without a token only if willing to use the shared anonymous quota.
+8. Confirm the app never uploads the studio project JSON; only the prompt and selected source image are sent to the Hugging Face Space.
+9. Test offline app-shell launch after first load; generation should clearly report that internet is required.
+10. Record the device, browser version, Space status, queue time, success/failure and actual output quality.
+
+**Release gate:** CI passing is not proof of model inference. Do not merge or deploy production until the Android owner-side image and video generation tests both succeed and outputs are reviewed.
