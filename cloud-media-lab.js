@@ -23,6 +23,14 @@ let hfToken = "";
 let activeClients = new Map();
 let gradioModulePromise;
 
+export function getHuggingFaceToken() { return hfToken; }
+export function setHuggingFaceToken(value = "") {
+  const next = String(value || "").trim();
+  if (next !== hfToken) activeClients.clear();
+  hfToken = next;
+  return hfToken;
+}
+
 export function validateCloudPrompt(value) {
   const prompt = String(value ?? "").trim();
   if (!prompt) return "Prompt is required.";
@@ -67,7 +75,7 @@ function delay(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
-async function loadGradioClient() {
+export async function loadGradioClient() {
   if (!gradioModulePromise) {
     gradioModulePromise = import("https://cdn.jsdelivr.net/npm/@gradio/client/dist/index.min.js");
   }
@@ -152,6 +160,7 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
   const $ = selector => root.querySelector(selector);
   const mode = $("#cloudMode");
   const token = $("#cloudToken");
+  token.value = hfToken;
   const connect = $("#cloudConnect");
   const generate = $("#cloudGenerate");
   const prompt = $("#cloudPrompt");
