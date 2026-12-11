@@ -1,57 +1,89 @@
-# Antenehe AI STUDIO
+# Antenehe AI STUDIO — Platinum Film Workspace
 
-**Amharic-first, free-first film production workspace.**
+**Amharic-first · Free-first · Local-first · Open-source-tool driven**
 
-## Current architecture
+A browser-based production management workspace for Ethiopian filmmakers. It connects a film's development path from story and screenplay through camera planning, production, sound, post-production, localization, quality review, campaign planning and ETB budgeting.
 
-A static, installable web app designed for GitHub Pages or Netlify. It uses vanilla JavaScript modules, local browser storage, an explicit production data model, and no required paid API or account.
+## Product architecture
 
-### Production departments
-- Story development: logline, premise, synopsis, theme and three-act outline.
-- Screenplay room: Amharic screenplay drafting and Fountain export.
-- Character Bible: appearance, wardrobe, personality and continuity locks.
-- Production management: scene breakdown and linked shot lists.
-- Storyboard: structured prompt packs for visual development.
-- Sound department: cue sheet and SRT subtitle builder.
-- Post-production: local video preview and delivery checklist.
-- Quality gate: 100-point internal rubric with manually checked evidence.
-- AI engine registry: transparent model/provider status and prompt export.
+The Command Center plus 14 production departments form the 15-department workspace. The AI Film Director is an orchestration layer that compiles project context into specialist prompts; it does not pretend to have generated an AI response.
 
-## AI and video generation status
+1. Command Center — project progress, readiness and department overview.
+2. AI Writers' Room — story beats, stakes, turning points and dramatic structure.
+3. Screenplay — Amharic screenplay editor and Fountain export.
+4. Character Bible — role, appearance, wardrobe, voice and character arc.
+5. Storyboard & Previs — visual frame briefs and storyboard prompt records.
+6. Cinematography — linked shots, lens, angle, camera movement, lighting and color.
+7. Locations & Set Design — location scouting, permissions, props and art direction.
+8. Production Manager — scene breakdown, cast, call tasks, schedule and logistics.
+9. Sound Department — dialogue, ambience, Foley, music cues and recording notes.
+10. Post-production — local media preview, edit decisions and delivery checklist.
+11. VFX & Motion Graphics — cleanup, compositing, tracking, plates and review.
+12. Localization & Subtitles — subtitle records and SRT/VTT export.
+13. Film Quality Control — manually evidenced 100-point internal rubric.
+14. Marketing & Distribution — poster/trailer briefs, campaigns, festivals and release assets.
+15. Budget & Finance — planned vs actual cost tracking in Ethiopian Birr (ETB).
 
-**No AI inference, image generation, text-to-video, voice synthesis or non-linear video editing is connected in this release.** Prompt builders are real and usable; prompts are not model outputs.
+## Data, privacy and compatibility
 
-The referenced model, [google/gemma-4-E2B-it-qat-mobile-transformers](https://huggingface.co/google/gemma-4-E2B-it-qat-mobile-transformers), is an Apache-2.0 open-weights checkpoint. Its model card describes a specialized mobile QAT format (wNa8o8). The repository is approximately 2.3 GB and is not currently wired to a browser inference runtime in this app. The [Gemma 4 WebGPU demo](https://huggingface.co/spaces/webml-community/gemma-4-webgpu-kernels) is a separate static Hugging Face Space that reports on-device inference through WebGPU. It is an experimental handoff, not embedded in this app; browser/GPU compatibility and a first model download of about 2.3 GB are required. It has not been tested on the user's phone. No inference provider is currently configured for this checkpoint.
+- IndexedDB project storage with localStorage fallback.
+- Imports the previous Antenehe Studio project JSON schema and migrates character, shot, sound and subtitle records.
+- JSON backup/restore; Fountain, shot CSV, SRT and VTT exports.
+- Ethiopic Unicode preserved as text; interface supports Amharic and English.
+- Local file preview creates browser object URLs only. Selected media is not uploaded.
+- No authentication, cloud sync, server database or paid service is required.
+- Service worker caches the app shell for offline access after the first successful visit.
 
-A future provider adapter must pass a real Amharic prompt/response test, latency and memory checks, model/license review, and an explicit no-cost availability check before it can be marked connected. Never embed provider tokens in client-side source.
+## Free/open-source tools and models
 
-## Free-only deployment
+The app links out to tools; the tools are not bundled into the static site.
 
-- GitHub Pages: static hosting; no server compute required.
-- Netlify: static hosting; no serverless functions or paid add-ons required.
-- Local browser storage: project JSON is stored in localStorage on the current browser. Export backups regularly.
-- Offline app shell: service worker caches core app files after the first visit.
+| Tool/model | License / status | Intended role |
+|---|---|---|
+| [Gemma 4 E2B Mobile QAT](https://huggingface.co/google/gemma-4-E2B-it-qat-mobile-transformers) | Apache 2.0; 2.34 GB open weights | Local LLM candidate. The mobile QAT format is not verified as directly executable in this browser app. |
+| [Amharic OmniVoice TTS](https://huggingface.co/gheero-Leyu/amharic-omnivoice-tts) | Apache 2.0; ~612 MB | Amharic TTS candidate; pronunciation/runtime still need validation. |
+| [MMS Amharic TTS fine-tune](https://huggingface.co/natidotnet/mms-tts-amharic-finetuned) | CC BY 4.0; ~36 MB | Small TTS candidate; attribution is required. Check the upstream card and data terms. |
+| [Wan2.1 T2V 1.3B](https://huggingface.co/Wan-AI/Wan2.1-T2V-1.3B) | Apache 2.0 open weights | Local video generation candidate. The model card reports 8.19 GB VRAM for the 1.3B model; not a cloud-free or phone-ready service. |
+| [Ollama](https://github.com/ollama/ollama) | MIT | Local model runtime on a compatible computer. |
+| [ComfyUI](https://github.com/comfyanonymous/ComfyUI) | GPL-3.0 | Node-based image/video generation workflows on local hardware. Model licenses vary. |
+| [FFmpeg](https://github.com/FFmpeg/FFmpeg) | Mainly LGPL-2.1+; optional GPL components | Local media inspection, conversion and processing. |
+| [Kdenlive](https://github.com/KDE/kdenlive) | GPL-3.0 | Full desktop non-linear video editing. |
+| [Blender](https://github.com/blender/blender) | GPL-3.0 | 3D, VFX and compositing. |
+| [Whisper.cpp](https://github.com/ggml-org/whisper.cpp) | MIT | Local speech-to-text; verify Amharic transcription quality before using for final subtitles. |
+| [Audacity](https://github.com/audacity/audacity) | GPL-3.0 | Dialogue and sound editing. |
+| [GIMP](https://github.com/GNOME/gimp) | GPL-3.0+ | Poster and image preparation. |
+| [Subtitle Edit](https://github.com/SubtitleEdit/subtitleedit) | GPL-3.0 | Subtitle timing and review. |
 
-## Local development
+**Free tool does not mean free hosted compute.** The model weights may be free to download while inference still requires suitable hardware, electricity, storage and time. Hugging Face Spaces/ZeroGPU, hosted inference and community demos can have queues, quotas, sleeping states or changing availability. They are not represented as unlimited production services here.
+
+The project does **not** currently execute Gemma, TTS, image generation, text-to-video, Whisper, FFmpeg or an NLE from inside the browser. It offers project-aware prompts, planning, records and exports, plus links to independent local tools. No API token should ever be committed to this public repository or embedded in client-side JavaScript.
+
+## Current technical limits
+
+- The AI Film Director generates a context-rich prompt only. To get a model answer, copy it to a local runtime such as Ollama or a compatible Hugging Face experiment, then manually review and bring the result back.
+- Video/image model quality and hardware compatibility have not been tested on the user's devices.
+- The QC score is an internal review rubric, not an official Ethiopian film classification, award score or guarantee of festival selection.
+- A browser-based media preview is not an NLE. Final editing/rendering should happen in Kdenlive, FFmpeg, Blender or another locally installed tool.
+- Amharic TTS model cards are candidates, not proof of natural voice quality. Have an Amharic speaker review pronunciation, dialect and performance before release.
+
+## Local development and tests
 
 Requires Node.js 20+.
 
 ```bash
 npm test
 npm run check
-python -m http.server 8000
+python3 -m http.server 8000
 ```
 
 Open http://localhost:8000. ES modules and service workers require localhost or HTTPS.
 
-## Validation and quality limits
+Tests cover the department registry, project migration, Ethiopic Unicode, relational scene/shot validation, Fountain/CSV/SRT/VTT exports, ETB totals, manual QC scoring, readiness, Director prompts and filename handling. Browser/device rendering and model generation require separate human acceptance tests.
 
-Tests cover Ethiopic Unicode preservation, Fountain export, scene/shot references, CSV escaping, SRT export, prompt pack contents, quality scoring, pipeline readiness and project restore. Automated tests do not establish film quality. Human reviewers must assess script idiom, performance, footage, sound, edit, cultural authenticity and final master delivery.
+## Deployment status
 
-## Privacy
-
-Project content is stored in the current browser only. Do not use shared devices for confidential scripts. The app does not upload media or scripts to a server.
+**This branch is not deployed.** The previous automatic Pages workflow is disabled while this upgrade is reviewed. A CI workflow checks pull requests only. GitHub Pages deployment must be enabled in a separate, owner-approved release after the Amharic workflow and phone/browser QA are accepted.
 
 ## License
 
-Application source: MIT. Model weights and model card remain subject to the upstream Apache-2.0 license and notices.
+The Antenehe AI STUDIO application code is MIT licensed. Third-party models, datasets, tools and generated voices retain their own licenses and attribution requirements; review the upstream license before commercial use.
