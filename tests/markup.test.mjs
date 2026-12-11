@@ -24,6 +24,10 @@ test("AI Movie Creator is wired into navigation, app and offline shell",()=>{
  assert.ok(movie.includes("movieGenerate"));
  assert.ok(worker.includes("./movie-studio.js"));
  assert.ok(build.includes('"movie-studio.js"'));
+ const media=readFileSync(new URL("../cloud-media-lab.js",import.meta.url),"utf8");
+ assert.ok(media.includes("project.pendingMediaPrompt"));
+ assert.ok(media.includes("project.pendingMediaPrompt = \"\";"));
+ assert.ok(app.includes("renderCloudMediaLab(language,project)"));
 });
 test("no third-party font stylesheet is required at runtime",()=>{
  assert.doesNotMatch(css,/@import\s+url\(['"]https?:/i);
