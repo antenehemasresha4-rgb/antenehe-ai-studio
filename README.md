@@ -1,6 +1,6 @@
 # Antenehe AI STUDIO — Platinum Film Workspace
 
-**Amharic-first · Free-first · Local-first · Open-source-tool driven**
+**Amharic-first · Android-first · Free-first · Open-source models**
 
 A browser-based production management workspace for Ethiopian filmmakers. It connects a film's development path from story and screenplay through camera planning, production, sound, post-production, localization, quality review, campaign planning and ETB budgeting.
 
@@ -56,11 +56,11 @@ The app links out to tools; the tools are not bundled into the static site.
 
 **Free tool does not mean free hosted compute.** The model weights may be free to download while inference still requires suitable hardware, electricity, storage and time. Hugging Face Spaces/ZeroGPU, hosted inference and community demos can have queues, quotas, sleeping states or changing availability. They are not represented as unlimited production services here.
 
-The AI Media Lab connects the browser to a loopback-only authenticated Python bridge and local ComfyUI. It includes API workflows for Z-Image-Turbo and Wan2.2 TI2V-5B. Model weights must be downloaded separately. Never commit a token.
+The AI Media Lab offers phone-first cloud generation through two inspected public Hugging Face Gradio Spaces: FLUX.1 Schnell for text-to-image and Wan2.2 TI2V-5B for image-to-video. The browser uses the official @gradio/client JavaScript client. A user may enter a Hugging Face read token; it remains in page memory only and is never stored in localStorage, sessionStorage, or Netlify. Without a token, anonymous access may work with stricter shared limits. Uploaded source images are sent to the selected third-party Space for processing. The original local ComfyUI workflow and Python bridge remain in the source repository as an optional PC/GPU path.
 
-## Current technical limits
+## Android browser and Netlify deployment\n\n- The app is a responsive installable PWA and is built as a static dist/ bundle by npm run build.\n- netlify.toml configures Netlify to run tests, syntax checks and the production bundle before publishing.\n- The Netlify site antenehe-ai-studio currently has team SSO access protection enabled for all deploys; users must be signed in to the authorized Netlify team to open it. This protection is not changed by this feature branch.\n- The browser can generate without a local PC/GPU when the selected Hugging Face Space is running and the account has quota. A free Hugging Face account is documented with about 5 minutes/day of ZeroGPU time; anonymous use is about 2 minutes/day. Limits and Space availability can change. Inference Providers are pay-as-you-go and are not assumed to be free.\n- The token field is memory-only and cleared when the page is reloaded or the user taps Clear token. Use a read-only Hugging Face token, never a write token.\n- The app does not send the studio project database to Hugging Face. Only the prompt and the selected image upload are sent for generation.\n## Current technical limits
 
-- The AI Film Director generates a context-rich prompt only. To get a model answer, copy it to a local runtime such as Ollama or a compatible Hugging Face experiment, then manually review and bring the result back.
+- The AI Film Director still generates a context-rich prompt only; text-model inference is not yet wired into the app. Image generation uses FLUX.1 Schnell (Apache-2.0 weights; MIT hosted Space wrapper). Video generation currently uses Wan2.2 TI2V-5B (Apache-2.0 weights) as image-to-video, not text-only video. The selected Spaces were inspected while running, but actual generation from the user's Android browser still requires owner-side acceptance testing.
 - Video/image model quality and hardware compatibility have not been tested on the user's devices.
 - The QC score is an internal review rubric, not an official Ethiopian film classification, award score or guarantee of festival selection.
 - A browser-based media preview is not an NLE. Final editing/rendering should happen in Kdenlive, FFmpeg, Blender or another locally installed tool.
@@ -82,7 +82,7 @@ Tests cover the department registry, project migration, Ethiopic Unicode, relati
 
 ## Deployment status
 
-**This branch is not deployed.** The previous automatic Pages workflow is disabled while this upgrade is reviewed. The feature branch keeps Pages deployment gated. The default branch deployment settings remain unchanged. CI checks the review branch and pull requests. GitHub Pages deployment must be enabled in a separate, owner-approved release after the Amharic workflow, local engine and phone/browser QA are accepted.
+**This branch is not deployed.** GitHub PR #2 remains the review gate. Netlify configuration is prepared, but no production deploy or access-control change has been made. The Netlify site currently requires team SSO. The default branch and its current deployment settings remain unchanged. Before release, run the Android browser smoke test, verify one image and one video output, confirm token clearing, and approve the PR.
 
 ## License
 
