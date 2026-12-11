@@ -29,7 +29,7 @@ const TASKS = {
   },
   visual: {
     label: { am: "Art Direction / Image Prompt", en: "Art direction & image prompt" },
-    instruction: "Act as a senior film art director. Create a coherent visual identity and one high-quality image prompt suitable for FLUX. Describe subject, Ethiopian setting where appropriate, wardrobe, action, composition, camera, lens, lighting, palette, texture and cinematic realism. Image prompt must be in English and must explicitly say no text, no logos, no watermark."
+    instruction: "Act as a senior film art director. Create a coherent visual identity and one high-quality image-generation prompt in English suitable for FLUX. Describe subject, Ethiopian setting where appropriate, wardrobe, action, composition, camera, lens, lighting, palette, texture and cinematic realism. Image prompt must be in English and must explicitly say no text, no logos, no watermark."
   },
   dialogue: {
     label: { am: "Dialogue Polish", en: "Dialogue polish" },
