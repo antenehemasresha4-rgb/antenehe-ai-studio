@@ -21,9 +21,9 @@
 13. AI Movie Creator ውስጥ የአማርኛ concept ወይም screenplay ሙከራ አድርጉ፤ AI ውጤት ከመጣ Draft አስቀምጡ፣ ወደ Screenplay ከመጨመርዎ በፊት በራስዎ ያርሙ።
 14. Prompt fallback ሲጠቀሙ በAI የተፈጠረ ውጤት እንዳልሆነ ያረጋግጡ።
 15. በAI Movie Creator የVisual prompt ውጤት አውጡ፤ 'Use as image prompt' በመጫን ወደ AI Media Lab ያስተላልፉ፤ FLUX image አውርዱ፣ ከዚያ Wan2.2 ላይ source image በመምረጥ አጭር clip ፍጠሩ።
-15. JSON backup ያውርዱ። Refresh ካደረጉ በኋላ ውሂቡ እንዳልጠፋ ያረጋግጡ።
-16. የቀድሞው v0.2 JSON backup ካለ በRestore ያስገቡ፤ የCharacter/Shot/Sound/Subtitle መረጃ መምጣቱን ይፈትሹ።
-17. በAndroid Chrome ላይ ስክሪኑ እንዳልተቆረጠ፣ button እንደሚሰራና የአማርኛ ፊደል በትክክል እንደሚታይ ይፈትሹ።
+16. JSON backup ያውርዱ። Refresh ካደረጉ በኋላ ውሂቡ እንዳልጠፋ ያረጋግጡ።
+17. የቀድሞው v0.2 JSON backup ካለ በRestore ያስገቡ፤ የCharacter/Shot/Sound/Subtitle መረጃ መምጣቱን ይፈትሹ።
+18. በAndroid Chrome ላይ ስክሪኑ እንዳልተቆረጠ፣ button እንደሚሰራና የአማርኛ ፊደል በትክክል እንደሚታይ ይፈትሹ።
 
 ## Automated checks
 
