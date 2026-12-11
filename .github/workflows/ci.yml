@@ -32,6 +32,7 @@ jobs:
           python3 -m py_compile media-bridge/server.py
           python3 -m json.tool workflows/z-image-turbo-api.json >/dev/null
           python3 -m json.tool workflows/wan2.2-ti2v-5b-api.json >/dev/null
+          python3 scripts/validate-kaggle-notebook.py
       - name: Verify application shell and offline assets
         run: |
           test -s index.html
@@ -46,6 +47,7 @@ jobs:
           test -s dist/movie-studio.js
           test -s dist/audio-studio.js
           test -s dist/video-editor.js
+          test -s dist/kaggle-bridge.js
           test -s functions/api/movie-ai.js
           test -s src/worker.js
           test -s src/hold-worker.js
@@ -74,11 +76,11 @@ jobs:
           mkdir -p artifacts release
           git archive --format=tar HEAD | tar --exclude="source-project.*.b64" -xf - -C release
           cp -a dist release/dist
-          (cd release && zip -qr "$GITHUB_WORKSPACE/artifacts/Antenehe-AI-STUDIO-v0.7.0-FULL.zip" .)
+          (cd release && zip -qr "$GITHUB_WORKSPACE/artifacts/Antenehe-AI-STUDIO-v0.8.0-FULL.zip" .)
           rm -rf release
       - uses: actions/upload-artifact@v4
         with:
-          name: Antenehe-AI-STUDIO-v0.7.0-FULL
+          name: Antenehe-AI-STUDIO-v0.8.0-FULL
           path: artifacts/Antenehe-AI-STUDIO-v0.7.0-FULL.zip
           if-no-files-found: error
           retention-days: 30
