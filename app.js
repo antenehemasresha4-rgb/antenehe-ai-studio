@@ -163,7 +163,7 @@ function renderSettings(){return pageHead("WORKSPACE SETTINGS","Settings & Proje
  panel($t("Reset local project","የፕሮጀክት መረጃ ማጥፋት"),'<div class="notice danger">'+$t("ይህ በዚህ browser ያለውን ፕሮጀክት ይተካል። ከመቀጠልህ በፊት backup አድርግ።","This replaces the project in this browser. Back up before continuing.")+'</div><button class="button button-danger" data-action="new-project">Create new project</button>');
 }
 function renderRecordsPanel(deptId){
- const d=DEPARTMENTS.find(x=>x.id===deptId),collection=d.collection,fields=FIELDS[collection]||[],items=project.records[collection]||[];
+ const d=DEPARTMENTS.find(x=>x.id===deptId),collection=d.collection,fields=FIELDS[collection]||FIELDS[deptId]||[],items=project.records[collection]||[];
  const current=editing?.collection===collection?items.find(x=>x.id===editing.id):null;
  const formFields=fields.map(field=>{
   const key=field.key==="scene"?"sceneId":field.key;
