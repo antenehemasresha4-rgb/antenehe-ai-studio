@@ -18,9 +18,11 @@
 10. VFX፣ Locations፣ Marketing እና Finance ውስጥ ምሳሌ መዝገቦች ይጨምሩ።
 11. Film Quality Control ላይ ያዩትን ነገር ብቻ በcheckbox ያረጋግጡ።
 12. AI Film Director ውስጥ task ምረጡ፤ prompt አዘጋጁና ይቅዱ። ይህ AI ምላሽ አይደለም።
-13. JSON backup ያውርዱ። Refresh ካደረጉ በኋላ ውሂቡ እንዳልጠፋ ያረጋግጡ።
-14. የቀድሞው v0.2 JSON backup ካለ በRestore ያስገቡ፤ የCharacter/Shot/Sound/Subtitle መረጃ መምጣቱን ይፈትሹ።
-15. በAndroid Chrome ላይ ስክሪኑ እንዳልተቆረጠ፣ button እንደሚሰራና የአማርኛ ፊደል በትክክል እንደሚታይ ይፈትሹ።
+13. AI Movie Creator ውስጥ የአማርኛ concept ወይም screenplay ሙከራ አድርጉ፤ AI ውጤት ከመጣ Draft አስቀምጡ፣ ወደ Screenplay ከመጨመርዎ በፊት በራስዎ ያርሙ።
+14. Prompt fallback ሲጠቀሙ በAI የተፈጠረ ውጤት እንዳልሆነ ያረጋግጡ።
+15. JSON backup ያውርዱ። Refresh ካደረጉ በኋላ ውሂቡ እንዳልጠፋ ያረጋግጡ።
+16. የቀድሞው v0.2 JSON backup ካለ በRestore ያስገቡ፤ የCharacter/Shot/Sound/Subtitle መረጃ መምጣቱን ይፈትሹ።
+17. በAndroid Chrome ላይ ስክሪኑ እንዳልተቆረጠ፣ button እንደሚሰራና የአማርኛ ፊደል በትክክል እንደሚታይ ይፈትሹ።
 
 ## Automated checks
 
@@ -38,6 +40,15 @@ Automated tests የvideo quality፣ የAmharic voice quality፣ የተዋናይ 
 - Wan2.1 T2V 1.3B የApache-2.0 open model ነው፤ የሞዴሉ መመሪያ 8.19 GB VRAM ያስፈልጋል ይላል። በAndroid ስልክ ወይም GitHub Pages ላይ የተረጋገጠ generation አይደለም።
 - Hugging Face Spaces እና hosted inference ሊተኙ፣ queue/quota ሊኖራቸው ወይም hardware ሊጠይቁ ይችላሉ። "Free forever/unlimited" አይደሉም።
 - ምንም API token በpublic browser code ወይም repository ውስጥ አታስገቡ።
+
+## AI Movie Creator — v0.6.0
+
+- የText generation መጠይቅ በ `/.netlify/functions/movie-ai` በኩል ወደ public Gemma 4 E4B Space ይሄዳል።
+- Netlify Environment Variables ውስጥ optional `HF_TOKEN` (read-only) ማስቀመጥ ይቻላል። Token-ን በChat፣ browser local storage ወይም GitHub source ውስጥ አታስገቡ።
+- `HF_TOKEN` ካልተዘጋጀ የanonymous/shared quota ይጠቀማል። Hugging Face ZeroGPU free account በአሁኑ docs 5 minutes/day እና anonymous 2 minutes/day ይጠቀማሉ፤ queue እና availability ይለዋወጣሉ።
+- Netlify synchronous Function 60 seconds ገደብ አለው፤ function 54 seconds ውስጥ timeout ያደርጋል። ጊዜ ካለፈ Prompt fallback ይጠቀሙ።
+- AI Movie Creator text-only ነው፤ TTS/SFX links እንደ beta external tools ተጠቅሰዋል፣ አሁን የapp API አይደሉም። final film assembly በvideo editor ይፈልጋል።
+- በbranch preview ላይ የAmharic output፣ project save/restore፣ timeout፣ no-token/with-token test አድርጉ።
 
 ## Deployment
 
