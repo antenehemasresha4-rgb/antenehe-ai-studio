@@ -1,6 +1,6 @@
 const SPACE_API = "https://kenken999-gemma-4-e4b-it-gm.hf.space/v1/chat/completions";
-const MAX_BODY_BYTES = 24000;
-const MAX_PROMPT_CHARS = 14000;
+const MAX_BODY_BYTES = 110000;
+const MAX_PROMPT_CHARS = 28000;
 const ALLOWED_TASKS = new Set(["concept", "outline", "screenplay", "scene", "characters", "storyboard", "shotlist", "visual", "dialogue"]);
 const ALLOWED_LANGUAGES = new Set(["am", "en"]);
 
