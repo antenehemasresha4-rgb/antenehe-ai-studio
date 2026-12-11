@@ -31,3 +31,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   .cloud-progress{height:10px}
 }
 @media(prefers-reduced-motion:reduce){.cloud-progress>div{transition:none}}
+
+/* Amharic-first AI Movie Creator */
+.movie-output{width:100%;min-height:48vh;resize:vertical;border:1px solid #34465c;border-radius:10px;background:#09121e;color:var(--text);padding:14px;font:12px/1.85 "Noto Sans Ethiopic","Abyssinica SIL",system-ui,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;}
+.movie-output:focus{outline:2px solid var(--gold2);outline-offset:2px}
+#movieDirection{min-height:140px}
+@media(max-width:780px){.movie-output{min-height:42vh;font-size:16px;line-height:1.8}#movieGenerate{width:100%;min-height:48px}}
