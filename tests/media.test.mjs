@@ -1,0 +1,6 @@
+import test from "node:test";import assert from "node:assert/strict";import {buildImageWorkflow,buildVideoWorkflow,findResultFiles,isApiWorkflow} from "../media-lab.js";
+test("Z image prompt and dimensions",()=>{const g=buildImageWorkflow("portrait",{width:1280,height:720,seed:91});assert.equal(isApiWorkflow(g),true);assert.equal(g["4"].inputs.text,"portrait");assert.equal(g["7"].inputs.width,1280);assert.equal(g["7"].inputs.height,720);assert.equal(g["10"].inputs.seed,91);});
+test("Wan text-to-video and bounded steps",()=>{const g=buildVideoWorkflow("motion",{frames:49,steps:99});assert.equal(g["6"].inputs.text,"motion");assert.equal(g["55"].inputs.length,49);assert.equal(g["3"].inputs.steps,30);assert.equal(g["58"].class_type,"SaveVideo");});
+test("Wan image-to-video first frame",()=>{const g=buildVideoWorkflow("animate",{imageName:"start.png"});assert.deepEqual(g["55"].inputs.start_image,["56",0]);});
+test("reject canvas workflow format",()=>{assert.equal(isApiWorkflow({nodes:[],links:[]}),false);assert.equal(isApiWorkflow(null),false);});
+test("extract image and video outputs",()=>{const f=findResultFiles({outputs:{"9":{images:[{filename:"a.png"}]},"58":{videos:[{filename:"b.mp4"}]}}});assert.equal(f.length,2);assert.equal(f[1].mediaType,"video");});

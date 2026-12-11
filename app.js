@@ -1,3 +1,4 @@
+import {renderMediaLab,bindMediaLab} from "./media-lab.js";
 import {
   APP_VERSION,DEPARTMENTS,FIELDS,QUALITY_RUBRIC,MODEL_CATALOG,
   createProject,migrateProject,createRecord,deleteRecord,createScene,
@@ -13,7 +14,7 @@ const DB_STORE="projects";
 const PROJECT_KEY="current-project";
 let project=null,language="am",view="overview",editing=null,promptText="",mediaUrl=null;
 const titleForView={
- overview:["ዋና ማዕከል","Command Center"],director:["AI Film Director","AI Film Director"],
+ overview:["ዋና ማዕከል","Command Center"],media:["AI Media Lab","AI Media Lab"],director:["AI Film Director","AI Film Director"],
  writers:["AI Writers' Room","AI Writers' Room"],screenplay:["Screenplay","Screenplay"],
  characters:["Character Bible","Character Bible"],storyboard:["Storyboard & Previs","Storyboard & Previs"],
  cinematography:["Cinematography","Cinematography"],locations:["Locations & Set Design","Locations & Set Design"],
@@ -98,9 +99,10 @@ function render(){
  const title=titleForView[view]||["",""];
  $("#viewTitle").textContent=title[language==="am"?0:1];
  document.querySelectorAll(".nav-item[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
- const pages={overview:renderOverview,director:renderDirector,writers:renderWriters,screenplay:renderScreenplay,characters:renderCharacters,storyboard:renderStoryboard,cinematography:renderCinematography,locations:renderLocations,production:renderProduction,sound:renderSound,post:renderPost,vfx:renderVfx,localization:renderLocalization,quality:renderQuality,marketing:renderMarketing,finance:renderFinance,settings:renderSettings};
+ const pages={overview:renderOverview,media:()=>renderMediaLab(language),director:renderDirector,writers:renderWriters,screenplay:renderScreenplay,characters:renderCharacters,storyboard:renderStoryboard,cinematography:renderCinematography,locations:renderLocations,production:renderProduction,sound:renderSound,post:renderPost,vfx:renderVfx,localization:renderLocalization,quality:renderQuality,marketing:renderMarketing,finance:renderFinance,settings:renderSettings};
  app.innerHTML=(pages[view]||renderOverview)();
  bindPage();
+ if(view==="media")bindMediaLab(app,{language,toast});
 }
 function renderOverview(){
  const r=getReadiness(project),q=qualitySummary(project.qualityEvidence),b=budgetSummary(project);
@@ -110,7 +112,7 @@ function renderOverview(){
  '<div class="grid grid-4" style="margin-top:14px">'+stat($t("የምርት ዝግጁነት","Pipeline readiness"),r.percent+"%",r.done+" / "+r.total+" "+$t("የሂደት ደረጃዎች","milestones"),"gold")+stat($t("ትዕይንቶች","Scenes"),project.scenes.length,$t("የተመዘገቡ","registered"))+stat($t("የሥራ መዝገቦች","Production records"),DEPARTMENTS.reduce((n,d)=>n+(d.collection?(project.records[d.collection]||[]).length:0),0),$t("በ14 ክፍሎች","across 14 departments"))+stat($t("QC ነጥብ","QC score"),q.score+"/100",q.checked+"/"+q.count+" "+$t("የተፈተሹ መስፈርቶች","checks evidenced"))+'</div>'+
  '<div class="grid grid-2" style="margin-top:14px">'+panel($t("የፕሮጀክት መለያ","Project identity"),'<div class="field-grid"><div class="field"><label>'+$t("የፊልም ስም","Film title")+'</label><input data-project="title" value="'+esc(project.title)+'"></div><div class="field"><label>'+$t("ዘውግ","Genre")+'</label><select data-project="genre">'+["ድራማ","ኮሜዲ","ስለላ / Thriller","Romance","Documentary","Historical","Action","Other"].map(x=>'<option '+(project.genre===x?"selected":"")+'>'+x+'</option>').join("")+'</select></div><div class="field"><label>Format</label><select data-project="format">'+["Short film","Feature film","Series","Documentary","Commercial"].map(x=>'<option '+(project.format===x?"selected":"")+'>'+x+'</option>').join("")+'</select></div><div class="field"><label>Language</label><select data-project="language"><option value="am" '+(project.language==="am"?"selected":"")+'>Amharic</option><option value="en" '+(project.language==="en"?"selected":"")+'>English</option><option value="multi" '+(project.language==="multi"?"selected":"")+'>Multilingual</option></select></div></div><div class="field"><label>Logline</label><textarea data-project="logline">'+esc(project.logline)+'</textarea></div><div class="field"><label>Synopsis / የታሪኩ ማጠቃለያ</label><textarea data-project="synopsis">'+esc(project.synopsis)+'</textarea></div><div class="form-actions">'+button($t("ወደ Story Lab","Open Story Lab"),"go:writers","button button-ghost")+'</div>')+panel($t("የምርት ሂደት","Production pipeline"),'<div class="metric-bar"><span style="width:'+r.percent+'%"></span></div><div class="list" style="margin-top:12px">'+r.items.map(([id,name,done])=>'<div class="list-row"><div><strong>'+name+'</strong><small>'+id+'</small></div><span class="tag '+(done?"good":"warn")+'">'+(done?"Ready":"Pending")+'</span></div>').join("")+'</div>')+'</div>'+
  '<div class="section-title" style="margin:22px 0 10px">15 PRODUCTION DEPARTMENTS</div><div class="module-grid">'+departments+'</div>'+
- '<div class="notice info" style="margin-top:14px">'+$t("ማስታወሻ፦ ይህ የፊልም ምርት አስተዳደር ስቱዲዮ ነው። AI inference፣ image/video generation ወይም final editing በዚህ ስሪት አልተገናኙም።","Note: this is a film production management studio. AI inference, image/video generation and final NLE editing are not connected in this release.")+'</div>';
+ '<div class="notice info" style="margin-top:14px">'+$t("ማስታወሻ፦ ይህ የፊልም ምርት አስተዳደር ስቱዲዮ ነው። AI inference፣ image/video generation ወይም final editing በዚህ ስሪት አልተገናኙም።","AI Media Lab connects to a local ComfyUI engine for image/video generation when the local bridge and model weights are installed.")+'</div>';
 }
 function renderDirector(){
  return pageHead("DIRECTOR'S CONTROL ROOM","AI Film Director",$t("የፕሮጀክቱን መረጃ ወደ ተወሰነ የAI ሥራ መመሪያ ይቀይራል። ከዚያ በአካባቢህ ባለ ሞዴል ላይ ማስኬድ ወይም ውጤቱን መመለስ ትችላለህ።","Turns your project context into a structured AI task prompt. Run it in a local model, then bring the reviewed output back into the studio."))+

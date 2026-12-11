@@ -56,7 +56,7 @@ The app links out to tools; the tools are not bundled into the static site.
 
 **Free tool does not mean free hosted compute.** The model weights may be free to download while inference still requires suitable hardware, electricity, storage and time. Hugging Face Spaces/ZeroGPU, hosted inference and community demos can have queues, quotas, sleeping states or changing availability. They are not represented as unlimited production services here.
 
-The project does **not** currently execute Gemma, TTS, image generation, text-to-video, Whisper, FFmpeg or an NLE from inside the browser. It offers project-aware prompts, planning, records and exports, plus links to independent local tools. No API token should ever be committed to this public repository or embedded in client-side JavaScript.
+The AI Media Lab connects the browser to a loopback-only authenticated Python bridge and local ComfyUI. It includes API workflows for Z-Image-Turbo and Wan2.2 TI2V-5B. Model weights must be downloaded separately. Never commit a token.
 
 ## Current technical limits
 
@@ -87,3 +87,8 @@ Tests cover the department registry, project migration, Ethiopic Unicode, relati
 ## License
 
 The Antenehe AI STUDIO application code is MIT licensed. Third-party models, datasets, tools and generated voices retain their own licenses and attribution requirements; review the upstream license before commercial use.
+
+
+## AI Media Lab (v0.4.0)
+
+Z-Image-Turbo and Wan2.2 TI2V-5B are Apache-2.0 models. The Studio calls ComfyUI through media-bridge/server.py, which binds to loopback, requires a random session token and exposes a fixed route allowlist. Run Studio at http://127.0.0.1:8000, ComfyUI at http://127.0.0.1:8188, then python3 media-bridge/server.py. Default Wan generation is 832x480, 49 frames at 24fps (about two seconds). Model files are external: Z-Image BF16 about 19.3 GB; Wan2.2 TI2V-5B about 16.9 GB. Free weights do not mean free compute. HTTPS Pages may block an HTTP local bridge; test locally first. Never expose the bridge publicly. A Z-Image hosted Space call succeeded during development, but its image could not be retrieved here for visual inspection; Wan video has not been run end-to-end.
