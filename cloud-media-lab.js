@@ -292,7 +292,7 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {} } = 
         throw new Error(typeof textResult === "string" ? textResult.slice(0, 500) : "The Space returned no downloadable media file.");
       }
       const rawUrl = file.url || file.path;
-      const fileUrl = /^https?:\\/\\//i.test(rawUrl) ? rawUrl : rawUrl.startsWith("/") ? new URL(rawUrl, provider.host).href : new URL("/gradio_api/file=" + rawUrl, provider.host).href;
+      const fileUrl = rawUrl.startsWith("http://") || rawUrl.startsWith("https://") ? rawUrl : rawUrl.startsWith("/") ? new URL(rawUrl, provider.host).href : new URL("/gradio_api/file=" + rawUrl, provider.host).href;
       output.innerHTML = "";
       if (file.mediaType === "video") {
         const video = document.createElement("video");
