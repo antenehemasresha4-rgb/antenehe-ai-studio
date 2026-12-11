@@ -82,6 +82,7 @@ function bind(){
  const screenplayText=$("#screenplayText");if(screenplayText)screenplayText.oninput=()=>{project.screenplay=screenplayText.value;save()};
  app.querySelectorAll("[data-prompt]").forEach(b=>b.onclick=()=>showPrompt(b.dataset.prompt));
  app.querySelectorAll("[data-copy-prompt]").forEach(b=>b.onclick=()=>copyPrompt(b.dataset.copyPrompt));
+ const aiPrompt=$("[data-ai-prompt]");if(aiPrompt)aiPrompt.onclick=()=>showPrompt($("#aiTask").value);
  app.querySelectorAll("[data-export]").forEach(b=>b.onclick=()=>doExport(b.dataset.export));
  const addChar=$("[data-add-character]");if(addChar)addChar.onclick=()=>{const name=$("#charName").value.trim();if(!name)return toast(t("ስም አስገባ።","Enter a name."));project.characters.push({id:"ch_"+Date.now(),name,description:$("#charDescription").value,wardrobe:$("#charWardrobe").value,personality:$("#charPersonality").value});save();render()};
  app.querySelectorAll("[data-remove-character]").forEach(b=>b.onclick=()=>{project.characters=project.characters.filter(c=>c.id!==b.dataset.removeCharacter);save();render()});
