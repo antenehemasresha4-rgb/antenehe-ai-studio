@@ -23,8 +23,9 @@ function sameOrigin(request) {
   catch { return false; }
 }
 
-export default async function handler(request) {
+export default async function handler(request, context) {
   if (request.method !== "POST") return json({ ok: false, error: "POST required." }, 405);
+  if (!context?.user?.id) return json({ ok: false, error: "Netlify team sign-in is required." }, 401);
   if (!sameOrigin(request)) return json({ ok: false, error: "Same-origin requests only." }, 403);
 
   const declaredLength = Number(request.headers.get("content-length") || 0);
@@ -50,7 +51,10 @@ export default async function handler(request) {
     { role: "user", content: prompt }
   ];
   const headers = { "content-type": "application/json", "accept": "application/json" };
-  if (process.env.HF_TOKEN) headers.authorization = "Bearer " + process.env.HF_TOKEN;
+  let hfToken = "";
+  try { hfToken = globalThis.Netlify?.env?.get?.("HF_TOKEN") || ""; } catch {}
+  if (!hfToken) hfToken = process.env.HF_TOKEN || "";
+  if (hfToken) headers.authorization = "Bearer " + hfToken;
 
   try {
     const response = await fetch(SPACE_API, {
