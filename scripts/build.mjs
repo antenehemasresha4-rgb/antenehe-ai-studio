@@ -19,7 +19,8 @@ const files = [
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
-if (process.env.CF_PAGES_BRANCH === "cloudflare-production-hold") {
+const deploymentBranch = process.env.WORKERS_CI_BRANCH || process.env.CF_PAGES_BRANCH || "";
+if (deploymentBranch === "cloudflare-production-hold") {
   cpSync(resolve(root, "cloudflare-hold.html"), resolve(out, "index.html"));
   console.log("Cloudflare production branch is intentionally a neutral holding page.");
   process.exit(0);

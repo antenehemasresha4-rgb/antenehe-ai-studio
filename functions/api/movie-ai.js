@@ -100,7 +100,7 @@ export async function onRequest({ request, env = {} }) {
   if (request.method !== "POST") return json({ ok: false, error: "POST required." }, 405);
 
   // The AI proxy is intentionally enabled only on this QA branch.
-  if (env.CF_PAGES_BRANCH !== "feature/platinum-film-studio-v1") {
+  if (env.APP_MODE !== "private-preview" && env.CF_PAGES_BRANCH !== "feature/platinum-film-studio-v1") {
     return json({ ok: false, error: "This AI endpoint is disabled on this deployment." }, 404);
   }
   if (!isSameOrigin(request)) return json({ ok: false, error: "Same-origin requests only." }, 403);
