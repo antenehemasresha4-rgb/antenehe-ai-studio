@@ -1,0 +1,13 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {createProject,normalizeProject,validateProject,buildFountain,buildShotCsv,buildSrt,buildProductionPrompt,scoreQuality,readiness,createScene,createShot,exportBackup,restoreBackup,QUALITY_RUBRIC} from "../core.js";
+test("Amharic Ethiopic text survives backup and restore",()=>{const p=createProject();p.title="ቀሪው";p.screenplay="አንድ 10 ብር።\nሰላም፦ እንዴት ነህ?";const q=restoreBackup(exportBackup(p));assert.equal(q.title,"ቀሪው");assert.match(q.screenplay,/ሰላም/);});
+test("screenplay Fountain export contains project title and Amharic dialogue",()=>{const p=createProject();p.title="ህልውና";p.screenplay="INT. ቤት - NIGHT\n\nሰላም\nእንዴት ነህ?";const f=buildFountain(p);assert.match(f,/Title: ህልውና/);assert.match(f,/እንዴት ነህ/);});
+test("shots must refer to a real scene",()=>{const p=createProject();const s=createScene(p,{name:"መንገድ"});createShot(p,s.id,{action:"ይመለከታል"});assert.equal(validateProject(p).valid,true);p.shots[0].sceneId="missing";assert.equal(validateProject(p).valid,false);});
+test("CSV escaping protects quotes and commas",()=>{const p=createProject();const s=createScene(p,{name:'A, "B"'});createShot(p,s.id,{action:'he says "go, now"'});const csv=buildShotCsv(p);assert.match(csv,/"A, ""B"""/);assert.match(csv,/"he says ""go, now"""/);});
+test("SRT export uses numbered subtitle blocks",()=>{assert.equal(buildSrt([{start:"00:00:01,000",end:"00:00:02,000",text:"ሰላም"}]),"1\n00:00:01,000 --> 00:00:02,000\nሰላም\n");});
+test("prompt pack includes Amharic language direction and locked character facts",()=>{const p=createProject();p.characters.push({name:"ANTENEH",description:"fictional Ethiopian man",wardrobe:"black hoodie"});const prompt=buildProductionPrompt(p,"storyboard");assert.match(prompt,/Amharic/);assert.match(prompt,/ANTENEH/);assert.match(prompt,/black hoodie/);});
+test("quality score only rises for manually checked criteria",()=>{const p=createProject();assert.equal(scoreQuality(p.qualityChecks).score,0);p.qualityChecks.story=[true,true,true];assert.equal(scoreQuality(p.qualityChecks).score,20);});
+test("pipeline readiness counts required milestones",()=>{const p=createProject();assert.equal(readiness(p).percent,0);p.logline="A logline";p.synopsis="A synopsis";assert.equal(readiness(p).items[0][2],true);});
+test("normalizer rejects non-object and restores missing arrays",()=>{assert.throws(()=>normalizeProject(null));const p=normalizeProject({title:"Test",scenes:null});assert.deepEqual(p.scenes,[]);});
+test("all rubric groups total 100 points",()=>{assert.equal(QUALITY_RUBRIC.reduce((n,g)=>n+g.max,0),100);});
