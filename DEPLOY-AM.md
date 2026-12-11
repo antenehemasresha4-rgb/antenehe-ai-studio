@@ -19,7 +19,7 @@
 11. Film Quality Control ላይ ያዩትን ነገር ብቻ በcheckbox ያረጋግጡ።
 12. AI Film Director ውስጥ task ምረጡ፤ prompt አዘጋጁና ይቅዱ። ይህ AI ምላሽ አይደለም።
 13. AI Movie Creator ውስጥ የአማርኛ concept ወይም screenplay ሙከራ አድርጉ፤ AI ውጤት ከመጣ Draft አስቀምጡ፣ ወደ Screenplay ከመጨመርዎ በፊት በራስዎ ያርሙ።
-14. Prompt fallback ሲጠቀሙ በAI የተፈጠረ ውጤት እንዳልሆነ ያረጋግጡ።
+14. Prompt fallback ሲጠቀሙ በAI የተፈጠረ ውጤት እንዳልሆነ ያረጋግጡ።\n15. በAI Movie Creator የVisual prompt ውጤት አውጡ፤ 'Use as image prompt' በመጫን ወደ AI Media Lab ያስተላልፉ፤ FLUX image አውርዱ፣ ከዚያ Wan2.2 ላይ source image በመምረጥ አጭር clip ፍጠሩ።
 15. JSON backup ያውርዱ። Refresh ካደረጉ በኋላ ውሂቡ እንዳልጠፋ ያረጋግጡ።
 16. የቀድሞው v0.2 JSON backup ካለ በRestore ያስገቡ፤ የCharacter/Shot/Sound/Subtitle መረጃ መምጣቱን ይፈትሹ።
 17. በAndroid Chrome ላይ ስክሪኑ እንዳልተቆረጠ፣ button እንደሚሰራና የአማርኛ ፊደል በትክክል እንደሚታይ ይፈትሹ።
