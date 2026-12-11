@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [feature/media-lab-v04]
+    branches: [feature/media-lab-v04, feature/platinum-film-studio-v1]
   workflow_dispatch:
 permissions:
   contents: read
