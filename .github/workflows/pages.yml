@@ -28,6 +28,33 @@ jobs:
           test -s styles.css
           test -s app.js
           test -s core.js
+      - name: Reassemble and preserve the original MVP
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat \
+            source-project.part00.b64 \
+            source-project.fix01.00.b64 \
+            source-project.fix01.01.b64 \
+            source-project.fix01.02.b64 \
+            source-project.fix01.03.b64 \
+            source-project.part02.b64 \
+            source-project.part03.b64 \
+            source-project.fix04.00.b64 \
+            source-project.fix04.01.b64 \
+            source-project.fix04.02.b64 \
+            source-project.fix04.03.b64 \
+            source-project.part05.b64 \
+            source-project.part06.b64 \
+            > source-project.zip.b64
+          test "$(wc -c < source-project.zip.b64)" -eq 36628
+          base64 --decode source-project.zip.b64 > source-project.zip
+          unzip -tq source-project.zip
+          mkdir -p dist
+          unzip -q source-project.zip -d unpacked
+          cp -a unpacked/antenehe-ai-studio dist/legacy
+          cp index.html styles.css app.js core.js manifest.json sw.js dist/
+          cp README.md dist/README.md
   deploy:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: test
@@ -37,12 +64,44 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+      - run: npm run check
+      - name: Rebuild deployable site with legacy archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat \
+            source-project.part00.b64 \
+            source-project.fix01.00.b64 \
+            source-project.fix01.01.b64 \
+            source-project.fix01.02.b64 \
+            source-project.fix01.03.b64 \
+            source-project.part02.b64 \
+            source-project.part03.b64 \
+            source-project.fix04.00.b64 \
+            source-project.fix04.01.b64 \
+            source-project.fix04.02.b64 \
+            source-project.fix04.03.b64 \
+            source-project.part05.b64 \
+            source-project.part06.b64 \
+            > source-project.zip.b64
+          test "$(wc -c < source-project.zip.b64)" -eq 36628
+          base64 --decode source-project.zip.b64 > source-project.zip
+          unzip -tq source-project.zip
+          mkdir -p dist
+          unzip -q source-project.zip -d unpacked
+          cp -a unpacked/antenehe-ai-studio dist/legacy
+          cp index.html styles.css app.js core.js manifest.json sw.js dist/
+          cp README.md dist/README.md
       - uses: actions/configure-pages@v5
         with:
           enablement: true
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: dist
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
