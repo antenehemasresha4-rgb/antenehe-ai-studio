@@ -21,6 +21,8 @@ jobs:
         run: npm run check
       - name: Build Netlify production bundle
         run: npm run build
+      - name: Validate Netlify TOML configuration
+        run: python3 -c 'import tomllib; tomllib.load(open("netlify.toml", "rb")); print("Netlify config valid.")'
       - name: Verify bridge and workflow JSON
         run: |
           python3 -m py_compile media-bridge/server.py
