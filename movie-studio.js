@@ -163,6 +163,7 @@ export function renderMovieStudio(language = "am", project = {}) {
         <button class="button" id="movieSaveDraft" disabled>${am ? "Draft አስቀምጥ" : "Save as draft"}</button>
         <button class="button button-ghost" id="movieAppendScript" disabled>${am ? "ወደ Screenplay ጨምር" : "Append to screenplay"}</button>
         <button class="button button-ghost" id="movieApplySynopsis" disabled>${am ? "Synopsis አዘምን" : "Set as synopsis"}</button>
+        <button class="button button-ghost" id="movieUseMedia" disabled>${am ? "ወደ AI Media Lab ላክ" : "Use as image prompt"}</button>
         <button class="button button-ghost" id="movieCopy" disabled>${am ? "Copy" : "Copy"}</button>
         <button class="button button-ghost" id="movieDownload" disabled>${am ? "TXT አውርድ" : "Download TXT"}</button>
       </div>
@@ -200,8 +201,9 @@ export function bindMovieStudio(root, { language = "am", project, onChange = () 
     badge.textContent = kind === "good" ? (language === "am" ? "ተጠናቋል" : "Complete") : kind === "danger" ? (language === "am" ? "ስህተት" : "Error") : (language === "am" ? "በሂደት ላይ" : "Working");
     badge.className = "tag " + (kind === "good" ? "good" : kind === "danger" ? "off" : "warn");
   };
-  const outputReady = (enabled, generated = enabled) => {
+  const outputReady = (enabled, generated = enabled, mediaReady = false) => {
     for (const id of ["#movieSaveDraft", "#movieAppendScript", "#movieApplySynopsis"]) $(id).disabled = !generated;
+    $("#movieUseMedia").disabled = !mediaReady;
     for (const id of ["#movieCopy", "#movieDownload"]) $(id).disabled = !enabled;
   };
   const updateHistory = () => {
@@ -223,7 +225,7 @@ export function bindMovieStudio(root, { language = "am", project, onChange = () 
       task.value = currentTask;
       currentLanguage = draft.language || "am";
       lang.value = currentLanguage;
-      outputReady(Boolean(output.value.trim()));
+      outputReady(Boolean(output.value.trim()), true, currentTask === "visual");
       setStatus(am ? "Draft ተከፍቷል።" : "Draft loaded.", "good");
     }));
     host.querySelectorAll("[data-movie-delete]").forEach(button => button.addEventListener("click", () => {
@@ -270,7 +272,7 @@ export function bindMovieStudio(root, { language = "am", project, onChange = () 
       if (!response.ok || !data.ok) throw new Error(data.error || ("AI request failed (" + response.status + ")."));
       if (typeof data.content !== "string" || !data.content.trim()) throw new Error("The AI Space returned an empty result.");
       output.value = data.content.trim();
-      outputReady(true);
+      outputReady(true, true, currentTask === "visual");
       setStatus((language === "am" ? "AI ጽሑፍ ተፈጥሯል · " : "AI text generated · ") + (data.model || "Gemma 4 E4B"), "good");
       toast(language === "am" ? "የAI ምላሽ መጥቷል።" : "AI response received.");
     } catch (error) {
@@ -321,6 +323,14 @@ export function bindMovieStudio(root, { language = "am", project, onChange = () 
     anchor.download = (project.title || "antenehe-film").replace(/[^\p{L}\p{N}-]+/gu, "-") + "-" + currentTask + ".txt";
     anchor.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+  $("#movieUseMedia").addEventListener("click", () => {
+    const content = output.value.trim();
+    if (!content || currentTask !== "visual") return;
+    project.pendingMediaPrompt = content.slice(0, 3000);
+    onChange();
+    toast(language === "am" ? "የVisual prompt ወደ AI Media Lab ተላክ።" : "Visual prompt sent to AI Media Lab.");
+    onNavigate("media");
   });
   $("#movieOpenMedia").addEventListener("click", () => onNavigate("media"));
   updateHistory();
