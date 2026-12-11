@@ -138,3 +138,20 @@ The Netlify team currently has no operational credits available for deployment. 
 - Preview branch feature/platinum-film-studio-v1 uses wrangler.jsonc; preview vars set APP_MODE=private-preview, while the production vars keep the API disabled.
 - Enable Protect with Cloudflare Access in the Workers setup wizard before sharing a Preview URL. Configure CF_ACCESS_TEAM_DOMAIN and CF_ACCESS_AUD in Preview variables before using Movie Creator.
 - GitHub currently reports this repository as PUBLIC. Cloudflare Access does not hide repository source. Change visibility to Private in GitHub Settings if source confidentiality is required.
+
+
+## Kaggle AI Film Factory — v0.8.0
+
+The Kaggle workflow moves GPU inference off the Android phone and into the user's own Kaggle Notebook session.
+
+- Notebook: `kaggle/antenehe_film_factory.ipynb`
+- Studio bridge: `kaggle-bridge.js` adds **Settings → Kaggle AI Film Pipeline → Export Kaggle Project ZIP**.
+- Export package contains the project JSON, Fountain screenplay, storyboard-prompt CSV, voice-line CSV, shots CSV and SRT/VTT. It intentionally excludes local media binaries and all secrets.
+- The notebook consumes the ZIP as a Kaggle Dataset, generates short Wan2.1 T2V 1.3B scene clips, optionally synthesizes Amharic narration with `gheero-Leyu/amharic-omnivoice-tts`, assembles an MP4 with FFmpeg and emits `antenehe-kaggle-result.zip`.
+- Bring the resulting `final.mp4` back to the Studio through **Final Video Editor → Add media**. The editor stores the imported clip in local IndexedDB; no upload to the Studio server occurs.
+- First run defaults to three 3-second clips. Increase the batch only after validating generation quality, runtime and available GPU quota. 30 minutes of final film does not mean 30 minutes of GPU runtime, and this workflow does not promise daily unlimited video generation.
+- Kaggle quota and hardware are account/resource dependent. Kaggle documents up to 30 GPU hours per week in typical conditions, with a floating quota that may be higher depending on demand; GPU availability and session limits can change. Check the quota shown in the user's Kaggle account before long renders.
+- Wan2.1 model card recommends 480p for stable T2V 1.3B output; model-card timing on RTX 4090 is not a performance promise for Kaggle P100/T4 hardware. The model is optimized for English/Chinese prompts, so use human-reviewed English visual prompts and keep Amharic dialogue/subtitles in their own files.
+- OmniVoice Amharic is an optional Apache-2.0 model. The model card's evaluation table still has TBD subjective metrics; review dialect, names, emotion and pronunciation with an Amharic speaker before release.
+
+The Kaggle notebook has syntax validation in CI, but actual GPU generation must be accepted on the user's Kaggle account; GitHub CI does not emulate Kaggle hardware.
