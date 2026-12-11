@@ -58,14 +58,24 @@ test("Cloudflare Movie API fails closed without Access authentication settings",
   assert.equal(response.status, 403);
 });
 
-test("Cloudflare Movie API rejects invalid JWT signatures and audiences", async () => {
-  const originalFetch = globalThis.fetch;
+test("Cloudflare Movie API rejects JWTs with the wrong audience", async () => {
   const { token } = await createAccessToken();
-  globalThis.fetch = async () => new Response(JSON.stringify({ keys: [] }), { status: 200 });
+  const response = await onRequest({
+    request: request(goodBody, { "cf-access-jwt-assertion": token }),
+    env: { CF_PAGES_BRANCH: "feature/platinum-film-studio-v1", CF_ACCESS_TEAM_DOMAIN: accessDomain, CF_ACCESS_AUD: "wrong-audience" }
+  });
+  assert.equal(response.status, 403);
+});
+
+test("Cloudflare Movie API rejects invalid JWT signatures", async () => {
+  const originalFetch = globalThis.fetch;
+  const { token, jwk } = await createAccessToken();
+  const damaged = token.slice(0, -2) + (token.endsWith("AA") ? "BB" : "AA");
+  globalThis.fetch = async () => new Response(JSON.stringify({ keys: [jwk] }), { status: 200 });
   try {
     const response = await onRequest({
-      request: request(goodBody, { "cf-access-jwt-assertion": token }),
-      env: { CF_PAGES_BRANCH: "feature/platinum-film-studio-v1", CF_ACCESS_TEAM_DOMAIN: accessDomain, CF_ACCESS_AUD: "wrong-audience" }
+      request: request(goodBody, { "cf-access-jwt-assertion": damaged }),
+      env: { CF_PAGES_BRANCH: "feature/platinum-film-studio-v1", CF_ACCESS_TEAM_DOMAIN: accessDomain, CF_ACCESS_AUD: accessAud }
     });
     assert.equal(response.status, 403);
   } finally {
@@ -124,10 +134,17 @@ test("Cloudflare Movie API verifies Access JWT and proxies the writing request",
   }
 });
 
-test("Cloudflare Movie API refuses oversized requests", async () => {
-  const response = await onRequest({
-    request: request(goodBody, { "content-length": "120000" }),
-    env: { CF_PAGES_BRANCH: "feature/platinum-film-studio-v1" }
-  });
-  assert.equal(response.status, 413);
+test("Cloudflare Movie API refuses oversized requests after Access validation", async () => {
+  const originalFetch = globalThis.fetch;
+  const { token, jwk } = await createAccessToken();
+  globalThis.fetch = async () => new Response(JSON.stringify({ keys: [jwk] }), { status: 200 });
+  try {
+    const response = await onRequest({
+      request: request(goodBody, { "content-length": "120000", "cf-access-jwt-assertion": token }),
+      env: { CF_PAGES_BRANCH: "feature/platinum-film-studio-v1", CF_ACCESS_TEAM_DOMAIN: accessDomain, CF_ACCESS_AUD: accessAud }
+    });
+    assert.equal(response.status, 413);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
