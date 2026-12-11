@@ -43,3 +43,15 @@ test("PWA icon asset exists and is declared in manifest",()=>{
  const manifest=JSON.parse(readFileSync(new URL("../manifest.json",import.meta.url),"utf8"));
  assert.ok(manifest.icons.length>0);assert.ok(existsSync(new URL("../assets/app-icon.svg",import.meta.url)));
 });
+
+test("Final Video Editor is wired into navigation, offline shell and production bundle",()=>{
+ const video=readFileSync(new URL("../video-editor.js",import.meta.url),"utf8");
+ const worker=readFileSync(new URL("../sw.js",import.meta.url),"utf8");
+ const build=readFileSync(new URL("../scripts/build.mjs",import.meta.url),"utf8");
+ const pkg=JSON.parse(readFileSync(new URL("../package.json",import.meta.url),"utf8"));
+ assert.ok(html.includes('data-view="editor"'));assert.ok(app.includes("renderVideoEditor(language,project)"));
+ assert.ok(app.includes("bindVideoEditor("));assert.ok(worker.includes("./video-editor.js"));
+ assert.ok(build.includes('"video-editor.js"'));assert.ok(pkg.scripts.check.includes("video-editor.js"));
+ assert.ok(video.includes("Combinator.isSupported"));assert.ok(video.includes("combo.output"));
+ assert.ok(video.includes("Split at playhead"));assert.ok(video.includes("mediaAssets"));
+});

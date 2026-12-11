@@ -6,7 +6,7 @@ A browser-based production management workspace for Ethiopian filmmakers. It con
 
 ## Product architecture
 
-The Command Center plus 14 production departments form the 15-department workspace. The new AI Movie Creator sends Amharic-first writing tasks (concept, three-act outline, scenes, screenplay, characters, storyboard and art-direction prompts) to a community-hosted Gemma 4 E4B Hugging Face Space through a same-origin Netlify Function. AI drafts are stored in the local project and can be appended to the screenplay. A generated visual-direction prompt can be handed off directly to AI Media Lab, where FLUX creates the still image and Wan2.2 can animate a selected still into a short clip. Audio Studio adds Amharic voice-over with OmniVoice and ambience/Foley sound effects with MOSS-SoundEffect. The separate AI Film Director still compiles specialist prompts; it is not a text inference engine.
+The Command Center plus 14 production departments form the 15-department workspace. Post-production includes a separate Final Video Editor tool. The new AI Movie Creator sends Amharic-first writing tasks (concept, three-act outline, scenes, screenplay, characters, storyboard and art-direction prompts) to a community-hosted Gemma 4 E4B Hugging Face Space through a same-origin Netlify Function. AI drafts are stored in the local project and can be appended to the screenplay. A generated visual-direction prompt can be handed off directly to AI Media Lab, where FLUX creates the still image and Wan2.2 can animate a selected still into a short clip. Audio Studio adds Amharic voice-over with OmniVoice and ambience/Foley sound effects with MOSS-SoundEffect. The separate AI Film Director still compiles specialist prompts; it is not a text inference engine.
 
 1. Command Center — project progress, readiness and department overview.
 2. AI Writers' Room — story beats, stakes, turning points and dramatic structure.
@@ -17,7 +17,7 @@ The Command Center plus 14 production departments form the 15-department workspa
 7. Locations & Set Design — location scouting, permissions, props and art direction.
 8. Production Manager — scene breakdown, cast, call tasks, schedule and logistics.
 9. Sound Department — dialogue, ambience, Foley, music cues and recording notes.
-10. Post-production — local media preview, edit decisions and delivery checklist.
+10. Post-production — edit decisions, delivery checklist and the browser-based Final Video Editor.
 11. VFX & Motion Graphics — cleanup, compositing, tracking, plates and review.
 12. Localization & Subtitles — subtitle records and SRT/VTT export.
 13. Film Quality Control — manually evidenced 100-point internal rubric.
@@ -101,3 +101,15 @@ Tests cover the department registry, project migration, Ethiopic Unicode, relati
 
 The Antenehe AI STUDIO application code is MIT licensed. Third-party models, datasets, tools and generated voices retain their own licenses and attribution requirements; review the upstream license before commercial use.
 
+
+
+## Final Video Editor — v0.7.0
+
+- Built into Post-production as a separate Final Video Editor view.
+- Uses [WebAV 1.2.8](https://github.com/WebAV-Tech/WebAV), MIT-licensed and based on browser WebCodecs. Its pinned modules load from esm.sh on first use; internet access is needed to load the SDK.
+- Imports local video, image and audio files and stores source media in a dedicated IndexedDB object store. Media files are not uploaded to Netlify or Hugging Face.
+- Supports timeline start, source IN, duration, volume, reorder and split-at-playhead; add Amharic title/subtitle overlays; preview and export MP4.
+- H.264/AAC export requires the Android browser/device codecs to pass the live capability check. Output is streamed to OPFS where available; a bounded in-memory fallback is used otherwise.
+- Project JSON backup contains edit metadata, not source media bytes. Keep a separate copy of original footage/audio/images.
+- A 5–15 second test export is required before longer renders. Phone heat, RAM, storage and encoder capacity limit feature-length rendering; long exports are not guaranteed on mobile.
+- Advanced colour grading, multicam, keyframe automation, proxies and professional VFX remain outside this lightweight browser editor.

@@ -72,3 +72,19 @@ Deployment እስኪፈቀድ ድረስ Pages workflow እንደ approval gate �
 10. Record the device, browser version, Space status, queue time, success/failure and actual output quality.
 
 **Release gate:** CI passing is not proof of model inference. Do not merge or deploy production until the Android owner-side image and video generation tests both succeed and outputs are reviewed.
+
+
+## Final Video Editor — v0.7.0
+
+1. Open Final Video Editor in the Post-production navigation.
+2. Tap **Check device**. Continue only when WebCodecs and H.264/AAC are ready.
+3. Import a short MP4 H.264 clip, one JPG/PNG image and a short MP3/M4A file.
+4. Add Amharic title/subtitle text and confirm Ethiopic glyphs render in the preview.
+5. Adjust Start, Source IN, Duration and Volume. Use ↑ / ↓ to reorder, then Split at playhead to divide a clip.
+6. Preview the edit and verify audio/video.
+7. Export a 5–15 second MP4 test and play it from Android Gallery/Files.
+8. Refresh the app and confirm edit metadata persists. Source media remains in the same browser profile's IndexedDB.
+9. Download SRT and verify Amharic text and timing.
+10. Do not attempt a feature-length export until the short test passes and free phone storage/power are sufficient.
+
+**Important:** This is a browser-based lightweight editor, not a full desktop NLE. WebCodecs codec support varies by device. CI checks syntax/tests/build only; an actual MP4 render must be tested on the owner's Android phone. JSON backup contains timeline metadata, not the original video/audio/image bytes.
