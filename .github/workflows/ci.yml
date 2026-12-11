@@ -19,6 +19,8 @@ jobs:
         run: npm test
       - name: Check JavaScript syntax
         run: npm run check
+      - name: Build Netlify production bundle
+        run: npm run build
       - name: Verify bridge and workflow JSON
         run: |
           python3 -m py_compile media-bridge/server.py
@@ -30,7 +32,11 @@ jobs:
           test -s styles.css
           test -s app.js
           test -s core.js
-          test -s media-lab.js
+          test -s cloud-media-lab.js
+          test -s netlify.toml
+          test -s scripts/build.mjs
+          test -s dist/index.html
+          test -s dist/cloud-media-lab.js
           test -s media-bridge/server.py
           test -s workflows/z-image-turbo-api.json
           test -s workflows/wan2.2-ti2v-5b-api.json
