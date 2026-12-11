@@ -1,4 +1,4 @@
-import {renderMediaLab,bindMediaLab} from "./media-lab.js";
+import {renderCloudMediaLab,bindCloudMediaLab} from "./cloud-media-lab.js";
 import {
   APP_VERSION,DEPARTMENTS,FIELDS,QUALITY_RUBRIC,MODEL_CATALOG,
   createProject,migrateProject,createRecord,deleteRecord,createScene,
@@ -99,10 +99,10 @@ function render(){
  const title=titleForView[view]||["",""];
  $("#viewTitle").textContent=title[language==="am"?0:1];
  document.querySelectorAll(".nav-item[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
- const pages={overview:renderOverview,media:()=>renderMediaLab(language),director:renderDirector,writers:renderWriters,screenplay:renderScreenplay,characters:renderCharacters,storyboard:renderStoryboard,cinematography:renderCinematography,locations:renderLocations,production:renderProduction,sound:renderSound,post:renderPost,vfx:renderVfx,localization:renderLocalization,quality:renderQuality,marketing:renderMarketing,finance:renderFinance,settings:renderSettings};
+ const pages={overview:renderOverview,media:()=>renderCloudMediaLab(language),director:renderDirector,writers:renderWriters,screenplay:renderScreenplay,characters:renderCharacters,storyboard:renderStoryboard,cinematography:renderCinematography,locations:renderLocations,production:renderProduction,sound:renderSound,post:renderPost,vfx:renderVfx,localization:renderLocalization,quality:renderQuality,marketing:renderMarketing,finance:renderFinance,settings:renderSettings};
  app.innerHTML=(pages[view]||renderOverview)();
  bindPage();
- if(view==="media")bindMediaLab(app,{language,toast});
+ if(view==="media")bindCloudMediaLab(app,{language,toast});
 }
 function renderOverview(){
  const r=getReadiness(project),q=qualitySummary(project.qualityEvidence),b=budgetSummary(project);
