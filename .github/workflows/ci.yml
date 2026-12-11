@@ -39,6 +39,8 @@ jobs:
           test -s scripts/build.mjs
           test -s dist/index.html
           test -s dist/cloud-media-lab.js
+          test -s dist/movie-studio.js
+          test -s netlify/functions/movie-ai.mjs
           test -s media-bridge/server.py
           test -s workflows/z-image-turbo-api.json
           test -s workflows/wan2.2-ti2v-5b-api.json
