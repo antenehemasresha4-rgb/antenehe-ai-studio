@@ -1,4 +1,4 @@
-export const APP_VERSION = "0.3.0";
+export const APP_VERSION = "0.4.0";
 export const MODEL_CATALOG = {
   llm: {id:"google/gemma-4-E2B-it-qat-mobile-transformers",license:"Apache-2.0",size:"2.34 GB",status:"open-weights; local runtime required"},
   tts: [
