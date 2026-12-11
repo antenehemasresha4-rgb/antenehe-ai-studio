@@ -119,7 +119,7 @@ The Antenehe AI STUDIO application code is MIT licensed. Third-party models, dat
 
 The Netlify team currently has no operational credits available for production deployment. The repo therefore includes a Cloudflare Pages alternative using Git integration and Pages Functions.
 
-- Connect the existing private GitHub repository: antenehemasresha4-rgb/antenehe-ai-studio.
+- Connect the existing GitHub repository: antenehemasresha4-rgb/antenehe-ai-studio. GitHub currently reports this repo as PUBLIC; Cloudflare Access protects the preview URL but does not hide the repository source.
 - Select cloudflare-production-hold as the Pages production branch. That branch intentionally builds only a neutral holding page; it does not publish the Studio.
 - Build command: npm run test && npm run check && npm run build. Build output directory: dist. Root directory: repository root. Node version: 22.
 - The actual Studio remains on feature/platinum-film-studio-v1 and is served as a branch preview. The Cloudflare Pages Function at /api/movie-ai is enabled only when CF_PAGES_BRANCH equals that feature branch.

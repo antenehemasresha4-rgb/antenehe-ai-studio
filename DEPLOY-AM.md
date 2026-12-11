@@ -96,7 +96,7 @@ Netlify team በoperational credits እጥረት ምክንያት deploy ስለ�
 
 1. Cloudflare ላይ ነፃ account ፍጠር/ግባ፤ Workers & Pages ክፈት።
 2. Create application → Pages → Connect to Git.
-3. GitHub አገናኝ፤ በrepo access ላይ ለ ant enehe-ai-studio ብቻ ፈቃድ ስጥ። ሙሉ GitHub account አትመርጥ።
+3. GitHub አገናኝ፤ ለ ant enehe-ai-studio ብቻ ፈቃድ ስጥ። ሙሉ GitHub account አትመርጥ።
 4. Private repository antenehemasresha4-rgb/antenehe-ai-studio ምረጥ።
 5. Production branch = cloudflare-production-hold አድርግ። ይህ branch የStudio-ውን ፋይሎች አይዘረጋም፤ አንድ ገለልተኛ holding page ብቻ ያሳያል።
 6. Framework preset = None፤ Build command = npm run test && npm run check && npm run build፤ Build output directory = dist፤ Root directory = / ወይም ባዶ። Node version = 22።
@@ -111,4 +111,4 @@ Netlify team በoperational credits እጥረት ምክንያት deploy ስለ�
 - functions/api/movie-ai.js ወደ /api/movie-ai route ይሄዳል።
 - Netlify host ላይ /.netlify/functions/movie-ai፤ Pages preview ላይ /api/movie-ai ይጠቀማል።
 - API በfeature/platinum-film-studio-v1 branch ላይ ብቻ ንቁ ነው፤ በproduction/hold branch ላይ 404 ይመልሳል።
-- አማራጭ HF_TOKEN እንደ Cloudflare Pages Preview Secret ማስገባት ይቻላል፤ ለመጀመር ግን አስፈላጊ አይደለም። Token በምንጭ ኮድ ወይም GitHub ውስጥ አታስቀምጥ።
+- CF_ACCESS_TEAM_DOMAIN (https://your-team.cloudflareaccess.com) እና CF_ACCESS_AUD (Access Application የAudience Tag) በSettings → Variables and Secrets → Preview ላይ አስገባ። እነዚህ የAccess JWT ማረጋገጫ ያስፈልጋሉ።\n- አማራጭ HF_TOKEN እንደ Cloudflare Pages Preview Secret ማስገባት ይቻላል፤ ለመጀመር ግን አስፈላጊ አይደለም። Token በምንጭ ኮድ ወይም GitHub ውስጥ አታስቀምጥ።\n- ጠቃሚ: GitHub repo አሁን PUBLIC ነው፤ Cloudflare Access የPreview URL-ን ብቻ ይጠብቃል፣ source code-ን አይደብቅም። የsource ግልነት ካስፈለገ GitHub Settings → General → Danger Zone → Change repository visibility → Private በእጅ ቀይር።

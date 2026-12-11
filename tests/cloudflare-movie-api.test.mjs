@@ -25,8 +25,8 @@ async function createAccessToken() {
     publicExponent: new Uint8Array([1,0,1]), hash: "SHA-256"
   }, true, ["sign", "verify"]);
   const publicJwk = await crypto.subtle.exportKey("jwk", pair.publicKey);
-  Object.assign(publicJwk, { kid: "test-key", use: "sig", alg: "RS256" });
-  const header = b64url(JSON.stringify({ alg: "RS256", typ: "JWT", kid: "test-key" }));
+  Object.assign(publicJwk, { kid: "test-key-" + Math.random().toString(36).slice(2), use: "sig", alg: "RS256" });
+  const header = b64url(JSON.stringify({ alg: "RS256", typ: "JWT", kid: publicJwk.kid }));
   const payload = b64url(JSON.stringify({
     iss: accessDomain, aud: [accessAud], sub: "test-user",
     iat: Math.floor(Date.now()/1000), exp: Math.floor(Date.now()/1000)+300

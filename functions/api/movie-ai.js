@@ -34,8 +34,8 @@ function decodeBase64Url(value) {
   return Uint8Array.from(binary, char => char.charCodeAt(0));
 }
 
-async function getAccessJwks(domain) {
-  if (jwksCache && Date.now() < jwksExpiresAt) return jwksCache;
+async function getAccessJwks(domain, kid) {
+  if (jwksCache && Date.now() < jwksExpiresAt && jwksCache.some(key => key.kid === kid)) return jwksCache;
   const response = await fetch(domain + "/cdn-cgi/access/certs", {
     headers: { accept: "application/json" },
     signal: AbortSignal.timeout(10000)
@@ -74,7 +74,7 @@ async function verifyAccessJwt(token, env) {
   if (Number.isFinite(payload.nbf) && payload.nbf > now + 30) return false;
 
   try {
-    const keys = await getAccessJwks(domain);
+    const keys = await getAccessJwks(domain, header.kid);
     const jwk = keys.find(key => key.kid === header.kid && key.kty === "RSA" && key.use === "sig");
     if (!jwk) return false;
     const publicKey = await crypto.subtle.importKey(
