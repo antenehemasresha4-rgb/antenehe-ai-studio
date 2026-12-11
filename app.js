@@ -1,6 +1,7 @@
 import {renderCloudMediaLab,bindCloudMediaLab} from "./cloud-media-lab.js";
 import {renderMovieStudio,bindMovieStudio} from "./movie-studio.js";
 import {renderVideoEditor,bindVideoEditor,destroyVideoEditor} from "./video-editor.js";
+import {renderKaggleBridge,bindKaggleBridge} from "./kaggle-bridge.js";
 import {
   APP_VERSION,DEPARTMENTS,FIELDS,QUALITY_RUBRIC,MODEL_CATALOG,
   createProject,migrateProject,createRecord,deleteRecord,createScene,
@@ -107,6 +108,10 @@ function render(){
  const pages={overview:renderOverview,media:()=>renderCloudMediaLab(language,project),director:renderDirector,movie:()=>renderMovieStudio(language,project),writers:renderWriters,screenplay:renderScreenplay,characters:renderCharacters,storyboard:renderStoryboard,cinematography:renderCinematography,locations:renderLocations,production:renderProduction,sound:renderSound,post:renderPost,vfx:renderVfx,localization:renderLocalization,quality:renderQuality,marketing:renderMarketing,finance:renderFinance,editor:()=>renderVideoEditor(language,project),settings:renderSettings};
  app.innerHTML=(pages[view]||renderOverview)();
  bindPage();
+ if(view==="settings"){
+  app.insertAdjacentHTML("beforeend",renderKaggleBridge(language,project));
+  bindKaggleBridge(app,{language,project,onOpenEditor:()=>go("editor"),toast});
+ }
  if(view==="media")bindCloudMediaLab(app,{language,toast,project,onChange:scheduleSave});
  if(view==="movie")bindMovieStudio(app,{language,project,onChange:scheduleSave,onNavigate:go,toast});
  if(view==="editor")bindVideoEditor(app,{language,project,onChange:scheduleSave,toast,dbOpen:openDb}).catch(err=>toast(err.message));
