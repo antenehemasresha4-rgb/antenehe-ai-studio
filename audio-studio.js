@@ -7,7 +7,7 @@ const SFX_HOST = "https://openmoss-team-moss-soundeffect-v2-0.hf.space";
 
 let clients = new Map();
 let lastToken = "";
-let blobUrls = [];
+const outputBlobUrls = new WeakMap();
 
 const html = value => String(value ?? "").replace(/[&<>"']/g, c => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -62,7 +62,7 @@ export function renderAudioStudio(language = "am", project = {}) {
             <textarea id="voiceText" rows="7" maxlength="3000" placeholder="${am ? "የፊልሙን ውይይት ወይም ትረካ እዚህ አስገባ..." : "Paste the dialogue or narration to speak..."}">${html(script)}</textarea>
           </div>
           <div class="form-actions">
-            <button class="button button-ghost button-small" id="voiceLoadAiOutput">${am ? "AI ውጤት አስገባ" : "Load AI output"}</button>
+            <button class="button button-ghost button-small" id="voiceLoadAiOutput">${am ? "የOutput ጽሑፍ አስገባ" : "Load current output"}</button>
             <button class="button button-ghost button-small" id="voiceLoadScreenplay">${am ? "Screenplay አስገባ" : "Load screenplay"}</button>
           </div>
           <div class="field">
@@ -167,13 +167,11 @@ function wavBlob(sampleRate, input) {
 function audioUrl(payload, host) {
   if (payload.blob) {
     const url = URL.createObjectURL(payload.blob);
-    blobUrls.push(url);
     return url;
   }
   if (payload.samples) {
     const blob = wavBlob(payload.sampleRate, payload.samples);
     const url = URL.createObjectURL(blob);
-    blobUrls.push(url);
     return url;
   }
   const raw = payload.url || payload.path;
@@ -181,7 +179,7 @@ function audioUrl(payload, host) {
   if (/^data:audio\//i.test(raw)) return raw;
   if (/^https?:\/\//i.test(raw)) {
     const parsed = new URL(raw);
-    if (!parsed.hostname.endsWith(".hf.space") && parsed.hostname !== "huggingface.co") {
+    if (!parsed.hostname.endsWith(".hf.space") && !parsed.hostname.endsWith(".huggingface.co") && parsed.hostname !== "hf.space") {
       throw new Error("The Space returned an untrusted audio URL.");
     }
     return raw;
@@ -233,8 +231,10 @@ async function waitForJob(job, statusNode, label, timeoutSeconds = 600) {
 }
 
 function showAudio(output, payload, host, filename) {
-  for (const url of blobUrls.splice(0)) URL.revokeObjectURL(url);
+  const previousUrl = outputBlobUrls.get(output);
+  if (previousUrl) URL.revokeObjectURL(previousUrl);
   const url = audioUrl(payload, host);
+  if (url.startsWith("blob:")) outputBlobUrls.set(output, url);
   output.classList.remove("empty");
   output.replaceChildren();
   const player = document.createElement("audio");
