@@ -6,7 +6,7 @@ A browser-based production management workspace for Ethiopian filmmakers. It con
 
 ## Product architecture
 
-The Command Center plus 14 production departments form the 15-department workspace. The new AI Movie Creator sends Amharic-first writing tasks (concept, three-act outline, scenes, screenplay, characters, storyboard and art-direction prompts) to a community-hosted Gemma 4 E4B Hugging Face Space through a same-origin Netlify Function. AI drafts are stored in the local project and can be appended to the screenplay. The separate AI Film Director still compiles specialist prompts; it is not a text inference engine.
+The Command Center plus 14 production departments form the 15-department workspace. The new AI Movie Creator sends Amharic-first writing tasks (concept, three-act outline, scenes, screenplay, characters, storyboard and art-direction prompts) to a community-hosted Gemma 4 E4B Hugging Face Space through a same-origin Netlify Function. AI drafts are stored in the local project and can be appended to the screenplay. A generated visual-direction prompt can be handed off directly to AI Media Lab, where FLUX creates the still image and Wan2.2 can animate a selected still into a short clip. The separate AI Film Director still compiles specialist prompts; it is not a text inference engine.
 
 1. Command Center — project progress, readiness and department overview.
 2. AI Writers' Room — story beats, stakes, turning points and dramatic structure.
