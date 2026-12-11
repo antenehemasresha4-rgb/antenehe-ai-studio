@@ -175,11 +175,13 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {} } = 
   const connectClient = async selectedMode => {
     const provider = getProvider(selectedMode);
     if (!provider) throw new Error("Unknown model provider.");
-    const key = selectedMode + ":" + token.value.trim();
+    const enteredToken = token.value.trim();
+    if (enteredToken !== hfToken) activeClients.clear();
+    const key = selectedMode + ":" + enteredToken;
     if (activeClients.has(key)) return activeClients.get(key);
     const { Client } = await loadGradioClient();
-    const options = token.value.trim() ? { token: token.value.trim() } : {};
-    hfToken = token.value.trim();
+    const options = enteredToken ? { token: enteredToken } : {};
+    hfToken = enteredToken;
     const client = await Client.connect(provider.id, options);
     activeClients.set(key, client);
     $("#cloudConnectionBadge").textContent = am ? "ተገናኝቷል" : "Connected";
@@ -290,7 +292,7 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {} } = 
         throw new Error(typeof textResult === "string" ? textResult.slice(0, 500) : "The Space returned no downloadable media file.");
       }
       const rawUrl = file.url || file.path;
-      const fileUrl = /^https?:\/\//i.test(rawUrl) ? rawUrl : new URL("/gradio_api/file="+String(rawUrl).replace(/^\\//, ""), provider.host).href;
+      const fileUrl = /^https?:\\/\\//i.test(rawUrl) ? rawUrl : rawUrl.startsWith("/") ? new URL(rawUrl, provider.host).href : new URL("/gradio_api/file=" + rawUrl, provider.host).href;
       output.innerHTML = "";
       if (file.mediaType === "video") {
         const video = document.createElement("video");
