@@ -1,0 +1,23 @@
+import { cpSync, mkdirSync, rmSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dirname, resolve } from "node:path";
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const out = resolve(root, "dist");
+const files = [
+  "index.html",
+  "styles.css",
+  "app.js",
+  "core.js",
+  "cloud-media-lab.js",
+  "manifest.json",
+  "sw.js"
+];
+
+rmSync(out, { recursive: true, force: true });
+mkdirSync(out, { recursive: true });
+for (const file of files) cpSync(resolve(root, file), resolve(out, file));
+for (const dir of ["assets", "workflows"]) {
+  cpSync(resolve(root, dir), resolve(out, dir), { recursive: true });
+}
+console.log("Netlify static bundle created in dist/.");
