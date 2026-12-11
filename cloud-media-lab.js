@@ -3,6 +3,7 @@ const PROVIDERS = {
     id: "AhmedAbdelrazik/FLUX.1-schnell",
     api: "/infer",
     title: "FLUX.1 Schnell",
+    host: "https://ahmedabdelrazik-flux1-schnell.hf.space",
     mode: "Text to Image",
     license: "Model: Apache-2.0 · Space wrapper: MIT",
     url: "https://huggingface.co/spaces/AhmedAbdelrazik/FLUX.1-schnell"
@@ -11,6 +12,7 @@ const PROVIDERS = {
     id: "petrovic111/wanvideo-studio",
     api: "/generate_user_video",
     title: "Wan2.2 TI2V-5B",
+    host: "https://petrovic111-wanvideo-studio.hf.space",
     mode: "Image to Video",
     license: "Apache-2.0",
     url: "https://huggingface.co/spaces/petrovic111/wanvideo-studio"
@@ -264,7 +266,7 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {} } = 
       const resultPromise = job.result();
       let elapsed = 0;
       let finished = false;
-      resultPromise.finally(() => { finished = true; });
+      resultPromise.then(() => { finished = true; }, () => { finished = true; });
       while (!finished && elapsed < 600) {
         await delay(1800);
         elapsed += 1.8;
@@ -288,7 +290,7 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {} } = 
         throw new Error(typeof textResult === "string" ? textResult.slice(0, 500) : "The Space returned no downloadable media file.");
       }
       const rawUrl = file.url || file.path;
-      const fileUrl = /^https?:\/\//i.test(rawUrl) ? rawUrl : "https://"+provider.id.toLowerCase().replace("/", "-")+".hf.space/gradio_api/file="+encodeURIComponent(rawUrl);
+      const fileUrl = /^https?:\/\//i.test(rawUrl) ? rawUrl : new URL("/gradio_api/file="+String(rawUrl).replace(/^\\//, ""), provider.host).href;
       output.innerHTML = "";
       if (file.mediaType === "video") {
         const video = document.createElement("video");
