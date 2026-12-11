@@ -8,7 +8,7 @@ import {
 
 test("Platinum version contains command center plus fourteen production departments",()=>{
  assert.equal(APP_VERSION,"0.3.0"); assert.equal(DEPARTMENTS.length,14);
- assert.equal(DEPARTMENTS.filter(d=>d.collection).length,14);
+ assert.equal(DEPARTMENTS.filter(d=>d.collection).length,13); // Screenplay is stored in the project.screenplay field, not a record collection.
  assert.ok(DEPARTMENTS.some(d=>d.id==="finance")); assert.ok(DEPARTMENTS.some(d=>d.id==="localization"));
 });
 test("project schema creates every department collection",()=>{
