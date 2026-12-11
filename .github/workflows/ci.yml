@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [feature/media-lab-v04, feature/platinum-film-studio-v1]
+    branches: [feature/media-lab-v04, feature/platinum-film-studio-v1, cloudflare-production-hold]
   workflow_dispatch:
 permissions:
   contents: read
@@ -15,6 +15,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Install pinned Cloudflare Wrangler
+        run: npm install --ignore-scripts
+      - name: Check Wrangler version
+        run: npx wrangler --version
       - name: Test production data model and workflows
         run: npm test
       - name: Check JavaScript syntax
@@ -43,6 +47,11 @@ jobs:
           test -s dist/audio-studio.js
           test -s dist/video-editor.js
           test -s functions/api/movie-ai.js
+          test -s src/worker.js
+          test -s src/hold-worker.js
+          test -s wrangler.jsonc
+          test -s wrangler.hold.jsonc
+          test -s wrangler.preview.jsonc
           test -s netlify/functions/movie-ai.mjs
           test -s media-bridge/server.py
           test -s workflows/z-image-turbo-api.json
@@ -52,11 +61,13 @@ jobs:
           test -s assets/app-icon.svg
           echo "Static app assets verified."
 
-      - name: Verify Cloudflare public production hold build
+      - name: Verify Cloudflare Worker configurations and safe hold build
         run: |
-          CF_PAGES_BRANCH=cloudflare-production-hold npm run build
+          npx wrangler deploy --dry-run --outdir .wrangler-preview-check
+          WORKERS_CI_BRANCH=cloudflare-production-hold npm run build
           test -s dist/index.html
           ! grep -q "app.js" dist/index.html
+          npx wrangler deploy --config wrangler.hold.jsonc --dry-run --outdir .wrangler-hold-check
           npm run build
       - name: Package complete Studio source and built app
         run: |

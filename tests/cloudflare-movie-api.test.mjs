@@ -39,22 +39,22 @@ async function createAccessToken() {
 }
 
 test("Cloudflare Movie API requires POST", async () => {
-  const response = await onRequest({ request: new Request("https://preview.example.pages.dev/api/movie-ai"), env: { CF_PAGES_BRANCH: "feature/platinum-film-studio-v1" } });
+  const response = await onRequest({ request: new Request("https://preview.example.pages.dev/api/movie-ai"), env: { APP_MODE: "private-preview" } });
   assert.equal(response.status, 405);
 });
 
-test("Cloudflare Movie API is disabled outside the dedicated preview branch", async () => {
-  const response = await onRequest({ request: request(), env: { CF_PAGES_BRANCH: "main" } });
+test("Cloudflare Movie API is disabled outside the private preview environment", async () => {
+  const response = await onRequest({ request: request(), env: { APP_MODE: "production-disabled" } });
   assert.equal(response.status, 404);
 });
 
 test("Cloudflare Movie API rejects cross-origin requests", async () => {
-  const response = await onRequest({ request: request(goodBody, { origin: "https://attacker.example" }), env: { CF_PAGES_BRANCH: "feature/platinum-film-studio-v1" } });
+  const response = await onRequest({ request: request(goodBody, { origin: "https://attacker.example" }), env: { APP_MODE: "private-preview" } });
   assert.equal(response.status, 403);
 });
 
 test("Cloudflare Movie API fails closed without Access authentication settings", async () => {
-  const response = await onRequest({ request: request(), env: { CF_PAGES_BRANCH: "feature/platinum-film-studio-v1" } });
+  const response = await onRequest({ request: request(), env: { APP_MODE: "private-preview" } });
   assert.equal(response.status, 403);
 });
 
@@ -62,7 +62,7 @@ test("Cloudflare Movie API rejects JWTs with the wrong audience", async () => {
   const { token } = await createAccessToken();
   const response = await onRequest({
     request: request(goodBody, { "cf-access-jwt-assertion": token }),
-    env: { CF_PAGES_BRANCH: "feature/platinum-film-studio-v1", CF_ACCESS_TEAM_DOMAIN: accessDomain, CF_ACCESS_AUD: "wrong-audience" }
+    env: { APP_MODE: "private-preview", CF_ACCESS_TEAM_DOMAIN: accessDomain, CF_ACCESS_AUD: "wrong-audience" }
   });
   assert.equal(response.status, 403);
 });
@@ -75,7 +75,7 @@ test("Cloudflare Movie API rejects invalid JWT signatures", async () => {
   try {
     const response = await onRequest({
       request: request(goodBody, { "cf-access-jwt-assertion": damaged }),
-      env: { CF_PAGES_BRANCH: "feature/platinum-film-studio-v1", CF_ACCESS_TEAM_DOMAIN: accessDomain, CF_ACCESS_AUD: accessAud }
+      env: { APP_MODE: "private-preview", CF_ACCESS_TEAM_DOMAIN: accessDomain, CF_ACCESS_AUD: accessAud }
     });
     assert.equal(response.status, 403);
   } finally {
@@ -92,7 +92,7 @@ test("Cloudflare Movie API validates task before contacting the model", async ()
   try {
     const response = await onRequest({
       request: request({ ...goodBody, task: "shell" }, { "cf-access-jwt-assertion": token }),
-      env: { CF_PAGES_BRANCH: "feature/platinum-film-studio-v1", CF_ACCESS_TEAM_DOMAIN: accessDomain, CF_ACCESS_AUD: accessAud }
+      env: { APP_MODE: "private-preview", CF_ACCESS_TEAM_DOMAIN: accessDomain, CF_ACCESS_AUD: accessAud }
     });
     assert.equal(response.status, 400);
   } finally {
@@ -118,7 +118,7 @@ test("Cloudflare Movie API verifies Access JWT and proxies the writing request",
     const response = await onRequest({
       request: request(goodBody, { "cf-access-jwt-assertion": token }),
       env: {
-        CF_PAGES_BRANCH: "feature/platinum-film-studio-v1",
+        APP_MODE: "private-preview",
         CF_ACCESS_TEAM_DOMAIN: accessDomain,
         CF_ACCESS_AUD: accessAud,
         HF_TOKEN: "hf_test_read_only"
@@ -141,7 +141,7 @@ test("Cloudflare Movie API refuses oversized requests after Access validation", 
   try {
     const response = await onRequest({
       request: request(goodBody, { "content-length": "120000", "cf-access-jwt-assertion": token }),
-      env: { CF_PAGES_BRANCH: "feature/platinum-film-studio-v1", CF_ACCESS_TEAM_DOMAIN: accessDomain, CF_ACCESS_AUD: accessAud }
+      env: { APP_MODE: "private-preview", CF_ACCESS_TEAM_DOMAIN: accessDomain, CF_ACCESS_AUD: accessAud }
     });
     assert.equal(response.status, 413);
   } finally {
