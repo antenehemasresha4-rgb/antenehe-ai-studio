@@ -45,7 +45,7 @@ Automated tests የvideo quality፣ የAmharic voice quality፣ የተዋናይ 
 ## AI Movie Creator — v0.6.0
 
 - የText generation መጠይቅ በ `/.netlify/functions/movie-ai` በኩል ወደ public Gemma 4 E4B Space ይሄዳል።
-- Netlify Environment Variables ውስጥ optional `HF_TOKEN` (read-only) ማስቀመጥ ይቻላል። Token-ን በChat፣ browser local storage ወይም GitHub source ውስጥ አታስገቡ።
+- Netlify Environment Variables ውስጥ optional `HF_TOKEN` (read-only) በ **Functions scope** ማስቀመጥ ይቻላል። Token-ን በChat፣ browser local storage ወይም GitHub source ውስጥ አታስገቡ።
 - `HF_TOKEN` ካልተዘጋጀ የanonymous/shared quota ይጠቀማል። Hugging Face ZeroGPU free account በአሁኑ docs 5 minutes/day እና anonymous 2 minutes/day ይጠቀማሉ፤ queue እና availability ይለዋወጣሉ።
 - Netlify synchronous Function 60 seconds ገደብ አለው፤ function 54 seconds ውስጥ timeout ያደርጋል። ጊዜ ካለፈ Prompt fallback ይጠቀሙ።
 - AI Movie Creator text-only ነው፤ TTS/SFX links እንደ beta external tools ተጠቅሰዋል፣ አሁን የapp API አይደሉም። final film assembly በvideo editor ይፈልጋል።
