@@ -1,11 +1,11 @@
 {
   "name": "antenehe-ai-studio",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "private": true,
   "type": "module",
   "scripts": {
     "test": "node --test",
-    "check": "node --check app.js && node --check core.js && node --check cloud-media-lab.js",
+    "check": "node --check app.js && node --check core.js && node --check cloud-media-lab.js && node --check movie-studio.js && node --check netlify/functions/movie-ai.mjs",
     "build": "node scripts/build.mjs"
   }
 }
