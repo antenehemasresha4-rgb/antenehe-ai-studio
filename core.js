@@ -55,7 +55,8 @@ export function createProject(){
 }
 export function migrateProject(input){
  if(!input||typeof input!=="object"||Array.isArray(input))throw new Error("የፕሮጀክት ፋይሉ ትክክል አይደለም።");
- const fresh=createProject(),p={...fresh,...input}; p.schemaVersion=4;\n p.aiDrafts=Array.isArray(input.aiDrafts)?input.aiDrafts.filter(d=>d&&typeof d==="object"&&typeof d.id==="string"&&typeof d.content==="string"):[];
+ const fresh=createProject(),p={...fresh,...input}; p.schemaVersion=4;
+ p.aiDrafts=Array.isArray(input.aiDrafts)?input.aiDrafts.filter(d=>d&&typeof d==="object"&&typeof d.id==="string"&&typeof d.content==="string"):[];
  p.scenes=Array.isArray(input.scenes)?input.scenes:[];
  p.acts=Array.isArray(input.acts)&&input.acts.length?input.acts:fresh.acts;
  p.records={...fresh.records,...(input.records||{})};
