@@ -31,7 +31,7 @@ The Command Center plus 14 production departments form the 15-department workspa
 - JSON backup/restore; Fountain, shot CSV, SRT and VTT exports.
 - Ethiopic Unicode preserved as text; interface supports Amharic and English.
 - Local file preview creates browser object URLs only. Selected media is not uploaded.
-- No in-app user account or cloud project database is used. The current Netlify site is protected by team SSO. For AI Movie Creator, an optional read-only Hugging Face token may be stored as the Netlify Function environment variable `HF_TOKEN`; never put it in browser code or this repository. AI Media Lab has its own optional token field held in page memory only.
+- No in-app user account or cloud project database is used. The current Netlify site is protected by team SSO. For AI Movie Creator, an optional read-only Hugging Face token may be stored as the Netlify Function environment variable `HF_TOKEN`; never put it in browser code or this repository. AI Media Lab and Audio Studio share an optional Hugging Face token held in page memory only. AI Movie Creator sends selected project context to a public community Space; AI Media Lab sends prompt + selected source image; Audio Studio sends narration text and any reference-voice clip to public Spaces.
 - Service worker caches the app shell for offline access after the first successful visit.
 
 ## Free/open-source tools and models
@@ -41,8 +41,8 @@ The app links out to tools; the tools are not bundled into the static site.
 | Tool/model | License / status | Intended role |
 |---|---|---|
 | [Gemma 4 E2B Mobile QAT](https://huggingface.co/google/gemma-4-E2B-it-qat-mobile-transformers) | Apache 2.0; 2.34 GB open weights | Local LLM candidate. The mobile QAT format is not verified as directly executable in this browser app. |
-| [Amharic OmniVoice TTS](https://huggingface.co/gheero-Leyu/amharic-omnivoice-tts) | Apache 2.0; ~612 MB | Amharic TTS candidate; pronunciation/runtime still need validation. |
-| [MMS Amharic TTS fine-tune](https://huggingface.co/natidotnet/mms-tts-amharic-finetuned) | CC BY 4.0; ~36 MB | Small TTS candidate; attribution is required. Check the upstream card and data terms. |
+| [OmniVoice Amharic Specialist](https://huggingface.co/Lab-et/omnivoice-amharic) | Apache-2.0 | Integrated Amharic voice-over model via the EPFL LIGHT Lab Space; pronunciation still needs human review. |
+| [MOSS-SoundEffect v2.0](https://huggingface.co/OpenMOSS-Team/MOSS-SoundEffect-v2.0) | Apache-2.0 | Integrated text-to-audio ambience and Foley generation (1–30 seconds). |
 | [FLUX.1 Schnell](https://huggingface.co/black-forest-labs/FLUX.1-schnell) | Apache-2.0 model weights | Hosted text-to-image through an inspected public ZeroGPU Space. |
 | [Wan2.2 TI2V-5B](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B) | Apache-2.0 model weights | Hosted image-to-video through an inspected public ZeroGPU Space. |
 | [Wan2.1 T2V 1.3B](https://huggingface.co/Wan-AI/Wan2.1-T2V-1.3B) | Apache 2.0 open weights | Local video generation candidate. The model card reports 8.19 GB VRAM for the 1.3B model; not a cloud-free or phone-ready service. |
@@ -60,7 +60,7 @@ The app links out to tools; the tools are not bundled into the static site.
 
 AI Movie Creator uses a Netlify Function to call the public `kenken999/gemma-4-e4b-it-gm` Space's OpenAI-compatible `/v1/chat/completions` route. The application sends only the writing task, selected project context and creative direction—not the full IndexedDB project database. An optional `HF_TOKEN` is read server-side from Netlify environment variables and is never delivered to the browser. The function enforces same-origin requests, bounded input and a 54-second upstream timeout. The Gemma Space and route were inspected in source, but the actual Netlify-to-Space generation flow still requires branch-deploy acceptance testing.
 
-The AI Media Lab offers phone-first cloud generation through two inspected public Hugging Face Gradio Spaces: FLUX.1 Schnell for text-to-image and Wan2.2 TI2V-5B for image-to-video. The browser uses the official @gradio/client JavaScript client. A user may enter a Hugging Face read token; it remains in page memory only and is never stored in localStorage, sessionStorage, or Netlify. Without a token, anonymous access may work with stricter shared limits. Uploaded source images are sent to the selected third-party Space for processing. The original local ComfyUI workflow and Python bridge remain in the source repository as an optional PC/GPU path.
+The AI Media Lab and Audio Studio offer phone-first cloud generation through inspected public Hugging Face Gradio Spaces: FLUX.1 Schnell for text-to-image and Wan2.2 TI2V-5B for image-to-video. The browser uses the official @gradio/client JavaScript client. A user may enter a Hugging Face read token; it remains in page memory only and is never stored in localStorage, sessionStorage, or Netlify. Without a token, anonymous access may work with stricter shared limits. Uploaded source images are sent to the selected third-party Space for processing. Audio Studio connects to the public EPFL LIGHT Lab TTS Space using the OmniVoice Amharic specialist and to MOSS-SoundEffect v2.0 for SFX. Reference voice uploads are optional for voice cloning and must be owned by the user or used with permission. These audio requests run directly from the browser, so they do not go through Netlify's 60-second synchronous function limit. Space quota/queue limits still apply. The original local ComfyUI workflow and Python bridge remain in the source repository as an optional PC/GPU path.
 
 ## Android browser and Netlify deployment
 
@@ -69,14 +69,14 @@ The AI Media Lab offers phone-first cloud generation through two inspected publi
 - The Netlify site antenehe-ai-studio currently has team SSO access protection enabled for all deploys; users must be signed in to the authorized Netlify team to open it. This protection is not changed by this feature branch.
 - The browser can generate without a local PC/GPU when the selected Hugging Face Space is running and the account has quota. A free Hugging Face account is documented with about 5 minutes/day of ZeroGPU time; anonymous use is about 2 minutes/day. Limits and Space availability can change. Inference Providers are pay-as-you-go and are not assumed to be free.
 - The token field is memory-only and cleared when the page is reloaded or the user taps Clear token. Use a read-only Hugging Face token, never a write token.
-- The app does not send the studio project database to Hugging Face. Only the prompt and the selected image upload are sent for generation.
+- The app does not upload the complete studio database to Hugging Face. Each feature sends only its necessary context: the selected film-writing context to Gemma, prompt + source image to Media Lab, and narration text/reference audio or SFX prompt to Audio Studio.
 ## Current technical limits
 
-- AI Movie Creator now calls a community-hosted Gemma 4 E4B Space through a Netlify Function. The remote model can queue, sleep or time out; Amharic spelling, cultural accuracy and dialogue quality require human review. The Space was inspected in source but not yet proven end-to-end through the user's protected Netlify deploy. AI Media Lab uses FLUX.1 Schnell for text-to-image and Wan2.2 TI2V-5B for image-to-video; the selected generation Spaces still require owner-side Android acceptance testing.
+- AI Movie Creator now calls a community-hosted Gemma 4 E4B Space through a Netlify Function. Audio Studio sends Amharic voice-over text to an OmniVoice Amharic specialist and ambience/Foley prompts to MOSS-SoundEffect v2.0. Both audio Space workflows were source-inspected and are currently reported as RUNNING/ZeroGPU, but live end-to-end Android generation and pronunciation/audio quality are not yet accepted. The remote model can queue, sleep or time out; Amharic spelling, cultural accuracy and dialogue quality require human review. The Space was inspected in source but not yet proven end-to-end through the user's protected Netlify deploy. AI Media Lab uses FLUX.1 Schnell for text-to-image and Wan2.2 TI2V-5B for image-to-video; the selected generation Spaces still require owner-side Android acceptance testing.
 - Video/image model quality and hardware compatibility have not been tested on the user's devices.
 - The QC score is an internal review rubric, not an official Ethiopian film classification, award score or guarantee of festival selection.
 - A browser-based media preview is not an NLE. Final film assembly, sound mixing, titles, subtitles burn-in and MP4 rendering are not automated in this release. Use Kdenlive, Shotcut, FFmpeg or another editor for the final master.
-- Amharic TTS model cards are candidates, not proof of natural voice quality. Have an Amharic speaker review pronunciation, dialect and performance before release.
+- Amharic TTS can mispronounce names, punctuation and local expressions. Have an Amharic speaker review pronunciation, dialect and performance before release. Sound effects may not be musically or culturally accurate; review each asset manually.
 
 ## Local development and tests
 
