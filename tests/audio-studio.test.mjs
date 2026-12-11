@@ -32,6 +32,6 @@ test("Audio Studio output controls are independent and download-friendly", () =>
   const page = renderAudioStudio("en", {});
   assert.match(page, /voiceOutput/);
   assert.match(page, /sfxOutput/);
-  assert.match(page, /audio-player/);
+  assert.match(page, /audio-result/);
   assert.match(page, /permission before using another person's voice/i);
 });
