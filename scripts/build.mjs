@@ -13,6 +13,7 @@ const files = [
   "movie-studio.js",
   "audio-studio.js",
   "video-editor.js",
+  "kaggle-bridge.js",
   "manifest.json",
   "sw.js"
 ];
