@@ -10,6 +10,7 @@ const files = [
   "app.js",
   "core.js",
   "cloud-media-lab.js",
+  "movie-studio.js",
   "manifest.json",
   "sw.js"
 ];
