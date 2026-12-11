@@ -1,11 +1,11 @@
-name: Deployment is intentionally gated
+name: Production deployment — approval required
 on:
   workflow_dispatch:
 jobs:
-  approval-gate:
+  release-gate:
     runs-on: ubuntu-latest
     steps:
-      - name: Confirm that deployment is withheld
+      - name: Keep production deployment disabled during QA
         run: |
-          echo "Production deployment is intentionally disabled."
-          echo "Only enable GitHub Pages after owner review and acceptance testing."
+          echo "Production deployment is intentionally withheld."
+          echo "Run the QA checklist and obtain explicit owner approval before enabling deployment."
