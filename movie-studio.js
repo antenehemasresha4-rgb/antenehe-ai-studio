@@ -1,3 +1,5 @@
+import { renderAudioStudio, bindAudioStudio } from "./audio-studio.js";
+
 const TASKS = {
   concept: {
     label: { am: "የታሪክ ሀሳብ እና Logline", en: "Story concept & logline" },
@@ -175,12 +177,13 @@ export function renderMovieStudio(language = "am", project = {}) {
       <p>${am ? "እነዚህ የሚረዱ የHugging Face hosted tools ናቸው። በእያንዳንዱ Space ውስጥ ውሂብ ወደ ሶስተኛ ወገን ይላካል፤ ለግል ወይም ለደንበኛ ውሂብ ከመጠቀም በፊት የSpace ባለቤትና የLicense ሁኔታ ፈትሽ።" : "These are hosted Hugging Face tools. Each Space receives its own input; check ownership and licensing before sending private or client material."}</p>
       <div class="list">
         <div class="list-row"><div><strong>AI Media Lab · FLUX / Wan2.2</strong><small>${am ? "በዚህ App ውስጥ የሚገናኝ image generation እና image-to-video" : "Integrated image generation and image-to-video inside this app"}</small></div><button class="button button-small button-ghost" id="movieOpenMedia">${am ? "ክፈት" : "Open"}</button></div>
-        <div class="list-row"><div><strong>Amharic TTS · EPFL LIGHT Lab</strong><small>${am ? "የOmniVoice እና MMS-TTS የአማርኛ ድምፅ ሙከራ፤ quality መፈተሽ አለበት" : "Amharic OmniVoice and MMS-TTS voice test; quality needs review"}</small></div><a class="button button-small button-ghost" href="https://huggingface.co/spaces/Professor/epfl-light-tts-comparison" target="_blank" rel="noopener noreferrer">${am ? "ክፈት ↗" : "Open ↗"}</a></div>
-        <div class="list-row"><div><strong>AI Sound Effects · MOSS v2</strong><small>${am ? "የambient sound እና Foley ሙከራ፤ እስከ 30 ሰከንድ" : "Ambient and Foley sound generation test; up to 30 seconds"}</small></div><a class="button button-small button-ghost" href="https://huggingface.co/spaces/OpenMOSS-Team/MOSS-SoundEffect-v2.0" target="_blank" rel="noopener noreferrer">${am ? "ክፈት ↗" : "Open ↗"}</a></div>
+        <div class="list-row"><div><strong>Amharic Voice-over · OmniVoice specialist (in-app Audio Studio)</strong><small>${am ? "OmniVoice Amharic Specialist በAudio Studio ውስጥ ይሠራል፤ ድምፁን ፈትሽ" : "Integrated OmniVoice Amharic specialist; review pronunciation and quality"}</small></div><a class="button button-small button-ghost" href="https://huggingface.co/spaces/Professor/epfl-light-tts-comparison" target="_blank" rel="noopener noreferrer">${am ? "ክፈት ↗" : "Open ↗"}</a></div>
+        <div class="list-row"><div><strong>Sound Effects · MOSS v2 (in-app Audio Studio)</strong><small>${am ? "MOSS SoundEffect በAudio Studio ውስጥ እስከ 30 ሰከንድ ያመነጫል" : "Integrated MOSS v2 ambient and Foley sound generation; up to 30 seconds"}</small></div><a class="button button-small button-ghost" href="https://huggingface.co/spaces/OpenMOSS-Team/MOSS-SoundEffect-v2.0" target="_blank" rel="noopener noreferrer">${am ? "ክፈት ↗" : "Open ↗"}</a></div>
       </div>
       <div class="notice warn">${am ? "የተሟላ final film በአንድ Generate አይወጣም። Scene-by-scene assets አዘጋጅ፣ ከዚያ Post-production ውስጥ በvideo editor አዋህድ።" : "A finished movie is not produced by one Generate click. Create scene-by-scene assets, then assemble them in a video editor during post-production."}</div>
       </section>
     </div>
+    ${renderAudioStudio(language, project)}
   `;
 }
 
@@ -333,5 +336,6 @@ export function bindMovieStudio(root, { language = "am", project, onChange = () 
     onNavigate("media");
   });
   $("#movieOpenMedia").addEventListener("click", () => onNavigate("media"));
+  bindAudioStudio(root, { language, project, toast });
   updateHistory();
 }
