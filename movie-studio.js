@@ -200,8 +200,9 @@ export function bindMovieStudio(root, { language = "am", project, onChange = () 
     badge.textContent = kind === "good" ? (language === "am" ? "ተጠናቋል" : "Complete") : kind === "danger" ? (language === "am" ? "ስህተት" : "Error") : (language === "am" ? "በሂደት ላይ" : "Working");
     badge.className = "tag " + (kind === "good" ? "good" : kind === "danger" ? "off" : "warn");
   };
-  const outputReady = enabled => {
-    for (const id of ["#movieSaveDraft", "#movieAppendScript", "#movieApplySynopsis", "#movieCopy", "#movieDownload"]) $(id).disabled = !enabled;
+  const outputReady = (enabled, generated = enabled) => {
+    for (const id of ["#movieSaveDraft", "#movieAppendScript", "#movieApplySynopsis"]) $(id).disabled = !generated;
+    for (const id of ["#movieCopy", "#movieDownload"]) $(id).disabled = !enabled;
   };
   const updateHistory = () => {
     const host = $("#movieDraftList");
@@ -243,8 +244,8 @@ export function bindMovieStudio(root, { language = "am", project, onChange = () 
   const buildFallbackPrompt = () => {
     const messages = currentPrompt();
     output.value = "SYSTEM INSTRUCTION\n" + messages.system + "\n\nUSER REQUEST\n" + messages.user;
-    outputReady(true);
-    setStatus(language === "am" ? "Prompt ተዘጋጅቷል። የAI Space ካልሰራ ይህን ቅዳ።" : "Prompt ready. Copy it to another model if the hosted Space is unavailable.", "good");
+    outputReady(true, false);
+    setStatus(language === "am" ? "Prompt ተዘጋጅቷል። ይህ ጽሑፍ AI አልተፈጠረም፤ Copy/Download ብቻ ይጠቀሙ።" : "Prompt ready. This is not AI-generated text; only copy or download it.", "good");
   };
   $("#movieBuildPrompt").addEventListener("click", () => {
     try { buildFallbackPrompt(); } catch (error) { setStatus(error.message, "danger"); }
