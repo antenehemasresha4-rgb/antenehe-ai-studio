@@ -14,7 +14,18 @@ test("every department is present in the navigation",()=>{
 test("AI Director has a visible navigation entry and task output control",()=>{
  assert.match(html,/data-view="director"/);assert.match(app,/function buildDirector\(/);assert.match(app,/buildDirectorPrompt\(/);
 });
-test("AI Movie Creator is wired into navigation, app and offline shell",()=>{\n const movie=readFileSync(new URL("../movie-studio.js",import.meta.url),"utf8");\n const worker=readFileSync(new URL("../sw.js",import.meta.url),"utf8");\n const build=readFileSync(new URL("../scripts/build.mjs",import.meta.url),"utf8");\n assert.match(html,/data-view="movie"/);assert.match(app,/renderMovieStudio\(language,project\)/);assert.match(app,/bindMovieStudio\(/);\n assert.match(movie,/movieGenerate/);assert.match(worker,/movie-studio\\.js/);assert.match(build,/movie-studio\\.js/);\n});\ntest("no third-party font stylesheet is required at runtime",()=>{
+test("AI Movie Creator is wired into navigation, app and offline shell",()=>{
+ const movie=readFileSync(new URL("../movie-studio.js",import.meta.url),"utf8");
+ const worker=readFileSync(new URL("../sw.js",import.meta.url),"utf8");
+ const build=readFileSync(new URL("../scripts/build.mjs",import.meta.url),"utf8");
+ assert.ok(html.includes('data-view="movie"'));
+ assert.ok(app.includes("renderMovieStudio(language,project)"));
+ assert.ok(app.includes("bindMovieStudio("));
+ assert.ok(movie.includes("movieGenerate"));
+ assert.ok(worker.includes("./movie-studio.js"));
+ assert.ok(build.includes('"movie-studio.js"'));
+});
+test("no third-party font stylesheet is required at runtime",()=>{
  assert.doesNotMatch(css,/@import\s+url\(['"]https?:/i);
 });
 test("PWA icon asset exists and is declared in manifest",()=>{
