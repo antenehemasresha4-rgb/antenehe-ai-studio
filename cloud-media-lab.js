@@ -85,7 +85,7 @@ function providerText(mode, lang) {
     : "FLUX.1 Schnell · text to image. Starts at 1024×1024 with 4 steps.";
 }
 
-export function renderCloudMediaLab(lang = "am") {
+export function renderCloudMediaLab(lang = "am", project = {}) {
   const am = lang === "am";
   return `
     <div class="page-head">
@@ -123,7 +123,7 @@ export function renderCloudMediaLab(lang = "am") {
       <section class="panel">
         <div class="panel-head"><h2>3. Creative prompt</h2><span class="tag good">${am ? "በስልክ የተስማማ" : "Mobile ready"}</span></div>
         <div class="field"><label for="cloudPrompt">${am ? "የምስል / ቪዲዮ መግለጫ" : "Image / video prompt"}</label>
-          <textarea id="cloudPrompt" rows="5" maxlength="3000" placeholder="Cinematic Ethiopian drama, Addis Ababa at blue hour, realistic 35mm film, expressive lighting..."></textarea>
+          <textarea id="cloudPrompt" rows="5" maxlength="3000" placeholder="Cinematic Ethiopian drama, Addis Ababa at blue hour, realistic 35mm film, expressive lighting...">${html(project.pendingMediaPrompt || "")}</textarea>
         </div>
         <div class="field" id="cloudImageUploadWrap" hidden><label for="cloudSourceImage">${am ? "የመነሻ ምስል (አስፈላጊ)" : "Source image (required)"}</label><input id="cloudSourceImage" type="file" accept="image/jpeg,image/png,image/webp"><small>${am ? "JPG/PNG/WebP፤ ከ10MB በታች ይሁን።" : "JPG/PNG/WebP; keep it under 10 MB."}</small></div>
         <div class="form-actions"><button class="button" id="cloudGenerate">${am ? "✦ አሁን ፍጠር" : "✦ Generate now"}</button><button class="button button-ghost" id="cloudReset">${am ? "አጽዳ" : "Clear form"}</button></div>
@@ -148,13 +148,18 @@ export function renderCloudMediaLab(lang = "am") {
   `;
 }
 
-export function bindCloudMediaLab(root, { language = "am", toast = () => {} } = {}) {
+export function bindCloudMediaLab(root, { language = "am", toast = () => {}, project = null, onChange = () => {} } = {}) {
   const $ = selector => root.querySelector(selector);
   const mode = $("#cloudMode");
   const token = $("#cloudToken");
   const connect = $("#cloudConnect");
   const generate = $("#cloudGenerate");
   const prompt = $("#cloudPrompt");
+  if (project?.pendingMediaPrompt) {
+    prompt.value = String(project.pendingMediaPrompt).slice(0, 3000);
+    project.pendingMediaPrompt = "";
+    onChange();
+  }
   const seed = $("#cloudSeed");
   const status = $("#cloudStatus");
   const badge = $("#cloudJobBadge");
