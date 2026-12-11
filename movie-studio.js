@@ -1,0 +1,326 @@
+const TASKS = {
+  concept: {
+    label: { am: "የታሪክ ሀሳብ እና Logline", en: "Story concept & logline" },
+    instruction: "Develop a strong film concept, premise, logline, theme, central conflict, stakes, emotional hook and a satisfying ending direction. Give 2 distinct creative directions before recommending one."
+  },
+  outline: {
+    label: { am: "Three-Act Story Outline", en: "Three-act story outline" },
+    instruction: "Create a production-ready three-act outline with act turns, midpoint, crisis, climax, resolution and a numbered scene list. Every scene must change the story."
+  },
+  screenplay: {
+    label: { am: "Screenplay ጻፍ", en: "Write screenplay" },
+    instruction: "Write the requested screenplay section in professional screenplay format. Include INT./EXT. scene headings, time of day, visual action, character cues, natural dialogue, meaningful pauses and subtext. Do not summarize; write performable scenes."
+  },
+  scene: {
+    label: { am: "የትዕይንት መግለጫ", en: "Scene breakdown" },
+    instruction: "Break the story into numbered scenes. For each scene provide scene heading, location, time, characters, dramatic objective, conflict, action, props, sound and continuity notes."
+  },
+  characters: {
+    label: { am: "Character Bible", en: "Character bible" },
+    instruction: "Create a detailed character bible: role, age range, appearance, wardrobe lock, voice, public mask, private need, want, flaw, contradiction, relationships, arc and continuity rules. Keep each character visually distinct."
+  },
+  storyboard: {
+    label: { am: "Storyboard / Previs", en: "Storyboard & previs" },
+    instruction: "Create a shot-by-shot storyboard plan for the selected scene. For each frame specify action, composition, subject placement, shot size, lens, camera movement, lighting, color, emotion and continuity. Include a separate image-generation prompt in English for each frame. Do not claim an image was generated."
+  },
+  shotlist: {
+    label: { am: "Cinematography Shot List", en: "Cinematography shot list" },
+    instruction: "Prepare a practical cinematography shot list with numbered shots, shot size, focal length, camera angle, movement, lensing, lighting, sound perspective, dramatic purpose and approximate shot duration."
+  },
+  visual: {
+    label: { am: "Art Direction / Image Prompt", en: "Art direction & image prompt" },
+    instruction: "Act as a senior film art director. Create a coherent visual identity and one high-quality image prompt suitable for FLUX. Describe subject, Ethiopian setting where appropriate, wardrobe, action, composition, camera, lens, lighting, palette, texture and cinematic realism. Image prompt must be in English and must explicitly say no text, no logos, no watermark."
+  },
+  dialogue: {
+    label: { am: "Dialogue Polish", en: "Dialogue polish" },
+    instruction: "Rewrite the supplied dialogue so it sounds natural, emotionally specific and speakable by Ethiopian actors. Preserve the scene facts and character intent. Remove stiff translation, exposition and repetitive lines. Explain any important changes briefly."
+  }
+};
+
+const $t = (lang, am, en) => lang === "am" ? am : en;
+const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, c => ({
+  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+})[c]);
+
+export function getMovieTask(taskId) {
+  return TASKS[taskId] ?? null;
+}
+
+export function validateMovieRequest({ task, language = "am", direction = "" } = {}) {
+  if (!TASKS[task]) return "Select a valid movie-production task.";
+  if (!["am", "en"].includes(language)) return "Language must be am or en.";
+  if (typeof direction !== "string" || direction.length > 14000) return "Creative brief must be 14,000 characters or fewer.";
+  if (!direction.trim()) return "Enter a story idea, scene details or creative direction first.";
+  return "";
+}
+
+function projectContext(project) {
+  const characters = (project.records?.characters ?? []).slice(0, 12).map(c =>
+    "- " + [c.name, c.role, c.age, c.appearance, c.wardrobe, c.personality, c.arc, c.voice]
+      .filter(Boolean).join(" | ")
+  ).join("\n");
+  const scenes = (project.scenes ?? []).slice(0, 16).map(s =>
+    "- " + [s.number, s.name, s.location, s.time, s.cast, s.summary, s.props]
+      .filter(Boolean).join(" | ")
+  ).join("\n");
+  const acts = (project.acts ?? []).map(a => a.name + ": " + (a.summary || "")).join("\n");
+  const shots = (project.records?.shots ?? []).slice(0, 20).map(s =>
+    "- " + [s.scene, s.shot, s.size, s.lens, s.angle, s.movement, s.lighting, s.purpose]
+      .filter(Boolean).join(" | ")
+  ).join("\n");
+  return [
+    "PROJECT: " + (project.title || "Untitled film"),
+    "GENRE: " + (project.genre || "Not specified"),
+    "FORMAT: " + (project.format || "Not specified"),
+    "PROJECT LANGUAGE: " + (project.language || "am"),
+    "LOGLINE: " + (project.logline || "Not yet written"),
+    "PREMISE: " + (project.premise || "Not yet written"),
+    "SYNOPSIS: " + (project.synopsis || "Not yet written"),
+    "THEME: " + (project.theme || "Not yet specified"),
+    "ACT OUTLINE:\n" + (acts || "Not yet written"),
+    "CHARACTER CONTINUITY:\n" + (characters || "No character records yet"),
+    "SCENE LIST:\n" + (scenes || "No scene records yet"),
+    "EXISTING SHOT PLAN:\n" + (shots || "No shot records yet"),
+    "EXISTING SCREENPLAY EXCERPT:\n" + String(project.screenplay || "").slice(0, 6500)
+  ].join("\n\n").slice(0, 10500);
+}
+
+export function buildMovieMessages(project, { task = "concept", language = "am", direction = "" } = {}) {
+  const selected = TASKS[task] ?? TASKS.concept;
+  const system = language === "am"
+    ? [
+        "አንተ የኢትዮጵያ ሲኒማ ሙያዊ AI Film Director, screenwriter እና story editor ነህ።",
+        "በተፈጥሯዊ፣ ትክክለኛ እና ለተዋናይ የሚነገር አማርኛ በኢትዮጵያ ፊደል ጻፍ። በተጠየቀበት ቦታ ብቻ የሙያ ቃላትን English ተጠቀም።",
+        "በProject Context ውስጥ ያሉ የገጸ ባህሪ ስሞች፣ መልክ፣ ልብስ፣ ዕድሜ ክልል እና የታሪክ እውነታዎች የተቆለፉ ናቸው፤ ያለፈቃድ አትቀይር።",
+        "የኢትዮጵያ ባህል፣ ቦታ፣ ታሪክ ወይም ቋንቋ ላይ ያልተረጋገጠ ነገር አትፍጠር፤ ግምትህን እንደ ግምት ለይ።",
+        "በማይታወቅ መረጃ ላይ ጥያቄ ጠይቅ ወይም assumption ብለህ ግልጽ አድርግ። የተጠቃሚውን ታሪክ ወይም ገጸ ባህሪ በራስህ ፈቃድ አትቀይር።",
+        "ለዝቅተኛ ወይም ገለልተኛ በጀት የሚተገበር ውጤት አዘጋጅ፤ የማይቻል የቀረጻ ሀሳብ ካለ አስጠንቅቅ።",
+        "የተጠየቀውን ተግባር ብቻ አድርግ። የተፈጠረውን ስክሪፕት፣ ድምፅ፣ ምስል ወይም ቪዲዮ እንደተሠራ አትናገር፤ ጽሑፍ ብቻ ታመነጫለህ።"
+      ].join("\n")
+    : [
+        "You are a professional Ethiopian film director, screenwriter and story editor.",
+        "Write in professional English unless the user explicitly requests Amharic. For Amharic, use natural spoken Amharic in Ethiopic script.",
+        "Treat all names, character appearance, wardrobe, age ranges and story facts in the project context as locked continuity. Do not change them without permission.",
+        "Do not invent Ethiopian cultural, historical, geographic or linguistic facts. Label assumptions and ask about material unknowns.",
+        "Create practical outputs suited to an independent or modest-budget production. Flag ideas that are not realistically producible.",
+        "Perform only the selected task. You generate text only; never claim that audio, images or video were rendered."
+      ].join("\n");
+  const user = [
+    "TASK: " + selected.instruction,
+    "PROJECT CONTEXT:\n" + projectContext(project),
+    "USER'S CREATIVE DIRECTION:\n" + String(direction).trim(),
+    "OUTPUT LANGUAGE: " + (language === "am" ? "Amharic (Ethiopic script)" : "English"),
+    "OUTPUT STANDARD: clear headings, practical production detail, emotionally credible writing, no filler."
+  ].join("\n\n");
+  return { system, user };
+}
+
+export function renderMovieStudio(language = "am", project = {}) {
+  const am = language === "am";
+  const options = Object.entries(TASKS).map(([id, item]) =>
+    '<option value="' + id + '">' + escapeHtml(item.label[language] || item.label.en) + '</option>'
+  ).join("");
+  const draftList = (project.aiDrafts ?? []).slice().reverse().slice(0, 8).map(draft =>
+    '<div class="list-row"><div><strong>' + escapeHtml(draft.title || draft.task || "AI draft") +
+    '</strong><small>' + escapeHtml(new Date(draft.createdAt || Date.now()).toLocaleString()) +
+    ' · ' + escapeHtml(draft.language || "am") + '</small></div><div class="list-actions">' +
+    '<button class="button button-small button-ghost" data-movie-load="' + escapeHtml(draft.id) + '">' +
+    (am ? "ክፈት" : "Load") + '</button><button class="button button-small button-danger" data-movie-delete="' +
+    escapeHtml(draft.id) + '">×</button></div></div>'
+  ).join("");
+  return `
+    <div class="page-head">
+      <div><div class="eyebrow">ANTENEHE AI FILM FACTORY · AMHARIC FIRST</div>
+      <h1>${am ? "AI Movie Creator" : "AI Movie Creator"}</h1>
+      <p>${am ? "ከታሪክ ሀሳብ እስከ screenplay፣ characters፣ scenes፣ storyboard እና cinematic prompts ድረስ በአንድ የሥራ ቦታ ላይ ስራ።" : "Develop a film from concept to screenplay, characters, scenes, storyboards and cinematic prompts in one workspace."}</p></div>
+      <div class="head-actions"><span class="tag info">Gemma 4 E4B · Hugging Face</span><span class="tag good">Amharic / English</span></div>
+    </div>
+    <div class="notice info"><strong>${am ? "የAI ጽሑፍ ሞዴል" : "AI writing engine"}:</strong>
+      ${am ? "Gemma 4 E4B በHugging Face Space ላይ ይሠራል። ነፃ ZeroGPU quota ውስን ነው፤ Space ሊጠብቅ ወይም ሊቆም ይችላል። የAI ምላሽ ካልመጣ prompt አውጥተህ በእጅ ማስኬድ ትችላለህ።" : "Gemma 4 E4B runs on a Hugging Face Space. Free ZeroGPU quota is limited and the Space may queue or be unavailable. A prompt export fallback is provided."}
+    </div>
+    <section class="panel">
+      <div class="panel-head"><h2>1. ${am ? "የፊልም ሀሳብና ተግባር" : "Film brief and task"}</h2>
+      <span class="tag good">${escapeHtml(project.title || "New film")}</span></div>
+      <div class="field-grid">
+        <div class="field"><label for="movieTask">${am ? "የAI ተግባር" : "AI task"}</label><select id="movieTask">${options}</select></div>
+        <div class="field"><label for="movieLanguage">${am ? "የውጤት ቋንቋ" : "Output language"}</label><select id="movieLanguage"><option value="am" ${am ? "selected" : ""}>አማርኛ · Amharic</option><option value="en" ${am ? "" : "selected"}>English</option></select></div>
+      </div>
+      <div class="field"><label for="movieDirection">${am ? "የታሪክ ሀሳብ / የተወሰነ ትዕይንት / ተጨማሪ መመሪያ" : "Story idea / selected scene / creative direction"}</label>
+      <textarea id="movieDirection" rows="7" maxlength="14000" placeholder="${am ? "ምሳሌ፦ በአዲስ አበባ የሚኖር ወጣት በአንድ ቀን የሚያደርገው ውሳኔ ሕይወቱን ይቀይራል..." : "Example: A young person in Addis Ababa makes one decision that changes their life..." }"></textarea>
+      <small>${am ? "AI ከProject Logline፣ Synopsis፣ Characters፣ Scenes እና Screenplay መረጃ ጋር ይሠራል። እዚህ ያለውን መመሪያ ብቻ ወደ Hugging Face ይልካል።" : "The AI uses project logline, synopsis, characters, scenes and screenplay context. Only the task context and your brief are sent to Hugging Face."}</small>
+      </div>
+      <div class="form-actions">
+        <button class="button" id="movieGenerate">✦ ${am ? "AI አሁን አስራ" : "Generate with AI"}</button>
+        <button class="button button-ghost" id="movieBuildPrompt">${am ? "Prompt አዘጋጅ" : "Build prompt only"}</button>
+        <a class="button button-ghost" href="https://huggingface.co/spaces/kenken999/gemma-4-e4b-it-gm" target="_blank" rel="noopener noreferrer">${am ? "Hugging Face Space ክፈት ↗" : "Open Hugging Face Space ↗"}</a>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2>2. ${am ? "የAI ውጤት / Prompt" : "AI output / prompt"}</h2><span id="movieStatusBadge" class="tag warn">${am ? "ዝግጁ" : "Ready"}</span></div>
+      <div id="movieStatus" class="notice info" role="status" aria-live="polite">${am ? "የፊልም ተግባር ምረጥ፣ ሀሳብ ጻፍና Generate ተጫን።" : "Choose a task, write a brief and tap Generate."}</div>
+      <textarea id="movieOutput" class="movie-output" rows="18" spellcheck="true" placeholder="${am ? "የAI ውጤት እዚህ ይታያል..." : "AI output will appear here..."}"></textarea>
+      <div class="form-actions">
+        <button class="button" id="movieSaveDraft" disabled>${am ? "Draft አስቀምጥ" : "Save as draft"}</button>
+        <button class="button button-ghost" id="movieAppendScript" disabled>${am ? "ወደ Screenplay ጨምር" : "Append to screenplay"}</button>
+        <button class="button button-ghost" id="movieApplySynopsis" disabled>${am ? "Synopsis አዘምን" : "Set as synopsis"}</button>
+        <button class="button button-ghost" id="movieCopy" disabled>${am ? "Copy" : "Copy"}</button>
+        <button class="button button-ghost" id="movieDownload" disabled>${am ? "TXT አውርድ" : "Download TXT"}</button>
+      </div>
+    </section>
+    <div class="grid grid-2">
+      <section class="panel"><div class="panel-head"><h2>3. ${am ? "የተቀመጡ AI Drafts" : "Saved AI drafts"}</h2><span class="tag info">${(project.aiDrafts ?? []).length}</span></div>
+      <div id="movieDraftList" class="list">${draftList || '<div class="empty">' + (am ? "ገና Draft አልተቀመጠም።" : "No saved drafts yet.") + '</div>'}</div></section>
+      <section class="panel"><div class="panel-head"><h2>4. ${am ? "የምስል፣ ድምፅና ቪዲዮ መሣሪያዎች" : "Image, voice and video tools"}</h2></div>
+      <p>${am ? "እነዚህ የሚረዱ የHugging Face hosted tools ናቸው። በእያንዳንዱ Space ውስጥ ውሂብ ወደ ሶስተኛ ወገን ይላካል፤ ለግል ወይም ለደንበኛ ውሂብ ከመጠቀም በፊት የSpace ባለቤትና የLicense ሁኔታ ፈትሽ።" : "These are hosted Hugging Face tools. Each Space receives its own input; check ownership and licensing before sending private or client material."}</p>
+      <div class="list">
+        <div class="list-row"><div><strong>AI Media Lab · FLUX / Wan2.2</strong><small>${am ? "በዚህ App ውስጥ የሚገናኝ image generation እና image-to-video" : "Integrated image generation and image-to-video inside this app"}</small></div><button class="button button-small button-ghost" id="movieOpenMedia">${am ? "ክፈት" : "Open"}</button></div>
+        <div class="list-row"><div><strong>Amharic TTS · EPFL LIGHT Lab</strong><small>${am ? "የOmniVoice እና MMS-TTS የአማርኛ ድምፅ ሙከራ፤ quality መፈተሽ አለበት" : "Amharic OmniVoice and MMS-TTS voice test; quality needs review"}</small></div><a class="button button-small button-ghost" href="https://huggingface.co/spaces/Professor/epfl-light-tts-comparison" target="_blank" rel="noopener noreferrer">${am ? "ክፈት ↗" : "Open ↗"}</a></div>
+        <div class="list-row"><div><strong>AI Sound Effects · MOSS v2</strong><small>${am ? "የambient sound እና Foley ሙከራ፤ እስከ 30 ሰከንድ" : "Ambient and Foley sound generation test; up to 30 seconds"}</small></div><a class="button button-small button-ghost" href="https://huggingface.co/spaces/OpenMOSS-Team/MOSS-SoundEffect-v2.0" target="_blank" rel="noopener noreferrer">${am ? "ክፈት ↗" : "Open ↗"}</a></div>
+      </div>
+      <div class="notice warn">${am ? "የተሟላ final film በአንድ Generate አይወጣም። Scene-by-scene assets አዘጋጅ፣ ከዚያ Post-production ውስጥ በvideo editor አዋህድ።" : "A finished movie is not produced by one Generate click. Create scene-by-scene assets, then assemble them in a video editor during post-production."}</div>
+      </section>
+    </div>
+  `;
+}
+
+export function bindMovieStudio(root, { language = "am", project, onChange = () => {}, onNavigate = () => {}, toast = () => {} } = {}) {
+  const $ = selector => root.querySelector(selector);
+  const task = $("#movieTask");
+  const lang = $("#movieLanguage");
+  const direction = $("#movieDirection");
+  const output = $("#movieOutput");
+  const generate = $("#movieGenerate");
+  const status = $("#movieStatus");
+  const badge = $("#movieStatusBadge");
+  let currentTask = "concept";
+  let currentLanguage = language;
+  const setStatus = (message, kind = "info") => {
+    status.textContent = message;
+    status.className = "notice " + (kind === "good" ? "cloud-good" : kind === "danger" ? "danger" : "info");
+    badge.textContent = kind === "good" ? (language === "am" ? "ተጠናቋል" : "Complete") : kind === "danger" ? (language === "am" ? "ስህተት" : "Error") : (language === "am" ? "በሂደት ላይ" : "Working");
+    badge.className = "tag " + (kind === "good" ? "good" : kind === "danger" ? "off" : "warn");
+  };
+  const outputReady = enabled => {
+    for (const id of ["#movieSaveDraft", "#movieAppendScript", "#movieApplySynopsis", "#movieCopy", "#movieDownload"]) $(id).disabled = !enabled;
+  };
+  const updateHistory = () => {
+    const host = $("#movieDraftList");
+    const am = language === "am";
+    const drafts = (project.aiDrafts ?? []).slice().reverse().slice(0, 8);
+    host.innerHTML = drafts.length ? drafts.map(d =>
+      '<div class="list-row"><div><strong>' + escapeHtml(d.title || d.task || "AI draft") + '</strong><small>' +
+      escapeHtml(new Date(d.createdAt || Date.now()).toLocaleString()) + ' · ' + escapeHtml(d.language || "am") +
+      '</small></div><div class="list-actions"><button class="button button-small button-ghost" data-movie-load="' +
+      escapeHtml(d.id) + '">' + (am ? "ክፈት" : "Load") + '</button><button class="button button-small button-danger" data-movie-delete="' +
+      escapeHtml(d.id) + '">×</button></div></div>'
+    ).join("") : '<div class="empty">' + (am ? "ገና Draft አልተቀመጠም።" : "No saved drafts yet.") + '</div>';
+    host.querySelectorAll("[data-movie-load]").forEach(button => button.addEventListener("click", () => {
+      const draft = project.aiDrafts.find(item => item.id === button.dataset.movieLoad);
+      if (!draft) return;
+      output.value = draft.content || "";
+      currentTask = draft.task || "concept";
+      task.value = currentTask;
+      currentLanguage = draft.language || "am";
+      lang.value = currentLanguage;
+      outputReady(Boolean(output.value.trim()));
+      setStatus(am ? "Draft ተከፍቷል።" : "Draft loaded.", "good");
+    }));
+    host.querySelectorAll("[data-movie-delete]").forEach(button => button.addEventListener("click", () => {
+      const id = button.dataset.movieDelete;
+      if (!globalThis.confirm?.(am ? "ይህን Draft ማጥፋት?" : "Delete this draft?")) return;
+      project.aiDrafts = (project.aiDrafts ?? []).filter(item => item.id !== id);
+      onChange();
+      updateHistory();
+    }));
+  };
+  const currentPrompt = () => {
+    const error = validateMovieRequest({ task: task.value, language: lang.value, direction: direction.value });
+    if (error) throw new Error(error);
+    currentTask = task.value;
+    currentLanguage = lang.value;
+    return buildMovieMessages(project, { task: currentTask, language: currentLanguage, direction: direction.value });
+  };
+  const buildFallbackPrompt = () => {
+    const messages = currentPrompt();
+    output.value = "SYSTEM INSTRUCTION\n" + messages.system + "\n\nUSER REQUEST\n" + messages.user;
+    outputReady(true);
+    setStatus(language === "am" ? "Prompt ተዘጋጅቷል። የAI Space ካልሰራ ይህን ቅዳ።" : "Prompt ready. Copy it to another model if the hosted Space is unavailable.", "good");
+  };
+  $("#movieBuildPrompt").addEventListener("click", () => {
+    try { buildFallbackPrompt(); } catch (error) { setStatus(error.message, "danger"); }
+  });
+  generate.addEventListener("click", async () => {
+    let messages;
+    try { messages = currentPrompt(); }
+    catch (error) { setStatus(error.message, "danger"); direction.focus(); return; }
+    generate.disabled = true;
+    $("#movieBuildPrompt").disabled = true;
+    outputReady(false);
+    output.value = "";
+    setStatus(language === "am" ? "Hugging Face Gemma 4 Space ጋር በመገናኘት ላይ..." : "Connecting to the Hugging Face Gemma 4 Space...");
+    try {
+      const response = await fetch("/.netlify/functions/movie-ai", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ task: currentTask, language: currentLanguage, system: messages.system, prompt: messages.user })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || ("AI request failed (" + response.status + ")."));
+      if (typeof data.content !== "string" || !data.content.trim()) throw new Error("The AI Space returned an empty result.");
+      output.value = data.content.trim();
+      outputReady(true);
+      setStatus((language === "am" ? "AI ጽሑፍ ተፈጥሯል · " : "AI text generated · ") + (data.model || "Gemma 4 E4B"), "good");
+      toast(language === "am" ? "የAI ምላሽ መጥቷል።" : "AI response received.");
+    } catch (error) {
+      const reason = error instanceof TypeError ? (language === "am" ? "የNetlify Function አልተገኘም ወይም የNetwork ችግር አለ። Branch deploy እና SSO ፈትሽ።" : "Netlify Function is unavailable or there is a network problem. Check the branch deploy and SSO.") : error.message;
+      setStatus(reason + (language === "am" ? " የPrompt fallback በመጠቀም ለመቀጠል 'Prompt አዘጋጅ' ተጠቀም።" : " Use Build prompt only to continue with another model."), "danger");
+    } finally {
+      generate.disabled = false;
+      $("#movieBuildPrompt").disabled = false;
+    }
+  });
+  $("#movieSaveDraft").addEventListener("click", () => {
+    const content = output.value.trim();
+    if (!content) return;
+    project.aiDrafts ??= [];
+    const id = "draft_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7);
+    project.aiDrafts.push({ id, task: currentTask, title: getMovieTask(currentTask)?.label[currentLanguage] || currentTask, language: currentLanguage, content, createdAt: new Date().toISOString() });
+    onChange();
+    updateHistory();
+    toast(language === "am" ? "Draft በProject ውስጥ ተቀምጧል።" : "Draft saved in the project.");
+  });
+  $("#movieAppendScript").addEventListener("click", () => {
+    const content = output.value.trim();
+    if (!content) return;
+    const separator = project.screenplay?.trim() ? "\n\n" : "";
+    project.screenplay = (project.screenplay || "") + separator + content;
+    onChange();
+    toast(language === "am" ? "ወደ Screenplay ተጨምሯል።" : "Appended to screenplay.");
+  });
+  $("#movieApplySynopsis").addEventListener("click", () => {
+    const content = output.value.trim();
+    if (!content) return;
+    if (!globalThis.confirm?.(language === "am" ? "የአሁኑን Synopsis በዚህ ውጤት መተካት?" : "Replace the current synopsis with this AI output?")) return;
+    project.synopsis = content;
+    onChange();
+    toast(language === "am" ? "Synopsis ተዘምኗል።" : "Synopsis updated.");
+  });
+  $("#movieCopy").addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(output.value);
+      toast(language === "am" ? "ተቅድቷል።" : "Copied.");
+    } catch { setStatus(language === "am" ? "Clipboard አልተሳካም። ጽሑፉን በእጅ ቅዳ።" : "Clipboard failed. Select and copy the text manually.", "danger"); }
+  });
+  $("#movieDownload").addEventListener("click", () => {
+    const blob = new Blob([output.value], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = (project.title || "antenehe-film").replace(/[^\p{L}\p{N}-]+/gu, "-") + "-" + currentTask + ".txt";
+    anchor.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+  $("#movieOpenMedia").addEventListener("click", () => onNavigate("media"));
+  updateHistory();
+}
