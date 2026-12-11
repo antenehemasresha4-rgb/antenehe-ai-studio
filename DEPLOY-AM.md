@@ -21,9 +21,11 @@
 13. AI Movie Creator ውስጥ የአማርኛ concept ወይም screenplay ሙከራ አድርጉ፤ AI ውጤት ከመጣ Draft አስቀምጡ፣ ወደ Screenplay ከመጨመርዎ በፊት በራስዎ ያርሙ።
 14. Prompt fallback ሲጠቀሙ በAI የተፈጠረ ውጤት እንዳልሆነ ያረጋግጡ።
 15. በAI Movie Creator የVisual prompt ውጤት አውጡ፤ 'Use as image prompt' በመጫን ወደ AI Media Lab ያስተላልፉ፤ FLUX image አውርዱ፣ ከዚያ Wan2.2 ላይ source image በመምረጥ አጭር clip ፍጠሩ።
-16. JSON backup ያውርዱ። Refresh ካደረጉ በኋላ ውሂቡ እንዳልጠፋ ያረጋግጡ።
-17. የቀድሞው v0.2 JSON backup ካለ በRestore ያስገቡ፤ የCharacter/Shot/Sound/Subtitle መረጃ መምጣቱን ይፈትሹ።
-18. በAndroid Chrome ላይ ስክሪኑ እንዳልተቆረጠ፣ button እንደሚሰራና የአማርኛ ፊደል በትክክል እንደሚታይ ይፈትሹ።
+16. Audio Studio ውስጥ አጭር የአማርኛ ውይይት ወደ voice ቀይሩ። አማራጭ reference voice ከመጠቀምዎ በፊት ፈቃድ ያረጋግጡ።
+17. MOSS በመጠቀም 5-second ambient/Foley sound ፍጠሩ፤ preview እና download ይፈትሹ።
+18. JSON backup ያውርዱ። Refresh ካደረጉ በኋላ ውሂቡ እንዳልጠፋ ያረጋግጡ።
+19. የቀድሞው v0.2 JSON backup ካለ በRestore ያስገቡ፤ የCharacter/Shot/Sound/Subtitle መረጃ መምጣቱን ይፈትሹ።
+20. በAndroid Chrome ላይ ስክሪኑ እንዳልተቆረጠ፣ button እንደሚሰራና የአማርኛ ፊደል በትክክል እንደሚታይ ይፈትሹ።
 
 ## Automated checks
 
@@ -49,7 +51,7 @@ Automated tests የvideo quality፣ የAmharic voice quality፣ የተዋናይ 
 - `HF_TOKEN` ካልተዘጋጀ የanonymous/shared quota ይጠቀማል። Hugging Face ZeroGPU free account በአሁኑ docs 5 minutes/day እና anonymous 2 minutes/day ይጠቀማሉ፤ queue እና availability ይለዋወጣሉ።
 - Netlify synchronous Function 60 seconds ገደብ አለው፤ function 54 seconds ውስጥ timeout ያደርጋል። ጊዜ ካለፈ Prompt fallback ይጠቀሙ።
 - Audio Studio በApp ውስጥ OmniVoice Amharic Specialist TTS እና MOSS v2.0 Sound FX ይያዛል። የVoiceover ጽሑፍ ወደ EPFL LIGHT Lab public Space፣ Reference voice ከተጫነ ደግሞ የድምፅ ናሙና ይላካል። Sound FX prompt ወደ public MOSS Space ይሄዳል። ፈቃድ የሌለውን የሰው ድምፅ አትጠቀም። final film assembly ግን በvideo editor ይፈልጋል።
-- በbranch preview ላይ የAmharic output፣ project save/restore፣ timeout፣ no-token/with-token test አድርጉ።\n- Audio Studio ላይ አጭር Amharic narration ፍጠሩ፤ default voice እና ፈቃድ ያለው reference voice ሁለቱንም ለይተው ፈትሹ። MOSS 5-second ambience ፍጠሩ፤ audio preview እና download እንደሚሰሩ ያረጋግጡ።
+- በbranch preview ላይ የAmharic output፣ project save/restore፣ timeout፣ no-token/with-token test አድርጉ።
 
 ## Deployment
 
