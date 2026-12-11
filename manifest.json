@@ -1,13 +1,18 @@
 {
-  "name":"Antenehe AI STUDIO — Platinum Film Workspace",
-  "short_name":"Antenehe Studio",
-  "description":"Amharic-first free-first film production workspace",
-  "start_url":"./",
-  "scope":"./",
-  "display":"standalone",
-  "background_color":"#0b1018",
-  "theme_color":"#0b1018",
-  "icons":[
-    {"src":"./assets/app-icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}
+  "name": "Antenehe AI STUDIO — Platinum Film Workspace",
+  "short_name": "Antenehe Studio",
+  "description": "Amharic-first free-first film production workspace",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b1018",
+  "theme_color": "#0b1018",
+  "icons": [
+    {
+      "src": "./assets/app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
   ]
 }
