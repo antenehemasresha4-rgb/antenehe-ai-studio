@@ -81,6 +81,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: Antenehe-AI-STUDIO-v0.8.0-FULL
-          path: artifacts/Antenehe-AI-STUDIO-v0.7.0-FULL.zip
+          path: artifacts/Antenehe-AI-STUDIO-v0.8.0-FULL.zip
           if-no-files-found: error
           retention-days: 30
