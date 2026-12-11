@@ -7,13 +7,13 @@ import {
 } from "../core.js";
 
 test("Platinum version contains command center plus fourteen production departments",()=>{
- assert.equal(APP_VERSION,"0.5.0"); assert.equal(DEPARTMENTS.length,14);
+ assert.equal(APP_VERSION,"0.6.0"); assert.equal(DEPARTMENTS.length,14);
  assert.equal(DEPARTMENTS.filter(d=>d.collection).length,13); // Screenplay is stored in the project.screenplay field, not a record collection.
  assert.ok(DEPARTMENTS.some(d=>d.id==="finance")); assert.ok(DEPARTMENTS.some(d=>d.id==="localization"));
 });
 test("project schema creates every department collection",()=>{
  const p=createProject(); for(const d of DEPARTMENTS)if(d.collection)assert.ok(Array.isArray(p.records[d.collection]),d.collection);
- assert.equal(p.schemaVersion,3); assert.equal(p.scenes.length,0);
+ assert.equal(p.schemaVersion,4); assert.equal(p.scenes.length,0); assert.deepEqual(p.aiDrafts,[]);
 });
 test("Ethiopic text survives JSON backup and restore",()=>{
  const p=createProject();p.title="ቀሪው";p.screenplay="አንድ 10 ብር።\nሰላም፦ እንዴት ነህ?";p.logline="አንድ ውሳኔ ሕይወትን ይቀይራል።";
@@ -21,9 +21,9 @@ test("Ethiopic text survives JSON backup and restore",()=>{
 });
 test("legacy v2 projects migrate character, shot, subtitle and sound arrays",()=>{
  const p=migrateProject({schemaVersion:2,title:"Legacy",characters:[{id:"c1",name:"ሳራ"}],shots:[{id:"s1",sceneId:"scene1"}],subtitles:[{id:"sub1",text:"ሰላም"}],soundCues:[{id:"aud1",cue:"rain"}],scenes:[{id:"scene1",name:"INT. ቤት"}]});
- assert.equal(p.schemaVersion,3);assert.equal(p.records.characters[0].name,"ሳራ");assert.equal(p.records.shots[0].sceneId,"scene1");assert.equal(p.records.subtitles[0].text,"ሰላም");assert.equal(p.records.soundCues[0].cue,"rain");
+ assert.equal(p.schemaVersion,4);assert.equal(p.records.characters[0].name,"ሳራ");assert.equal(p.records.shots[0].sceneId,"scene1");assert.equal(p.records.subtitles[0].text,"ሰላም");assert.equal(p.records.soundCues[0].cue,"rain");
 });
-test("department records can be created and deleted",()=>{
+test("AI movie drafts survive project migration and JSON backup",()=>{\n const p=migrateProject({schemaVersion:3,title:"Old film",aiDrafts:[{id:"d1",task:"screenplay",language:"am",content:"አማርኛ screenplay"}]});\n assert.equal(p.schemaVersion,4);assert.equal(p.aiDrafts.length,1);\n const restored=restoreProject(serializeProject(p));assert.equal(restored.aiDrafts[0].content,"አማርኛ screenplay");\n});\ntest("department records can be created and deleted",()=>{
  const p=createProject();const item=createRecord(p,"characters",{name:"ANTENEH",wardrobe:"black hoodie"});assert.equal(p.records.characters.length,1);assert.equal(deleteRecord(p,"characters",item.id),true);assert.equal(p.records.characters.length,0);
 });
 test("unknown department collections are rejected",()=>{
