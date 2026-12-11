@@ -5,3 +5,29 @@
 @media(max-width:380px){.top-actions #importButton{display:none}.module-grid{grid-template-columns:1fr 1fr}.stat-value{font-size:21px}}
 
 #mediaStatus[data-kind="good"]{border-color:#3e795d;background:#173e2a55;color:#a9e5bf}#mediaStatus[data-kind="danger"]{border-color:#8b444b;background:#4b1f2955;color:#ffc0c0}#mediaStatus[data-kind="warn"]{border-color:#8a6b36;background:#58401855;color:#f0d59c}#mediaOutput{min-height:190px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}.media-preview{max-width:100%;max-height:480px;object-fit:contain;border-radius:10px;background:#060a10}.muted{color:var(--muted);font-size:10px;line-height:1.7;margin-top:8px}
+
+/* Android-first cloud media workspace */
+.cloud-auth .row{align-items:stretch}
+.cloud-auth .row>*{min-height:44px}
+.cloud-output-media{display:block;width:100%;max-height:68vh;object-fit:contain;background:#05090f;border:1px solid var(--line);border-radius:12px;margin:0 auto 12px}
+.cloud-progress{height:8px;background:#253448;border-radius:99px;overflow:hidden;margin:12px 0}
+.cloud-progress>div{height:100%;width:0;background:linear-gradient(90deg,#4c9d8d,#e6c084);border-radius:99px;transition:width .25s ease}
+.notice.cloud-good{border-color:#3e795d;background:#173e2a55;color:#a9e5bf}
+.cloud-model-grid .field input,.cloud-model-grid .field select,.cloud-model-grid .field textarea,.cloud-auth .field input{font-size:16px;min-height:44px}
+.cloud-model-grid .field textarea{min-height:128px}
+.cloud-model-grid .form-actions .button,.cloud-auth .button{min-height:44px}
+.cloud-auth .row{flex-wrap:wrap}
+.cloud-auth .row a{text-decoration:none}
+#cloudOutput{min-height:180px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+#cloudOutput .button{min-height:44px;text-decoration:none}
+#cloudGenerate{min-height:48px;min-width:150px}
+#cloudSourceImage{padding:10px;background:#0c1420;border:1px solid #34465c;border-radius:8px;color:var(--text);width:100%}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
+@media(max-width:780px){
+  .cloud-auth .row>*{flex:1 1 100%;width:100%}
+  .cloud-model-grid .panel{padding:14px}
+  #cloudGenerate{width:100%}
+  .cloud-output-media{max-height:55vh}
+  .cloud-progress{height:10px}
+}
+@media(prefers-reduced-motion:reduce){.cloud-progress>div{transition:none}}
