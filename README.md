@@ -31,7 +31,7 @@ The Command Center plus 14 production departments form the 15-department workspa
 - JSON backup/restore; Fountain, shot CSV, SRT and VTT exports.
 - Ethiopic Unicode preserved as text; interface supports Amharic and English.
 - Local file preview creates browser object URLs only. Selected media is not uploaded.
-- No authentication, cloud sync, server database or paid service is required.
+- No in-app user account, cloud project database or paid API is required. The current Netlify site is protected by team SSO; Hugging Face login/token is optional for cloud inference and improves public Space access limits.
 - Service worker caches the app shell for offline access after the first successful visit.
 
 ## Free/open-source tools and models
