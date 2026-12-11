@@ -112,3 +112,17 @@ Netlify team በoperational credits እጥረት ምክንያት deploy ስለ�
 - Netlify host ላይ /.netlify/functions/movie-ai፤ Pages preview ላይ /api/movie-ai ይጠቀማል።
 - API በfeature/platinum-film-studio-v1 branch ላይ ብቻ ንቁ ነው፤ በproduction/hold branch ላይ 404 ይመልሳል።
 - CF_ACCESS_TEAM_DOMAIN (https://your-team.cloudflareaccess.com) እና CF_ACCESS_AUD (Access Application የAudience Tag) በSettings → Variables and Secrets → Preview ላይ አስገባ። እነዚህ የAccess JWT ማረጋገጫ ያስፈልጋሉ።\n- አማራጭ HF_TOKEN እንደ Cloudflare Pages Preview Secret ማስገባት ይቻላል፤ ለመጀመር ግን አስፈላጊ አይደለም። Token በምንጭ ኮድ ወይም GitHub ውስጥ አታስቀምጥ።\n- ጠቃሚ: GitHub repo አሁን PUBLIC ነው፤ Cloudflare Access የPreview URL-ን ብቻ ይጠብቃል፣ source code-ን አይደብቅም። የsource ግልነት ካስፈለገ GitHub Settings → General → Danger Zone → Change repository visibility → Private በእጅ ቀይር።
+
+
+## Kaggle Film Factory — v0.8.0 QA
+
+1. Settings ውስጥ **Kaggle AI Film Pipeline** ክፈት።
+2. **Export Kaggle Project ZIP** ጫን። የፕሮጀክት መረጃ፣ Fountain፣ storyboard prompts፣ dialogue/ADR መስመሮች፣ shots እና subtitles ይካተታሉ። የስልክህ ትላልቅ የሚዲያ ፋይሎችና ሚስጥራዊ መለያዎች አይካተቱም።
+3. Kaggle → Datasets → New Dataset ላይ ZIP-ውን upload አድርግ፤ በKaggle Notebook ውስጥ Add Input በመጠቀም ያክለው።
+4. `kaggle/antenehe_film_factory.ipynb` ክፈት። Notebook Settings → Accelerator = GPU፣ Internet = ON አድርግ።
+5. መጀመሪያ `MAX_SHOTS=3` እንደሆነ ተወው፤ ሙከራውን አስኪድ። `MAX_SHOTS=0` ማለት ሁሉንም prompts ለመስራት ነው፤ ኮታን እና የGPU ማህደረ ትውስታን በቅድሚያ አረጋግጥ።
+6. በተፈጠረው `final.mp4` ላይ ድምፅና ንዑስ ጽሑፍ አረጋግጥ፤ በአማርኛ ድምፅ ሞዴሉን ለመጠቀም `ENABLE_AMHARIC_TTS=True` በኋላ አብራ።
+7. Kaggle Save Version → Save & Run All አድርግ፤ Output ውስጥ `final.mp4` ወይም `antenehe-kaggle-result.zip` አውርድ።
+8. ወደ Studio → Final Video Editor → Add media ግባና `final.mp4` አስገባ።
+
+**አስፈላጊ:** Kaggle GPU quota የስራ ጊዜ ነው፤ የፊልም ርዝመት አይደለም። 30 ደቂቃ ፊልምን ሙሉ በሙሉ በAI motion video ማመንጨት በነፃ የGPU ኮታ ውስጥ በየቀኑ ይሳካል ብለን አናረጋግጥም። ብዙ ትዕይንቶች በstill-image motion፣ በvoiceover እና በFFmpeg ማቀናጀት መሙላት ይችላሉ። ለረጅም ስራ checkpoint ተጠቀም።
