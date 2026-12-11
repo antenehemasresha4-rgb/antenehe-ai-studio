@@ -30,8 +30,13 @@ export default async function handler(request) {
   const declaredLength = Number(request.headers.get("content-length") || 0);
   if (declaredLength > MAX_BODY_BYTES) return json({ ok: false, error: "Request is too large." }, 413);
 
+  let raw;
+  try { raw = await request.text(); }
+  catch { return json({ ok: false, error: "Could not read request body." }, 400); }
+  if (new TextEncoder().encode(raw).byteLength > MAX_BODY_BYTES) return json({ ok: false, error: "Request is too large." }, 413);
+
   let body;
-  try { body = await request.json(); }
+  try { body = JSON.parse(raw); }
   catch { return json({ ok: false, error: "Invalid JSON body." }, 400); }
 
   const { task, language = "am", system, prompt } = body ?? {};
