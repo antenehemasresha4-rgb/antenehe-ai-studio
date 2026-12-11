@@ -169,9 +169,11 @@ function renderRecordsPanel(deptId){
   const key=field.key==="scene"?"sceneId":field.key;
   const value=current?.[key]??(field.key==="scene"?"": "");
   let input="";
-  if(field.type==="textarea")input='<textarea name="'+key+'">'+esc(value)+'</textarea>';
+  if(field.key==="scene"){
+   input=project.scenes.length?'<select name="sceneId" required>'+sceneOptions(value)+'</select>':'<select name="sceneId" disabled><option value="">'+$t("መጀመሪያ ትዕይንት ፍጠር","Create a scene first")+'</option></select>';
+  }
+  else if(field.type==="textarea")input='<textarea name="'+key+'">'+esc(value)+'</textarea>';
   else if(field.type==="select")input='<select name="'+key+'">'+field.options.map(o=>'<option '+(value===o?"selected":"")+'>'+esc(o)+'</option>').join("")+'</select>';
-  else if(field.key==="scene"&&project.scenes.length)input='<select name="sceneId">'+sceneOptions(value)+'</select>';
   else input='<input type="'+(field.type==="number"?"number":field.type==="date"?"date":"text")+'" name="'+key+'" value="'+esc(value)+'" '+(field.required?"required":"")+' step="'+(field.type==="number"?"0.01":"any")+'">';
   return '<div class="field '+(field.type==="textarea"?"full":"")+'"><label>'+field.label+(field.required?" *":"")+'</label>'+input+'</div>';
  }).join("");
@@ -191,6 +193,7 @@ function bindPage(){
  const sceneForm=$("#sceneForm");if(sceneForm)sceneForm.onsubmit=e=>{e.preventDefault();const data=Object.fromEntries(new FormData(sceneForm));try{createScene(project,data);editing=null;scheduleSave();render()}catch(err){toast(err.message)}};
  const recordForm=$("#recordForm");if(recordForm)recordForm.onsubmit=e=>{
   e.preventDefault();const collection=recordForm.dataset.collection,data=Object.fromEntries(new FormData(recordForm));
+  if(["shots","storyboards"].includes(collection)&&!data.sceneId){toast($t("መጀመሪያ በProduction Manager ትዕይንት ፍጠር።","Create a scene in Production Manager first."));return;}
   if(editing?.collection===collection){const item=project.records[collection].find(x=>x.id===editing.id);if(item)Object.assign(item,data);editing=null;toast($t("ተዘምኗል","Updated"))}
   else{createRecord(project,collection,data);toast($t("መዝገብ ተጨምሯል","Record added"))}
   scheduleSave();render();
