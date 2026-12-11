@@ -72,10 +72,10 @@ The AI Media Lab and Audio Studio offer phone-first cloud generation through ins
 - The app does not upload the complete studio database to Hugging Face. Each feature sends only its necessary context: the selected film-writing context to Gemma, prompt + source image to Media Lab, and narration text/reference audio or SFX prompt to Audio Studio.
 ## Current technical limits
 
-- AI Movie Creator now calls a community-hosted Gemma 4 E4B Space through a Netlify Function. Audio Studio sends Amharic voice-over text to an OmniVoice Amharic specialist and ambience/Foley prompts to MOSS-SoundEffect v2.0. Both audio Space workflows were source-inspected and are currently reported as RUNNING/ZeroGPU, but live end-to-end Android generation and pronunciation/audio quality are not yet accepted. The remote model can queue, sleep or time out; Amharic spelling, cultural accuracy and dialogue quality require human review. The Space was inspected in source but not yet proven end-to-end through the user's protected Netlify deploy. AI Media Lab uses FLUX.1 Schnell for text-to-image and Wan2.2 TI2V-5B for image-to-video; the selected generation Spaces still require owner-side Android acceptance testing.
+- AI Movie Creator uses a hosting-specific same-origin function: Netlify Functions for Netlify deployments and Cloudflare Pages Functions on the dedicated Cloudflare preview branch. Both proxy the community-hosted Gemma 4 E4B Space. Audio Studio sends Amharic voice-over text to an OmniVoice Amharic specialist and ambience/Foley prompts to MOSS-SoundEffect v2.0. Both audio Space workflows were source-inspected and are currently reported as RUNNING/ZeroGPU, but live end-to-end Android generation and pronunciation/audio quality are not yet accepted. The remote model can queue, sleep or time out; Amharic spelling, cultural accuracy and dialogue quality require human review. The Space was inspected in source but not yet proven end-to-end through the user's protected Netlify deploy. AI Media Lab uses FLUX.1 Schnell for text-to-image and Wan2.2 TI2V-5B for image-to-video; the selected generation Spaces still require owner-side Android acceptance testing.
 - Video/image model quality and hardware compatibility have not been tested on the user's devices.
 - The QC score is an internal review rubric, not an official Ethiopian film classification, award score or guarantee of festival selection.
-- A browser-based media preview is not an NLE. Final film assembly, sound mixing, titles, subtitles burn-in and MP4 rendering are not automated in this release. Use Kdenlive, Shotcut, FFmpeg or another editor for the final master.
+- Final Video Editor is a lightweight browser NLE powered by WebAV 1.2.8 (MIT), with timeline trims, split/reorder, audio, Amharic title/subtitles and H.264/AAC MP4 export where WebCodecs are supported. It is not a full desktop NLE: advanced colour grading, multicam, keyframed effects and professional VFX are not included.
 - Amharic TTS can mispronounce names, punctuation and local expressions. Have an Amharic speaker review pronunciation, dialect and performance before release. Sound effects may not be musically or culturally accurate; review each asset manually.
 
 ## Local development and tests
@@ -95,7 +95,7 @@ Tests cover the department registry, project migration, Ethiopic Unicode, relati
 
 ## Deployment status
 
-**This branch is not deployed.** GitHub PR #2 remains the review gate. Netlify configuration is prepared, but no production deploy or access-control change has been made. The Netlify site currently requires team SSO. The default branch and its current deployment settings remain unchanged. Before release, run the Android browser smoke test, verify one image and one video output, confirm token clearing, and approve the PR.
+**This branch is not deployed yet.** GitHub PR #2 remains the review gate. Netlify is paused due to exhausted operational credits. A Cloudflare Pages private-preview path is prepared: connect the private GitHub repo, use the cloudflare-production-hold branch (it publishes only a harmless hold page), then enable Access for preview deployments and use only the random hash preview URL for the Studio branch. Do not share the default pages.dev URL. The main Studio remains on the PR branch until mobile acceptance tests pass.
 
 ## License
 
@@ -113,3 +113,16 @@ The Antenehe AI STUDIO application code is MIT licensed. Third-party models, dat
 - Project JSON backup contains edit metadata, not source media bytes. Keep a separate copy of original footage/audio/images.
 - A 5–15 second test export is required before longer renders. Phone heat, RAM, storage and encoder capacity limit feature-length rendering; long exports are not guaranteed on mobile.
 - Advanced colour grading, multicam, keyframe automation, proxies and professional VFX remain outside this lightweight browser editor.
+
+
+## Cloudflare Pages private preview
+
+The Netlify team currently has no operational credits available for production deployment. The repo therefore includes a Cloudflare Pages alternative using Git integration and Pages Functions.
+
+- Connect the existing private GitHub repository: antenehemasresha4-rgb/antenehe-ai-studio.
+- Select cloudflare-production-hold as the Pages production branch. That branch intentionally builds only a neutral holding page; it does not publish the Studio.
+- Build command: npm run test && npm run check && npm run build. Build output directory: dist. Root directory: repository root. Node version: 22.
+- The actual Studio remains on feature/platinum-film-studio-v1 and is served as a branch preview. The Cloudflare Pages Function at /api/movie-ai is enabled only when CF_PAGES_BRANCH equals that feature branch.
+- In Pages project Settings > General, enable the Access policy for preview deployments. Use only the randomly generated hash preview URL; Cloudflare documents that the default *.pages.dev production hostname and custom domains are not covered by this preview-only Access setting.
+- Cloudflare Pages supports private GitHub repositories, branch/PR preview deployments and Access-controlled previews. Free plan builds are limited to 500/month and one concurrent build. Source: https://developers.cloudflare.com/pages/get-started/git-integration/ https://developers.cloudflare.com/pages/configuration/preview-deployments/ https://developers.cloudflare.com/pages/platform/limits/
+- The Studio is not deployed or Access-protected until the owner links the GitHub repo in Cloudflare and completes the Dashboard steps. Do not treat a branch preview URL as private until Access is enabled and tested in a signed-out browser.

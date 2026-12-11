@@ -19,6 +19,11 @@ const files = [
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
+if (process.env.CF_PAGES_BRANCH === "cloudflare-production-hold") {
+  cpSync(resolve(root, "cloudflare-hold.html"), resolve(out, "index.html"));
+  console.log("Cloudflare production branch is intentionally a neutral holding page.");
+  process.exit(0);
+}
 for (const file of files) cpSync(resolve(root, file), resolve(out, file));
 for (const dir of ["assets", "workflows"]) {
   cpSync(resolve(root, dir), resolve(out, dir), { recursive: true });

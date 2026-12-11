@@ -88,3 +88,27 @@ Deployment እስኪፈቀድ ድረስ Pages workflow እንደ approval gate �
 10. Do not attempt a feature-length export until the short test passes and free phone storage/power are sufficient.
 
 **Important:** This is a browser-based lightweight editor, not a full desktop NLE. WebCodecs codec support varies by device. CI checks syntax/tests/build only; an actual MP4 render must be tested on the owner's Android phone. JSON backup contains timeline metadata, not the original video/audio/image bytes.
+
+
+## Cloudflare Pages Private Preview (ነፃ አማራጭ)
+
+Netlify team በoperational credits እጥረት ምክንያት deploy ስለቆመ Cloudflare Pages እንጠቀማለን። ይህ የProduction release አይደለም፤ private QA preview ነው።
+
+1. Cloudflare ላይ ነፃ account ፍጠር/ግባ፤ Workers & Pages ክፈት።
+2. Create application → Pages → Connect to Git.
+3. GitHub አገናኝ፤ በrepo access ላይ ለ ant enehe-ai-studio ብቻ ፈቃድ ስጥ። ሙሉ GitHub account አትመርጥ።
+4. Private repository antenehemasresha4-rgb/antenehe-ai-studio ምረጥ።
+5. Production branch = cloudflare-production-hold አድርግ። ይህ branch የStudio-ውን ፋይሎች አይዘረጋም፤ አንድ ገለልተኛ holding page ብቻ ያሳያል።
+6. Framework preset = None፤ Build command = npm run test && npm run check && npm run build፤ Build output directory = dist፤ Root directory = / ወይም ባዶ። Node version = 22።
+7. Save and Deploy። የProduction project.pages.dev አድራሻው የholding page ብቻ እንደሚያሳይ ፈትሽ።
+8. Workers & Pages → Project → Settings → General → Enable access policy በማብራት preview deployment-ዎችን ጠብቅ። የሚፈጠረውን random hash preview URL ብቻ ተጠቀም።
+9. Deployments ውስጥ feature/platinum-film-studio-v1 የሚለውን Preview deployment ፈልግ። የrandom hash URL ከAccess ጋር መስራቱን አረጋግጥ።
+10. ያንን URL በIncognito ክፈት፤ በቅድሚያ መግቢያ/Email verification መጠየቅ አለበት። Access ካልጠየቀ አትጠቀም፣ የpreview link ለማንም አትላክ።
+
+ጥንቃቄ: Cloudflare Access በዚህ ቅንብር random preview URLs ላይ ብቻ ይሰራል፤ default *.pages.dev እና custom domains አይጠብቅም። ስለዚህ default production URL የholding page ብቻ ነው እንጂ Studio አይደለም። Official docs: https://developers.cloudflare.com/pages/configuration/preview-deployments/
+
+### Cloudflare Pages API
+- functions/api/movie-ai.js ወደ /api/movie-ai route ይሄዳል።
+- Netlify host ላይ /.netlify/functions/movie-ai፤ Pages preview ላይ /api/movie-ai ይጠቀማል።
+- API በfeature/platinum-film-studio-v1 branch ላይ ብቻ ንቁ ነው፤ በproduction/hold branch ላይ 404 ይመልሳል።
+- አማራጭ HF_TOKEN እንደ Cloudflare Pages Preview Secret ማስገባት ይቻላል፤ ለመጀመር ግን አስፈላጊ አይደለም። Token በምንጭ ኮድ ወይም GitHub ውስጥ አታስቀምጥ።

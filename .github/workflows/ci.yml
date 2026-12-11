@@ -42,6 +42,7 @@ jobs:
           test -s dist/movie-studio.js
           test -s dist/audio-studio.js
           test -s dist/video-editor.js
+          test -s functions/api/movie-ai.js
           test -s netlify/functions/movie-ai.mjs
           test -s media-bridge/server.py
           test -s workflows/z-image-turbo-api.json
@@ -51,6 +52,12 @@ jobs:
           test -s assets/app-icon.svg
           echo "Static app assets verified."
 
+      - name: Verify Cloudflare public production hold build
+        run: |
+          CF_PAGES_BRANCH=cloudflare-production-hold npm run build
+          test -s dist/index.html
+          ! grep -q "app.js" dist/index.html
+          npm run build
       - name: Package complete Studio source and built app
         run: |
           mkdir -p artifacts release
