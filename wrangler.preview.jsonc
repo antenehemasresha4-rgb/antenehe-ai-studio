@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "antenehe-ai-studio",
+  "main": "./src/worker.js",
+  "compatibility_date": "2026-12-12",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": true,
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "vars": { "APP_MODE": "production-disabled" },
+  "previews": { "vars": { "APP_MODE": "private-preview" } }
+}

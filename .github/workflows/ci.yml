@@ -1,0 +1,86 @@
+name: Platinum Studio CI
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [feature/media-lab-v04, feature/platinum-film-studio-v1, cloudflare-production-hold]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install pinned Cloudflare Wrangler
+        run: npm install --ignore-scripts
+      - name: Check Wrangler version
+        run: npx wrangler --version
+      - name: Test production data model and workflows
+        run: npm test
+      - name: Check JavaScript syntax
+        run: npm run check
+      - name: Build Netlify production bundle
+        run: npm run build
+      - name: Validate Netlify TOML configuration
+        run: python3 -c 'import tomllib; tomllib.load(open("netlify.toml", "rb")); print("Netlify config valid.")'
+      - name: Verify bridge and workflow JSON
+        run: |
+          python3 -m py_compile media-bridge/server.py
+          python3 -m json.tool workflows/z-image-turbo-api.json >/dev/null
+          python3 -m json.tool workflows/wan2.2-ti2v-5b-api.json >/dev/null
+          python3 scripts/validate-kaggle-notebook.py
+      - name: Verify application shell and offline assets
+        run: |
+          test -s index.html
+          test -s styles.css
+          test -s app.js
+          test -s core.js
+          test -s cloud-media-lab.js
+          test -s netlify.toml
+          test -s scripts/build.mjs
+          test -s dist/index.html
+          test -s dist/cloud-media-lab.js
+          test -s dist/movie-studio.js
+          test -s dist/audio-studio.js
+          test -s dist/video-editor.js
+          test -s dist/kaggle-bridge.js
+          test -s functions/api/movie-ai.js
+          test -s src/worker.js
+          test -s src/hold-worker.js
+          test -s wrangler.jsonc
+          test -s wrangler.hold.jsonc
+          test -s wrangler.preview.jsonc
+          test -s netlify/functions/movie-ai.mjs
+          test -s media-bridge/server.py
+          test -s workflows/z-image-turbo-api.json
+          test -s workflows/wan2.2-ti2v-5b-api.json
+          test -s manifest.json
+          test -s sw.js
+          test -s assets/app-icon.svg
+          echo "Static app assets verified."
+
+      - name: Verify Cloudflare Worker configurations and safe hold build
+        run: |
+          npx wrangler deploy --dry-run --outdir .wrangler-preview-check
+          WORKERS_CI_BRANCH=cloudflare-production-hold npm run build
+          test -s dist/index.html
+          ! grep -q "app.js" dist/index.html
+          npx wrangler deploy --config wrangler.hold.jsonc --dry-run --outdir .wrangler-hold-check
+          npm run build
+      - name: Package complete Studio source and built app
+        run: |
+          mkdir -p artifacts release
+          git archive --format=tar HEAD | tar --exclude="source-project.*.b64" -xf - -C release
+          cp -a dist release/dist
+          (cd release && zip -qr "$GITHUB_WORKSPACE/artifacts/Antenehe-AI-STUDIO-v0.8.0-FULL.zip" .)
+          rm -rf release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Antenehe-AI-STUDIO-v0.8.0-FULL
+          path: artifacts/Antenehe-AI-STUDIO-v0.8.0-FULL.zip
+          if-no-files-found: error
+          retention-days: 30

@@ -1,0 +1,33 @@
+import { cpSync, mkdirSync, rmSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dirname, resolve } from "node:path";
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const out = resolve(root, "dist");
+const files = [
+  "index.html",
+  "styles.css",
+  "app.js",
+  "core.js",
+  "cloud-media-lab.js",
+  "movie-studio.js",
+  "audio-studio.js",
+  "video-editor.js",
+  "kaggle-bridge.js",
+  "manifest.json",
+  "sw.js"
+];
+
+rmSync(out, { recursive: true, force: true });
+mkdirSync(out, { recursive: true });
+const deploymentBranch = process.env.WORKERS_CI_BRANCH || process.env.CF_PAGES_BRANCH || "";
+if (deploymentBranch === "cloudflare-production-hold") {
+  cpSync(resolve(root, "cloudflare-hold.html"), resolve(out, "index.html"));
+  console.log("Cloudflare production branch is intentionally a neutral holding page.");
+  process.exit(0);
+}
+for (const file of files) cpSync(resolve(root, file), resolve(out, file));
+for (const dir of ["assets", "workflows"]) {
+  cpSync(resolve(root, dir), resolve(out, dir), { recursive: true });
+}
+console.log("Netlify static bundle created in dist/.");

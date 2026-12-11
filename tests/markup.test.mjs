@@ -1,0 +1,72 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync,existsSync} from "node:fs";
+import {DEPARTMENTS} from "../core.js";
+const html=readFileSync(new URL("../index.html",import.meta.url),"utf8");
+const app=readFileSync(new URL("../app.js",import.meta.url),"utf8");
+const css=readFileSync(new URL("../styles.css",import.meta.url),"utf8");
+test("studio shell loads the app module, stylesheet and install manifest",()=>{
+ assert.match(html,/\.\/app\.js/);assert.match(html,/\.\/styles\.css/);assert.match(html,/\.\/manifest\.json/);
+});
+test("every department is present in the navigation",()=>{
+ for(const d of DEPARTMENTS)assert.match(html,new RegExp('data-view="'+d.id+'"'),"missing "+d.id);
+});
+test("AI Director has a visible navigation entry and task output control",()=>{
+ assert.match(html,/data-view="director"/);assert.match(app,/function buildDirector\(/);assert.match(app,/buildDirectorPrompt\(/);
+});
+test("AI Movie Creator is wired into navigation, app and offline shell",()=>{
+ const movie=readFileSync(new URL("../movie-studio.js",import.meta.url),"utf8");
+ const worker=readFileSync(new URL("../sw.js",import.meta.url),"utf8");
+ const build=readFileSync(new URL("../scripts/build.mjs",import.meta.url),"utf8");
+ assert.ok(html.includes('data-view="movie"'));
+ assert.ok(app.includes("renderMovieStudio(language,project)"));
+ assert.ok(app.includes("bindMovieStudio("));
+ assert.ok(movie.includes("movieGenerate"));
+ assert.ok(worker.includes("./movie-studio.js"));
+ assert.ok(build.includes('"movie-studio.js"'));
+ const media=readFileSync(new URL("../cloud-media-lab.js",import.meta.url),"utf8");
+ assert.ok(media.includes("project.pendingMediaPrompt"));
+ assert.ok(media.includes("project.pendingMediaPrompt = \"\";"));
+ assert.ok(app.includes("renderCloudMediaLab(language,project)"));
+ const audio=readFileSync(new URL("../audio-studio.js",import.meta.url),"utf8");
+ assert.ok(movie.includes("renderAudioStudio(language, project)"));
+ assert.ok(movie.includes("bindAudioStudio(root"));
+ assert.ok(audio.includes("OmniVoice — Amharic specialist"));
+ assert.ok(audio.includes("MOSS-SoundEffect-v2.0"));
+ assert.ok(worker.includes("./audio-studio.js"));
+ assert.ok(build.includes('"audio-studio.js"'));
+});
+test("no third-party font stylesheet is required at runtime",()=>{
+ assert.doesNotMatch(css,/@import\s+url\(['"]https?:/i);
+});
+test("PWA icon asset exists and is declared in manifest",()=>{
+ const manifest=JSON.parse(readFileSync(new URL("../manifest.json",import.meta.url),"utf8"));
+ assert.ok(manifest.icons.length>0);assert.ok(existsSync(new URL("../assets/app-icon.svg",import.meta.url)));
+});
+
+test("Final Video Editor is wired into navigation, offline shell and production bundle",()=>{
+ const video=readFileSync(new URL("../video-editor.js",import.meta.url),"utf8");
+ const worker=readFileSync(new URL("../sw.js",import.meta.url),"utf8");
+ const build=readFileSync(new URL("../scripts/build.mjs",import.meta.url),"utf8");
+ const pkg=JSON.parse(readFileSync(new URL("../package.json",import.meta.url),"utf8"));
+ assert.ok(html.includes('data-view="editor"'));assert.ok(app.includes("renderVideoEditor(language,project)"));
+ assert.ok(app.includes("bindVideoEditor("));assert.ok(worker.includes("./video-editor.js"));
+ assert.ok(build.includes('"video-editor.js"'));assert.ok(pkg.scripts.check.includes("video-editor.js"));
+ assert.ok(video.includes("Combinator.isSupported"));assert.ok(video.includes("combo.output"));
+ assert.ok(video.includes("Split at playhead"));assert.ok(video.includes("mediaAssets"));
+});
+
+test("Workers Builds configuration separates private Preview from production",()=>{
+ const feature=JSON.parse(readFileSync(new URL("../wrangler.preview.jsonc",import.meta.url),"utf8"));
+ const hold=JSON.parse(readFileSync(new URL("../wrangler.hold.jsonc",import.meta.url),"utf8"));
+ const current=JSON.parse(readFileSync(new URL("../wrangler.jsonc",import.meta.url),"utf8"));
+ const holdWorker=readFileSync(new URL("../src/hold-worker.js",import.meta.url),"utf8");
+ const pkg=JSON.parse(readFileSync(new URL("../package.json",import.meta.url),"utf8"));
+ assert.equal(feature.main,"./src/worker.js");
+ assert.deepEqual(feature.previews.vars,{APP_MODE:"private-preview"});
+ assert.deepEqual(feature.vars,{APP_MODE:"production-disabled"});
+ assert.equal(hold.main,"./src/hold-worker.js");
+ assert.ok([feature.main,hold.main].includes(current.main));
+ assert.ok(holdWorker.includes('url.pathname.startsWith("/api/")'));
+ assert.equal(pkg.devDependencies.wrangler,"4.173.1");
+});

@@ -1,10 +1,17 @@
 {
   "name": "antenehe-ai-studio",
-  "version": "0.2.0",
+  "version": "0.8.0",
   "private": true,
   "type": "module",
   "scripts": {
     "test": "node --test",
-    "check": "node --check app.js && node --check core.js"
+    "check": "node --check app.js && node --check core.js && node --check cloud-media-lab.js && node --check movie-studio.js && node --check audio-studio.js && node --check video-editor.js && node --check src/worker.js && node --check src/hold-worker.js && node --check functions/api/movie-ai.js && node --check netlify/functions/movie-ai.mjs && node --check kaggle-bridge.js",
+    "build": "node scripts/build.mjs"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "devDependencies": {
+    "wrangler": "4.173.1"
   }
 }
