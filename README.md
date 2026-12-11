@@ -82,7 +82,7 @@ Tests cover the department registry, project migration, Ethiopic Unicode, relati
 
 ## Deployment status
 
-**This branch is not deployed.** The previous automatic Pages workflow is disabled while this upgrade is reviewed. A CI workflow checks pull requests only. GitHub Pages deployment must be enabled in a separate, owner-approved release after the Amharic workflow and phone/browser QA are accepted.
+**This branch is not deployed.** The previous automatic Pages workflow is disabled while this upgrade is reviewed. The feature branch keeps Pages deployment gated. The default branch deployment settings remain unchanged. CI checks the review branch and pull requests. GitHub Pages deployment must be enabled in a separate, owner-approved release after the Amharic workflow, local engine and phone/browser QA are accepted.
 
 ## License
 
