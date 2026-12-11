@@ -23,7 +23,12 @@ test("legacy v2 projects migrate character, shot, subtitle and sound arrays",()=
  const p=migrateProject({schemaVersion:2,title:"Legacy",characters:[{id:"c1",name:"ሳራ"}],shots:[{id:"s1",sceneId:"scene1"}],subtitles:[{id:"sub1",text:"ሰላም"}],soundCues:[{id:"aud1",cue:"rain"}],scenes:[{id:"scene1",name:"INT. ቤት"}]});
  assert.equal(p.schemaVersion,4);assert.equal(p.records.characters[0].name,"ሳራ");assert.equal(p.records.shots[0].sceneId,"scene1");assert.equal(p.records.subtitles[0].text,"ሰላም");assert.equal(p.records.soundCues[0].cue,"rain");
 });
-test("AI movie drafts survive project migration and JSON backup",()=>{\n const p=migrateProject({schemaVersion:3,title:"Old film",aiDrafts:[{id:"d1",task:"screenplay",language:"am",content:"አማርኛ screenplay"}]});\n assert.equal(p.schemaVersion,4);assert.equal(p.aiDrafts.length,1);\n const restored=restoreProject(serializeProject(p));assert.equal(restored.aiDrafts[0].content,"አማርኛ screenplay");\n});\ntest("department records can be created and deleted",()=>{
+test("AI movie drafts survive project migration and JSON backup",()=>{
+ const p=migrateProject({schemaVersion:3,title:"Old film",aiDrafts:[{id:"d1",task:"screenplay",language:"am",content:"አማርኛ screenplay"}]});
+ assert.equal(p.schemaVersion,4);assert.equal(p.aiDrafts.length,1);
+ const restored=restoreProject(serializeProject(p));assert.equal(restored.aiDrafts[0].content,"አማርኛ screenplay");
+});
+test("department records can be created and deleted",()=>{
  const p=createProject();const item=createRecord(p,"characters",{name:"ANTENEH",wardrobe:"black hoodie"});assert.equal(p.records.characters.length,1);assert.equal(deleteRecord(p,"characters",item.id),true);assert.equal(p.records.characters.length,0);
 });
 test("unknown department collections are rejected",()=>{
