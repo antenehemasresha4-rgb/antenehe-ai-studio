@@ -3,7 +3,7 @@ const PROVIDERS = {
     id: "AhmedAbdelrazik/FLUX.1-schnell",
     api: "/infer",
     title: "FLUX.1 Schnell",
-    host: "https://ahmedabdelrazik-flux1-schnell.hf.space",
+    host: "https://ahmedabdelrazik-flux-1-schnell.hf.space",
     mode: "Text to Image",
     license: "Model: Apache-2.0 · Space wrapper: MIT",
     url: "https://huggingface.co/spaces/AhmedAbdelrazik/FLUX.1-schnell"
