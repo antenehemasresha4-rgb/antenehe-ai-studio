@@ -147,7 +147,7 @@ export function renderMovieStudio(language = "am", project = {}) {
       </div>
       <div class="field"><label for="movieDirection">${am ? "የታሪክ ሀሳብ / የተወሰነ ትዕይንት / ተጨማሪ መመሪያ" : "Story idea / selected scene / creative direction"}</label>
       <textarea id="movieDirection" rows="7" maxlength="14000" placeholder="${am ? "ምሳሌ፦ በአዲስ አበባ የሚኖር ወጣት በአንድ ቀን የሚያደርገው ውሳኔ ሕይወቱን ይቀይራል..." : "Example: A young person in Addis Ababa makes one decision that changes their life..." }"></textarea>
-      <small>${am ? "AI ከProject Logline፣ Synopsis፣ Characters፣ Scenes እና Screenplay መረጃ ጋር ይሠራል። እዚህ ያለውን መመሪያ ብቻ ወደ Hugging Face ይልካል።" : "The AI uses project logline, synopsis, characters, scenes and screenplay context. Only the task context and your brief are sent to Hugging Face."}</small>
+      <small>${am ? "AI የተመረጠውን ተግባር፣ Project context (logline, synopsis, characters, scenes, screenplay excerpt) እና እዚህ የምታስገባውን መመሪያ ወደ public Hugging Face Space ይልካል። ሚስጥራዊ ወይም የደንበኛ ጽሑፍ ካለ ከመላክ በፊት አስወግድ።" : "The selected task, project context (logline, synopsis, characters, scenes and a screenplay excerpt) and your brief are sent to a public Hugging Face Space. Remove confidential or client-owned text before sending it."}</small>
       </div>
       <div class="form-actions">
         <button class="button" id="movieGenerate">✦ ${am ? "AI አሁን አስራ" : "Generate with AI"}</button>
