@@ -37,3 +37,21 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .movie-output:focus{outline:2px solid var(--gold2);outline-offset:2px}
 #movieDirection{min-height:140px}
 @media(max-width:780px){.movie-output{min-height:42vh;font-size:16px;line-height:1.8}#movieGenerate{width:100%;min-height:48px}}
+
+/* Audio Studio — mobile-first voice-over and sound-effects controls */
+.audio-studio{margin-top:18px}
+.audio-studio .panel-head{align-items:flex-start}
+.audio-tool-grid{align-items:start}
+.panel-nested{min-width:0;padding:16px}
+.audio-result{display:flex;flex-direction:column;gap:12px;min-height:86px;margin-top:12px}
+.audio-player{width:100%;min-width:0}
+.audio-result .button{align-self:flex-start}
+#voiceText,#voiceReferenceText,#sfxPrompt{width:100%;max-width:100%;font-family:system-ui,"Noto Sans Ethiopic","Abyssinica SIL",sans-serif}
+@media(max-width:780px){
+ .audio-tool-grid{grid-template-columns:minmax(0,1fr)}
+ .audio-studio .panel-head{flex-direction:column}
+ .audio-studio .form-actions{display:flex;flex-wrap:wrap}
+ .audio-studio .form-actions .button{min-height:44px}
+ #voiceText,#voiceReferenceText,#sfxPrompt{font-size:16px;line-height:1.75}
+ .audio-player{height:44px}
+}
