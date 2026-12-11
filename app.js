@@ -1,5 +1,6 @@
 import {renderCloudMediaLab,bindCloudMediaLab} from "./cloud-media-lab.js";
 import {renderMovieStudio,bindMovieStudio} from "./movie-studio.js";
+import {renderVideoEditor,bindVideoEditor,destroyVideoEditor} from "./video-editor.js";
 import {
   APP_VERSION,DEPARTMENTS,FIELDS,QUALITY_RUBRIC,MODEL_CATALOG,
   createProject,migrateProject,createRecord,deleteRecord,createScene,
@@ -12,6 +13,7 @@ const $=s=>document.querySelector(s);
 const app=$("#app");
 const DB_NAME="antenehe-ai-studio";
 const DB_STORE="projects";
+const DB_MEDIA_STORE="mediaAssets";
 const PROJECT_KEY="current-project";
 let project=null,language="am",view="overview",editing=null,promptText="",mediaUrl=null;
 const titleForView={
@@ -23,6 +25,7 @@ const titleForView={
  post:["Post-production","Post-production"],vfx:["VFX & Motion Graphics","VFX & Motion Graphics"],
  localization:["Localization & Subtitles","Localization & Subtitles"],quality:["የፊልም ጥራት ቁጥጥር","Film Quality Control"],
  marketing:["Marketing & Distribution","Marketing & Distribution"],finance:["Budget & Finance","Budget & Finance"],
+ editor:["የመጨረሻ ፊልም ኤዲተር","Final Video Editor"],
  settings:["ቅንብሮች","Settings"]
 };
 const $t=(am,en)=>language==="am"?am:en;
@@ -30,8 +33,9 @@ function esc(v=""){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":
 function openDb(){
  return new Promise((resolve,reject)=>{
   if(!("indexedDB" in window)){reject(new Error("IndexedDB unavailable"));return;}
-  const req=indexedDB.open(DB_NAME,1);
-  req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains(DB_STORE))db.createObjectStore(DB_STORE);};
+  const req=indexedDB.open(DB_NAME,2);
+  req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains(DB_STORE))db.createObjectStore(DB_STORE);
+  if(!db.objectStoreNames.contains(DB_MEDIA_STORE))db.createObjectStore(DB_MEDIA_STORE);};
   req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
  });
 }
@@ -100,11 +104,12 @@ function render(){
  const title=titleForView[view]||["",""];
  $("#viewTitle").textContent=title[language==="am"?0:1];
  document.querySelectorAll(".nav-item[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
- const pages={overview:renderOverview,media:()=>renderCloudMediaLab(language,project),director:renderDirector,movie:()=>renderMovieStudio(language,project),writers:renderWriters,screenplay:renderScreenplay,characters:renderCharacters,storyboard:renderStoryboard,cinematography:renderCinematography,locations:renderLocations,production:renderProduction,sound:renderSound,post:renderPost,vfx:renderVfx,localization:renderLocalization,quality:renderQuality,marketing:renderMarketing,finance:renderFinance,settings:renderSettings};
+ const pages={overview:renderOverview,media:()=>renderCloudMediaLab(language,project),director:renderDirector,movie:()=>renderMovieStudio(language,project),writers:renderWriters,screenplay:renderScreenplay,characters:renderCharacters,storyboard:renderStoryboard,cinematography:renderCinematography,locations:renderLocations,production:renderProduction,sound:renderSound,post:renderPost,vfx:renderVfx,localization:renderLocalization,quality:renderQuality,marketing:renderMarketing,finance:renderFinance,editor:()=>renderVideoEditor(language,project),settings:renderSettings};
  app.innerHTML=(pages[view]||renderOverview)();
  bindPage();
  if(view==="media")bindCloudMediaLab(app,{language,toast,project,onChange:scheduleSave});
  if(view==="movie")bindMovieStudio(app,{language,project,onChange:scheduleSave,onNavigate:go,toast});
+ if(view==="editor")bindVideoEditor(app,{language,project,onChange:scheduleSave,toast,dbOpen:openDb}).catch(err=>toast(err.message));
 }
 function renderOverview(){
  const r=getReadiness(project),q=qualitySummary(project.qualityEvidence),b=budgetSummary(project);
@@ -251,7 +256,7 @@ function action(kind){
  if(kind==="new-project"&&confirm($t("የአሁኑን ፕሮጀክት በአዲስ መተካት? መጀመሪያ backup አድርግ።","Replace the current project? Export a backup first."))){project=createProject();editing=null;scheduleSave();go("overview")}
  if(kind==="build-director")buildDirector();
 }
-function go(next){view=next;editing=null;render();$("#sidebar").classList.remove("open");window.scrollTo(0,0)}
+function go(next){if(view==="editor"&&next!=="editor")destroyVideoEditor();view=next;editing=null;render();$("#sidebar").classList.remove("open");window.scrollTo(0,0)}
 function wireChrome(){
  document.querySelectorAll(".nav-item[data-view]").forEach(b=>b.onclick=()=>go(b.dataset.view));
  $("#mobileMenu").onclick=()=>$("#sidebar").classList.toggle("open");

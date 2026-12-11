@@ -1,4 +1,4 @@
-export const APP_VERSION = "0.6.0";
+export const APP_VERSION = "0.7.0";
 export const MODEL_CATALOG = {
   llm: {id:"google/gemma-4-E2B-it-qat-mobile-transformers",license:"Apache-2.0",size:"2.34 GB",status:"open-weights; local runtime required"},
   tts: [
@@ -51,11 +51,11 @@ export const FIELDS = {
 export function uid(prefix="item"){return prefix+"_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,8)}
 export function createProject(){
  const records={}; for(const d of DEPARTMENTS)if(d.collection)records[d.collection]=[];
- return {schemaVersion:4,id:uid("project"),title:"አዲስ ፊልም",language:"am",genre:"ድራማ",format:"Short film",logline:"",premise:"",synopsis:"",theme:"",acts:[{name:"Act I",summary:""},{name:"Act II",summary:""},{name:"Act III",summary:""}],screenplay:"",scenes:[],records,qualityEvidence:{},aiDrafts:[],createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};
+ return {schemaVersion:5,videoEdit:{version:1,assets:[],settings:{width:1280,height:720,fps:24,bitrate:2600000}},id:uid("project"),title:"አዲስ ፊልም",language:"am",genre:"ድራማ",format:"Short film",logline:"",premise:"",synopsis:"",theme:"",acts:[{name:"Act I",summary:""},{name:"Act II",summary:""},{name:"Act III",summary:""}],screenplay:"",scenes:[],records,qualityEvidence:{},aiDrafts:[],createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};
 }
 export function migrateProject(input){
  if(!input||typeof input!=="object"||Array.isArray(input))throw new Error("የፕሮጀክት ፋይሉ ትክክል አይደለም።");
- const fresh=createProject(),p={...fresh,...input}; p.schemaVersion=4;
+ const fresh=createProject(),p={...fresh,...input}; p.schemaVersion=5;
  p.aiDrafts=Array.isArray(input.aiDrafts)?input.aiDrafts.filter(d=>d&&typeof d==="object"&&typeof d.id==="string"&&typeof d.content==="string"):[];
  p.scenes=Array.isArray(input.scenes)?input.scenes:[];
  p.acts=Array.isArray(input.acts)&&input.acts.length?input.acts:fresh.acts;
@@ -66,6 +66,8 @@ export function migrateProject(input){
  if(Array.isArray(input.subtitles))p.records.subtitles=[...p.records.subtitles,...input.subtitles.map(s=>({...s,id:s.id||uid("subtitle")}))];
  for(const [key,arr] of Object.entries(p.records))if(!Array.isArray(arr))p.records[key]=[];
  p.qualityEvidence=input.qualityEvidence&&typeof input.qualityEvidence==="object"?input.qualityEvidence:{};
+ p.videoEdit=input.videoEdit&&typeof input.videoEdit==="object"?input.videoEdit:fresh.videoEdit;
+ p.videoEdit={version:1,assets:Array.isArray(p.videoEdit.assets)?p.videoEdit.assets:[],settings:p.videoEdit.settings&&typeof p.videoEdit.settings==="object"?p.videoEdit.settings:fresh.videoEdit.settings};
  return p;
 }
 export function createRecord(project,collection,data){
@@ -106,6 +108,6 @@ export function buildDirectorPrompt(p,task="writers",language="am"){
  const en="Respond in professional English. Preserve locked facts, names and continuity. Do not invent cultural facts; label assumptions.";
  return ["ROLE: You are the AI Film Director coordinating Ethiopian film production departments.",language==="am"?am:en,"QUALITY: specific, emotionally coherent, producible on an independent Ethiopian film budget. Separate creative ideas from verified facts.","TASK: "+(TASKS[task]||TASKS.writers),"PROJECT: "+p.title+" | Genre: "+p.genre+" | Format: "+p.format,"LOGLINE: "+p.logline,"PREMISE: "+p.premise,"SYNOPSIS: "+p.synopsis,"THEME: "+p.theme,"ACTS: "+(p.acts||[]).map(a=>a.name+": "+a.summary).join("\n"),"CHARACTER BIBLE:\n"+chars,"SCENE LIST:\n"+scenes,"SHOT PLAN:\n"+shots,"SCREENPLAY EXCERPT:\n"+(p.screenplay||"").slice(0,9000),"OUTPUT RULE: use concise headings, numbered production actions, continuity checks and risks. Do not claim audio, images or video were rendered."].join("\n\n");
 }
-export function serializeProject(p){return JSON.stringify({...p,schemaVersion:3,updatedAt:new Date().toISOString()},null,2)}
+export function serializeProject(p){return JSON.stringify({...p,schemaVersion:5,updatedAt:new Date().toISOString()},null,2)}
 export function restoreProject(text){return migrateProject(JSON.parse(text))}
 export function safeFilename(name){return (name||"antenehe-film").normalize("NFKC").replace(/[^\p{L}\p{N}_-]+/gu,"-").replace(/^-|-$/g,"").slice(0,70)||"antenehe-film"}

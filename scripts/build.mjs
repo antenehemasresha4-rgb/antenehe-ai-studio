@@ -12,6 +12,7 @@ const files = [
   "cloud-media-lab.js",
   "movie-studio.js",
   "audio-studio.js",
+  "video-editor.js",
   "manifest.json",
   "sw.js"
 ];
