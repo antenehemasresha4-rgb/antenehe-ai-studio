@@ -14,6 +14,7 @@ function makeRequest({ method = "POST", origin = "https://studio.example", body 
   });
 }
 
+const authorizedContext = { user: { id: "test-user" } };
 const validBody = {
   task: "screenplay",
   language: "am",
@@ -22,19 +23,24 @@ const validBody = {
 };
 
 test("movie AI endpoint only accepts POST requests", async () => {
-  const response = await handler(makeRequest({ method: "GET" }));
+  const response = await handler(makeRequest({ method: "GET" }), authorizedContext);
   assert.equal(response.status, 405);
 });
 
+test("movie AI endpoint requires an authenticated Netlify SSO identity", async () => {
+  const response = await handler(makeRequest({ body: validBody }), {});
+  assert.equal(response.status, 401);
+});
+
 test("movie AI endpoint rejects cross-origin requests", async () => {
-  const response = await handler(makeRequest({ origin: "https://attacker.example", body: validBody }));
+  const response = await handler(makeRequest({ origin: "https://attacker.example", body: validBody }), authorizedContext);
   assert.equal(response.status, 403);
 });
 
 test("movie AI endpoint validates task, language and prompt before contacting the model", async () => {
-  const invalid = await handler(makeRequest({ body: { ...validBody, task: "arbitrary-url" } }));
+  const invalid = await handler(makeRequest({ body: { ...validBody, task: "arbitrary-url" } }), authorizedContext);
   assert.equal(invalid.status, 400);
-  const missingPrompt = await handler(makeRequest({ body: { ...validBody, prompt: " " } }));
+  const missingPrompt = await handler(makeRequest({ body: { ...validBody, prompt: " " } }), authorizedContext);
   assert.equal(missingPrompt.status, 400);
 });
 
@@ -50,7 +56,7 @@ test("movie AI endpoint proxies a bounded request and returns generated text", a
       choices: [{ message: { content: "አንድ ሰው በማለዳ በሩን ከፈተ።" } }]
     }), { status: 200, headers: { "content-type": "application/json" } });
   });
-  const response = await handler(makeRequest({ body: validBody }));
+  const response = await handler(makeRequest({ body: validBody }), authorizedContext);
   const body = await response.json();
   assert.equal(response.status, 200);
   assert.equal(body.ok, true);
