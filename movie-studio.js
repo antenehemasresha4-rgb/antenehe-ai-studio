@@ -48,6 +48,11 @@ export function getMovieTask(taskId) {
   return TASKS[taskId] ?? null;
 }
 
+export function movieApiPath(hostname = "") {
+  const host = String(hostname || "").toLowerCase();
+  return host.endsWith(".netlify.app") ? "/.netlify/functions/movie-ai" : "/api/movie-ai";
+}
+
 export function validateMovieRequest({ task, language = "am", direction = "" } = {}) {
   if (!TASKS[task]) return "Select a valid movie-production task.";
   if (!["am", "en"].includes(language)) return "Language must be am or en.";
@@ -265,7 +270,8 @@ export function bindMovieStudio(root, { language = "am", project, onChange = () 
     output.value = "";
     setStatus(language === "am" ? "Hugging Face Gemma 4 Space ጋር በመገናኘት ላይ..." : "Connecting to the Hugging Face Gemma 4 Space...");
     try {
-      const response = await fetch("/.netlify/functions/movie-ai", {
+      const endpoint = movieApiPath(globalThis.location?.hostname || "");
+      const response = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "same-origin",
@@ -279,7 +285,7 @@ export function bindMovieStudio(root, { language = "am", project, onChange = () 
       setStatus((language === "am" ? "AI ጽሑፍ ተፈጥሯል · " : "AI text generated · ") + (data.model || "Gemma 4 E4B"), "good");
       toast(language === "am" ? "የAI ምላሽ መጥቷል።" : "AI response received.");
     } catch (error) {
-      const reason = error instanceof TypeError ? (language === "am" ? "የNetlify Function አልተገኘም ወይም የNetwork ችግር አለ። Branch deploy እና SSO ፈትሽ።" : "Netlify Function is unavailable or there is a network problem. Check the branch deploy and SSO.") : error.message;
+      const reason = error instanceof TypeError ? (language === "am" ? "የHosting Function አልተገኘም ወይም የNetwork ችግር አለ። Private preview እና Access ፈትሽ።" : "The selected hosting function is unavailable or there is a network problem. Check the private preview and its access policy.") : error.message;
       setStatus(reason + (language === "am" ? " የPrompt fallback በመጠቀም ለመቀጠል 'Prompt አዘጋጅ' ተጠቀም።" : " Use Build prompt only to continue with another model."), "danger");
     } finally {
       generate.disabled = false;
