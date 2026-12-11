@@ -100,10 +100,10 @@ function render(){
  const title=titleForView[view]||["",""];
  $("#viewTitle").textContent=title[language==="am"?0:1];
  document.querySelectorAll(".nav-item[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
- const pages={overview:renderOverview,media:()=>renderCloudMediaLab(language),director:renderDirector,movie:()=>renderMovieStudio(language,project),writers:renderWriters,screenplay:renderScreenplay,characters:renderCharacters,storyboard:renderStoryboard,cinematography:renderCinematography,locations:renderLocations,production:renderProduction,sound:renderSound,post:renderPost,vfx:renderVfx,localization:renderLocalization,quality:renderQuality,marketing:renderMarketing,finance:renderFinance,settings:renderSettings};
+ const pages={overview:renderOverview,media:()=>renderCloudMediaLab(language,project),director:renderDirector,movie:()=>renderMovieStudio(language,project),writers:renderWriters,screenplay:renderScreenplay,characters:renderCharacters,storyboard:renderStoryboard,cinematography:renderCinematography,locations:renderLocations,production:renderProduction,sound:renderSound,post:renderPost,vfx:renderVfx,localization:renderLocalization,quality:renderQuality,marketing:renderMarketing,finance:renderFinance,settings:renderSettings};
  app.innerHTML=(pages[view]||renderOverview)();
  bindPage();
- if(view==="media")bindCloudMediaLab(app,{language,toast});
+ if(view==="media")bindCloudMediaLab(app,{language,toast,project,onChange:scheduleSave});
  if(view==="movie")bindMovieStudio(app,{language,project,onChange:scheduleSave,onNavigate:go,toast});
 }
 function renderOverview(){
