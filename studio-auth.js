@@ -151,28 +151,48 @@ function renderAccount() {
   }
 }
 
+async function requestStudioQuota(action, session, feature) {
+  const headers = {
+    "Content-Type": "application/json",
+    "apikey": STUDIO_SUPABASE_PUBLISHABLE_KEY,
+  };
+  if (session?.access_token) headers.Authorization = "Bearer " + session.access_token;
+  const response = await fetch(STUDIO_QUOTA_URL, {
+    method: "POST",
+    headers,
+    body: JSON.stringify(action === "status" ? { action: "status" } : { feature }),
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || !result.ok) {
+    const error = new Error(result.error || ("Quota request failed (" + response.status + ")."));
+    error.status = response.status;
+    error.quota = result.quota || null;
+    throw error;
+  }
+  return result;
+}
+
 async function refreshAccount() {
   const client = await getClient();
   const { data: sessionData, error: sessionError } = await client.auth.getSession();
   if (sessionError) throw sessionError;
-  const user = sessionData.session?.user || null;
+  const session = sessionData.session || null;
+  const user = session?.user || null;
   if (!user) {
     accountState = { ready: true, connected: true, user: null, role: "public", features: {}, error: "" };
     renderAccount();
     return accountState;
   }
 
-  let status = null;
-  const { data, error } = await client.rpc("get_my_studio_status");
-  if (!error && data && typeof data === "object") status = data;
-
+  const result = await requestStudioQuota("status", session);
+  const status = result.status || {};
   accountState = {
     ready: true,
     connected: true,
     user,
-    role: status?.role === "owner" ? "owner" : "member",
-    features: status?.features || {},
-    error: error?.message || "",
+    role: status.role === "owner" ? "owner" : "member",
+    features: status.features || {},
+    error: "",
   };
   renderAccount();
   return accountState;
@@ -326,34 +346,23 @@ export async function reserveStudioUsage(feature) {
   const client = await getClient();
   const { data: sessionData, error: sessionError } = await client.auth.getSession();
   if (sessionError) throw sessionError;
-  if (!sessionData.session?.user) {
-    const response = await fetch(STUDIO_QUOTA_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "apikey": STUDIO_SUPABASE_PUBLISHABLE_KEY,
-      },
-      body: JSON.stringify({ feature }),
-    });
-    const result = await response.json().catch(() => ({}));
-    if (response.status === 429) return result.quota || { allowed: false, reason: "quota" };
-    if (!response.ok || !result.ok) {
-      throw new Error(result.error || "Guest quota service is unavailable.");
+  try {
+    const result = await requestStudioQuota("consume", sessionData.session || null, feature);
+    const quota = result.quota || { allowed: false, reason: "quota" };
+    if (quota) {
+      accountState.features ||= {};
+      accountState.features[feature] = {
+        daily_limit: quota.daily_limit,
+        used: quota.used,
+        remaining: quota.remaining,
+      };
+      renderAccount();
     }
-    return result.quota || { allowed: false, reason: "quota" };
+    return quota;
+  } catch (error) {
+    if (error.status === 429) return error.quota || { allowed: false, reason: "quota" };
+    throw error;
   }
-  const { data, error } = await client.rpc("consume_my_ai_quota", { p_feature: feature });
-  if (error) throw error;
-  if (data) {
-    accountState.features ||= {};
-    accountState.features[feature] = {
-      daily_limit: data.daily_limit,
-      used: data.used,
-      remaining: data.remaining,
-    };
-    renderAccount();
-  }
-  return data || { allowed: false, reason: "quota" };
 }
 
 export async function getStudioAuthState() {
