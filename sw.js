@@ -1,5 +1,5 @@
-const CACHE="antenehe-studio-shell-v11";
-const FILES=["./","./index.html","./styles.css","./app.js","./core.js","./cloud-media-lab.js","./movie-studio.js","./audio-studio.js","./video-editor.js","./kaggle-bridge.js","./sample-film.js","./workflows/z-image-turbo-api.json","./workflows/wan2.2-ti2v-5b-api.json","./manifest.json","./assets/app-icon.svg","./assets/app-icon-192.png","./assets/app-icon-512.png","./assets/apple-touch-icon.png"];
+const CACHE="antenehe-studio-shell-v12";
+const FILES=["./","./index.html","./styles.css","./app.js","./studio-auth.js","./core.js","./cloud-media-lab.js","./movie-studio.js","./audio-studio.js","./video-editor.js","./kaggle-bridge.js","./sample-film.js","./workflows/z-image-turbo-api.json","./workflows/wan2.2-ti2v-5b-api.json","./manifest.json","./assets/app-icon.svg","./assets/app-icon-192.png","./assets/app-icon-512.png","./assets/apple-touch-icon.png"];
 self.addEventListener("install",event=>{
  event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES)).then(()=>self.skipWaiting()));
 });
