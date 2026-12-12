@@ -70,3 +70,11 @@ test("Workers Builds configuration separates private Preview from production",()
  assert.ok(holdWorker.includes('url.pathname.startsWith("/api/")'));
  assert.equal(pkg.devDependencies.wrangler,"4.173.1");
 });
+
+
+test("Kaggle panel is available in Settings and Media Lab, and the app is branded as an Amharic movie studio", () => {
+ const source = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+ const shell = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+ assert.ok(source.includes('view==="settings"||view==="media"'));
+ assert.ok(shell.includes("Professional AI Amharic Movie Making Studio"));
+});
