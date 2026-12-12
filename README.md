@@ -1,4 +1,4 @@
-# Antenehe AI STUDIO — Platinum Film Workspace
+# Antenehe AI STUDIO — Professional AI Amharic Movie Making Studio
 
 **Amharic-first · Android-first · Free-first · Open-source models**
 
@@ -103,7 +103,7 @@ The Antenehe AI STUDIO application code is MIT licensed. Third-party models, dat
 
 
 
-## Final Video Editor — v0.7.0
+## Final Video Editor — v0.9.0
 
 - Built into Post-production as a separate Final Video Editor view.
 - Uses [WebAV 1.2.8](https://github.com/WebAV-Tech/WebAV), MIT-licensed and based on browser WebCodecs. Its pinned modules load from esm.sh on first use; internet access is needed to load the SDK.
@@ -140,7 +140,7 @@ The Netlify team currently has no operational credits available for deployment. 
 - GitHub currently reports this repository as PUBLIC. Cloudflare Access does not hide repository source. Change visibility to Private in GitHub Settings if source confidentiality is required.
 
 
-## Kaggle AI Film Factory — v0.8.0
+## Kaggle AI Film Factory — v0.9.0
 
 The Kaggle workflow moves GPU inference off the Android phone and into the user's own Kaggle Notebook session.
 
