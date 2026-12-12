@@ -49,13 +49,24 @@ const result = await build({
   minify: true, target: "es2022", legalComments: "none", plugins: [patchRemoteImports],
   define: { "process.env.NODE_ENV": '"production"' }
 });
-const js = result.outputFiles[0].text.replace(/<\/script/gi, "<\\/script");
+const rawJs = result.outputFiles[0].text;
+const js = rawJs.replace(/<\/script/gi, "<\\/script");
+const leftoverCloseTags = (js.match(/<\/script/gi) || []).length;
+if (leftoverCloseTags) throw new Error("Unescaped </script> sequence remains in standalone bundle.");
 let html = readFileSync("index.html", "utf8");
 const css = readFileSync("styles.css", "utf8");
 html = html
   .replace(/\s*<link rel="manifest"[^>]*>/, "")
   .replace(/<link rel="stylesheet"[^>]*>/, "<style>" + css + "</style>")
   .replace('<script type="module" src="./app.js"></script>', "<script>" + js + "</script>");
+const bundleTagStart = html.indexOf("<script>");
+const bundleTagEnd = html.indexOf("</script>", bundleTagStart);
+console.log("SINGLE_FILE_SCRIPT_BOUNDARY", JSON.stringify({
+  bundleLength: js.length,
+  inlineLength: bundleTagEnd - bundleTagStart - 8,
+  unescapedCloseTags: leftoverCloseTags,
+  moduleTagRemainder: html.indexOf('<script type="module" src="./app.js">'),
+}));
 mkdirSync("dist-webapp", { recursive: true });
 writeFileSync("dist-webapp/studio.html", html);
 console.log("dist-webapp/studio.html", (html.length / 1048576).toFixed(2), "MB");
