@@ -74,7 +74,7 @@ Deployment እስኪፈቀድ ድረስ Pages workflow እንደ approval gate �
 **Release gate:** CI passing is not proof of model inference. Do not merge or deploy production until the Android owner-side image and video generation tests both succeed and outputs are reviewed.
 
 
-## Final Video Editor — v0.7.0
+## Final Video Editor — v0.9.0
 
 1. Open Final Video Editor in the Post-production navigation.
 2. Tap **Check device**. Continue only when WebCodecs and H.264/AAC are ready.
@@ -114,7 +114,7 @@ Netlify team በoperational credits እጥረት ምክንያት deploy ስለ�
 - CF_ACCESS_TEAM_DOMAIN (https://your-team.cloudflareaccess.com) እና CF_ACCESS_AUD (Access Application የAudience Tag) በSettings → Variables and Secrets → Preview ላይ አስገባ። እነዚህ የAccess JWT ማረጋገጫ ያስፈልጋሉ።\n- አማራጭ HF_TOKEN እንደ Cloudflare Pages Preview Secret ማስገባት ይቻላል፤ ለመጀመር ግን አስፈላጊ አይደለም። Token በምንጭ ኮድ ወይም GitHub ውስጥ አታስቀምጥ።\n- ጠቃሚ: GitHub repo አሁን PUBLIC ነው፤ Cloudflare Access የPreview URL-ን ብቻ ይጠብቃል፣ source code-ን አይደብቅም። የsource ግልነት ካስፈለገ GitHub Settings → General → Danger Zone → Change repository visibility → Private በእጅ ቀይር።
 
 
-## Kaggle Film Factory — v0.8.0 QA
+## Kaggle Film Factory — v0.9.0 QA
 
 1. Settings ውስጥ **Kaggle AI Film Pipeline** ክፈት።
 2. **Export Kaggle Project ZIP** ጫን። የፕሮጀክት መረጃ፣ Fountain፣ storyboard prompts፣ dialogue/ADR መስመሮች፣ shots እና subtitles ይካተታሉ። የስልክህ ትላልቅ የሚዲያ ፋይሎችና ሚስጥራዊ መለያዎች አይካተቱም።
