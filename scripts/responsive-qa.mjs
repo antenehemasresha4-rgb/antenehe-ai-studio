@@ -25,14 +25,15 @@ const server = createServer(async (request, response) => {
   try {
     const url = new URL(request.url || "/", "http://127.0.0.1");
     const pathname = decodeURIComponent(url.pathname === "/" ? "/index.html" : url.pathname);
-    const file = resolve(root, "." + pathname);
+    const isSingleFile = pathname === "/__single-file";
+    const file = isSingleFile ? resolve("dist-webapp/studio.html") : resolve(root, "." + pathname);
     if (file !== root && !file.startsWith(root + sep)) {
       response.writeHead(403).end("Forbidden");
       return;
     }
     const body = await readFile(file);
     response.writeHead(200, {
-      "content-type": mime[extname(file)] || "application/octet-stream",
+      "content-type": "text/html; charset=utf-8" && isSingleFile ? "text/html; charset=utf-8" : mime[extname(file)] || "application/octet-stream",
       "cache-control": "no-store",
       "x-content-type-options": "nosniff"
     });
@@ -119,6 +120,52 @@ try {
   results.sample.escapeCancels = await page.locator('[role="alertdialog"]').count() === 0
     && (await page.locator("#app").innerText()).includes("የተመለሰው ቁልፍ");
   assert.equal(results.sample.escapeCancels, true);
+
+  // Verify the single-file webapp independently with all external requests blocked.
+  const singleContext = await browser.newContext({ viewport: { width: 390, height: 844 }, acceptDownloads: true });
+  const singlePage = await singleContext.newPage();
+  const singleErrors = [];
+  const externalRequests = [];
+  singlePage.on("console", message => { if (message.type() === "error") singleErrors.push(message.text()); });
+  singlePage.on("pageerror", error => singleErrors.push(error.message));
+  await singlePage.route("https://**/*", route => {
+    externalRequests.push(route.request().url());
+    return route.abort();
+  });
+  const singleResponse = await singlePage.goto(baseUrl + "__single-file", { waitUntil: "domcontentloaded" });
+  assert.equal(singleResponse?.status(), 200, "Single-file app should return HTTP 200");
+  await singlePage.waitForSelector("#app .page-head h1", { timeout: 15000 });
+  results.singleFile = { http: singleResponse.status(), startsWithoutExternalNetwork: true, errors: [] };
+
+  await singlePage.locator('[data-action="load-sample"]').first().click();
+  await singlePage.waitForFunction(() => document.querySelector("#app")?.innerText.includes("የተመለሰው ቁልፍ"));
+  await singlePage.locator('[data-view="media"]').evaluate(element => element.click());
+  await singlePage.locator("#kaggleExport").waitFor();
+  const downloadPromise = singlePage.waitForEvent("download", { timeout: 30000 });
+  await singlePage.locator("#kaggleExport").click();
+  const zipDownload = await downloadPromise;
+  const zipPath = await zipDownload.path();
+  const zipBytes = await readFile(zipPath);
+  results.singleFile.kaggleZip = {
+    suggestedFilename: zipDownload.suggestedFilename(),
+    bytes: zipBytes.length,
+    zipSignature: zipBytes.subarray(0, 2).toString("hex")
+  };
+  assert.ok(zipDownload.suggestedFilename().endsWith(".zip"));
+  assert.equal(results.singleFile.kaggleZip.zipSignature, "504b", "Kaggle export should be a ZIP file");
+  assert.ok(zipBytes.length > 1000, "Kaggle ZIP should contain useful project content");
+
+  await singlePage.locator('[data-view="editor"]').evaluate(element => element.click());
+  await singlePage.waitForSelector("#app .page-head h1");
+  await singlePage.waitForTimeout(1500);
+  results.singleFile.editorView = (await singlePage.locator("#app").innerText()).includes("Video Editor")
+    || (await singlePage.locator("#app").innerText()).includes("Final Video");
+  results.singleFile.externalRequests = externalRequests;
+  results.singleFile.errors = singleErrors;
+  assert.equal(results.singleFile.editorView, true, "Final Video Editor should open in the single-file app");
+  assert.deepEqual(externalRequests, [], "Bundled app should not request remote JS modules during tested workflows");
+  assert.deepEqual(singleErrors, [], "Single-file app should not emit browser errors");
+  await singleContext.close();
 
   // Exercise all primary routes at phone, tablet and desktop breakpoints.
   for (const width of viewports) {
