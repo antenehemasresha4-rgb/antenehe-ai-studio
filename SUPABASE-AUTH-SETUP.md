@@ -2,6 +2,12 @@
 
 This branch adds account access and server-controlled AI quotas without moving film project data off the user's device.
 
+## Current public hosting
+- Public URL: https://antenehe-ai-studio.antenehemasresha4.workers.dev/
+- Hosting is online-first on the existing Cloudflare Worker. Offline/PWA behavior is optional and is not required for the studio to operate.
+- The public Worker serves the static application from an immutable Git commit and does not contain Supabase service-role credentials or AI provider secrets.
+- GitHub's automatic Cloudflare deploy workflow requires a repository Actions secret named `CLOUDFLARE_API_TOKEN` with Worker Scripts write permission. The current release was deployed directly through the authorized Cloudflare connection; do not paste API tokens into chat or commit them to Git.
+
 ## Supabase project
 - Project ID: `bcwctlmhxjclftpgpelf`
 - The browser uses only the publishable key embedded in `studio-auth.js`.
@@ -9,6 +15,15 @@ This branch adds account access and server-controlled AI quotas without moving f
 - `studio-generate` and `studio-quota` are Supabase Edge Functions. They disable gateway JWT verification only because they verify member tokens themselves and apply IP-hash quotas to anonymous guest requests; requests still require the project's publishable API key.
 
 ## Required Auth dashboard settings
+Before opening sign-up to the public:
+1. In Supabase Dashboard → Authentication → Sign In / Providers, enable Email/password sign-in.
+2. Keep email confirmation enabled. Do not disable confirmation.
+3. In Authentication → URL Configuration, set the Site URL to:
+   `https://antenehe-ai-studio.antenehemasresha4.workers.dev/`
+4. Add this exact URL to the Redirect URLs allowlist:
+   `https://antenehe-ai-studio.antenehemasresha4.workers.dev/`
+5. Send one test sign-up and confirm the redirect returns to the Studio.
+
 Before opening sign-up to the public:
 1. In Supabase Dashboard → Authentication → Sign In / Providers, enable Email/password sign-in.
 2. Keep email confirmation enabled. Do not disable confirmation.
