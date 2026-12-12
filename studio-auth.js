@@ -79,7 +79,7 @@ function t(key) {
 async function getClient() {
   if (!clientPromise) {
     clientPromise = (async () => {
-      const module = await import("https://esm.sh/@supabase/supabase-js@2");
+      const module = await import("https://esm.sh/@supabase/supabase-js@2.120.0");
       return module.createClient(STUDIO_SUPABASE_URL, STUDIO_SUPABASE_PUBLISHABLE_KEY, {
         auth: {
           autoRefreshToken: true,
