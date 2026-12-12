@@ -1,8 +1,8 @@
 # Antenehe AI STUDIO — Professional AI Amharic Movie Making Studio
 
-**Amharic-first · Android-first · Free-first · Open-source models**
+**Amharic-first · Cross-device · Free-first · Open-source models**
 
-A browser-based production management workspace for Ethiopian filmmakers. It connects a film's development path from story and screenplay through camera planning, production, sound, post-production, localization, quality review, campaign planning and ETB budgeting.
+A responsive browser-based production management workspace for Ethiopian filmmakers. The interface adapts to phones, tablets, laptops and desktop screens, with Amharic and English UI, keyboard-accessible navigation, light/dark system themes and an installable PWA shell. It connects a film's development path from story and screenplay through camera planning, production, sound, post-production, localization, quality review, campaign planning and ETB budgeting.
 
 ## Product architecture
 
