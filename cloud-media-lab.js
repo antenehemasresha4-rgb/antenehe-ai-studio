@@ -1,4 +1,4 @@
-import { reserveStudioUsage, releaseStudioUsage } from "./studio-auth.js";
+import { reserveStudioUsage } from "./studio-auth.js";
 const PROVIDERS = {
   image: {
     id: "AhmedAbdelrazik/FLUX.1-schnell",
@@ -222,9 +222,6 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
       await connectClient(mode.value);
       setStatus(am ? "የHugging Face ግንኙነት ተሳክቷል።" : "Hugging Face connection successful.", "good");
     } catch (error) {
-      if (quotaReserved && !generationSucceeded) {
-        try { await releaseStudioUsage(quotaFeature); } catch (refundError) { console.error("Could not restore AI quota:", refundError); }
-      }
       setStatus(error.message || String(error), "danger");
     } finally {
       connect.disabled = false;
@@ -269,8 +266,6 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
     setProgress(5);
     setStatus(am ? "የAccount እና የዕለት quota በማረጋገጥ ላይ..." : "Checking account and daily usage...");
     const quotaFeature = selectedMode === "video" ? "video" : "image";
-    let quotaReserved = false;
-    let generationSucceeded = false;
     try {
       const quota = await reserveStudioUsage(quotaFeature);
       if (!quota?.allowed) {
@@ -279,7 +274,6 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
         }
         throw new Error(am ? "የዛሬ ነፃ ገደብህ ተጠቅመሃል። ነገ እንደገና ሞክር።" : "Your free daily limit is used. Try again tomorrow.");
       }
-      quotaReserved = true;
       setStatus(am ? "Space ጋር በመገናኘት ላይ..." : "Connecting to the model Space...");
       const client = await connectClient(selectedMode);
       const value = Math.max(0, Math.min(2147483647, Number(seed.value) || 42));
@@ -348,7 +342,6 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
       link.textContent = am ? "↓ ውጤቱን አውርድ" : "↓ Download result";
       output.append(link);
       setProgress(100);
-      generationSucceeded = true;
       setStatus(am ? "ማመንጨቱ ተጠናቋል። ውጤቱን አውርድ።" : "Generation complete. Download your output.", "good");
       toast(am ? "ውጤት ተፈጥሯል።" : "Generation completed.");
     } catch (error) {
