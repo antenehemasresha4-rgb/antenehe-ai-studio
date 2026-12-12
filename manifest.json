@@ -1,7 +1,7 @@
 {
   "name": "Antenehe AI STUDIO — Professional AI Amharic Movie Making Studio",
   "short_name": "Antenehe Studio",
-  "description": "Amharic-first free-first film production workspace",
+  "description": "Cross-device Amharic and English film production studio for phones, tablets and desktop browsers.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -9,10 +9,33 @@
   "theme_color": "#0b1018",
   "icons": [
     {
+      "src": "./assets/app-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/app-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/app-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
       "src": "./assets/app-icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
+  ],
+  "categories": [
+    "productivity",
+    "video",
+    "entertainment"
   ]
 }
