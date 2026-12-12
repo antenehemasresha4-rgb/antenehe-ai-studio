@@ -24,7 +24,9 @@ test("Audio Studio renders in-app TTS, optional reference voice and SFX controls
   assert.match(page, /OmniVoice/);
   assert.match(page, /sfxGenerate/);
   assert.match(page, /MOSS/);
-  assert.match(page, /Hugging Face Spaces/);
+  assert.match(page, /remote audio services/i);
+  assert.match(page, /provider-settings/);
+  assert.doesNotMatch(page, /free|ZeroGPU/i);
   assert.match(page, /ሰላም/);
 });
 
