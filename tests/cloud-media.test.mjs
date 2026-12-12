@@ -34,4 +34,7 @@ test("mobile media page includes token safety notice and cloud modes", () => {
   assert.match(page, /FLUX\.1 Schnell/);
   assert.match(page, /Wan2\.2 TI2V-5B/);
   assert.match(page, /cloudSourceImage/);
+  assert.match(page, /Advanced connection \(optional\)/);
+  assert.match(page, /<details class="panel cloud-auth">/);
+  assert.doesNotMatch(page, /free quota|free account|ZeroGPU/i);
 });
