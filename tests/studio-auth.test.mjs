@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 const authSource = await readFile(new URL("../studio-auth.js", import.meta.url), "utf8");
 const quotaSource = await readFile(new URL("../supabase/functions/studio-quota/index.ts", import.meta.url), "utf8");
 const generateSource = await readFile(new URL("../supabase/functions/studio-generate/index.ts", import.meta.url), "utf8");
+const generationCoreSource = await readFile(new URL("../supabase/functions/studio-generate/generation-core.js", import.meta.url), "utf8");
 
 test("browser does not execute privileged quota RPCs directly", () => {
   assert.match(authSource, /requestStudioQuota\("status", session\)/);
@@ -26,7 +27,8 @@ test("text generation verifies identity and consumes quota server-side", () => {
   assert.match(generateSource, /admin\.auth\.getUser\(token\)/);
   assert.match(generateSource, /admin\.rpc\(["']consume_ai_quota["']/);
   assert.match(generateSource, /release_ai_quota/);
-  assert.match(generateSource, /TASK_TOKEN_BUDGETS/);
+  assert.match(generateSource, /getTaskTokenBudget/);
+  assert.match(generateSource, /MAX_GENERATION_ROUNDS/);
 });
 
 test("privileged owner/status APIs are not exposed to authenticated clients", async () => {
@@ -42,17 +44,19 @@ test("text generation accepts standard Authorization bearer spacing", () => {
 });
 
 
-test("studio-generate uses larger task-aware output budgets and validates full completion", () => {
-  assert.match(generateSource, /concept: 1500/);
-  assert.match(generateSource, /outline: 1700/);
-  assert.match(generateSource, /screenplay: 1800/);
-  assert.match(generateSource, /COMPLETION REQUIREMENT/);
-  assert.match(generateSource, /trimmedContent\.endsWith\(COMPLETION_MARKER\)/);
+test("studio-generate continues incomplete Gemma output and only accepts a marked completion", () => {
+  assert.match(generationCoreSource, /concept: 1500/);
+  assert.match(generationCoreSource, /outline: 1700/);
+  assert.match(generationCoreSource, /screenplay: 1800/);
+  assert.match(generationCoreSource, /COMPLETION REQUIREMENT/);
+  assert.match(generateSource, /buildInitialMessages\\(system, prompt\\)/);
+  assert.match(generateSource, /buildContinuationMessages\\(system, prompt, combinedContent\\)/);
+  assert.match(generateSource, /MAX_GENERATION_ROUNDS/);
+  assert.match(generateSource, /hasCompletionMarker\\(combinedContent\\)/);
   assert.match(generateSource, /truncated: true/);
-  assert.match(generateSource, /if \(!trimmedContent\.endsWith\(COMPLETION_MARKER\)\)/);
   assert.match(generateSource, /quotaRefunded: true/);
+  assert.doesNotMatch(generateSource, /partialContent/);
 });
-
 test("movie creator never saves or applies an incomplete AI response as a completed draft", () => {
   const movie = readFileSync(new URL("../movie-studio.js", import.meta.url), "utf8");
   assert.match(movie, /data\.truncated === true/);
