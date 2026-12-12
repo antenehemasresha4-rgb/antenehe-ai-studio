@@ -9,7 +9,7 @@ test("service worker rotates the app-shell cache to evict stale frontend assets"
 });
 
 test("service worker revalidates resources and checks CSS and JavaScript MIME types", () => {
-  assert.match(source, /new Request\(request, \{ cache: "reload" \}\)/);
+  assert.match(source, /const freshRequest = isNavigation \? request : new Request\(request, \{ cache: "reload" \}\);/);
   assert.match(source, /path\.endsWith\("\.css"\).*type\.includes\("text\/css"\)/s);
   assert.match(source, /path\.endsWith\("\.js"\).*type\.includes\("javascript"\)/s);
 });

@@ -61,7 +61,7 @@ self.addEventListener("fetch", event => {
   event.respondWith((async () => {
     try {
       // Revalidate app-shell files instead of serving an old cached CSS/JS bundle.
-      const freshRequest = new Request(request, { cache: "reload" });
+      const freshRequest = isNavigation ? request : new Request(request, { cache: "reload" });
       const response = await fetch(freshRequest);
 
       if (response.ok && hasExpectedContentType(url, response)) {
