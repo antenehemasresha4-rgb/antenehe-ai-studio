@@ -5,7 +5,8 @@ import { readFile } from "node:fs/promises";
 const source = await readFile(new URL("../sw.js", import.meta.url), "utf8");
 
 test("service worker rotates the app-shell cache and versions mandatory browser assets", () => {
-  assert.match(source, /antenehe-studio-shell-v15/);\n  assert.match(source, /20261213-cspfix1/);
+  assert.match(source, /antenehe-studio-shell-v15/);
+  assert.match(source, /20261213-cspfix1/);
 });
 
 test("service worker revalidates resources and checks CSS and JavaScript MIME types", () => {
