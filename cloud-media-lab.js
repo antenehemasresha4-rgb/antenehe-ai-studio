@@ -105,8 +105,8 @@ export function renderCloudMediaLab(lang = "am", project = {}) {
     <div class="notice info"><strong>${am ? "Cloud processing:" : "Cloud processing:"}</strong>
       ${am ? "የምታስገባው prompt እና የምትጭነው ምስል ለማመንጨት ወደ ተዋቀረው የርቀት አገልግሎት ይላካሉ። የፊልም ፕሮጀክትህ ዳታቤዝ አይላክም።" : "Your prompt and any uploaded image are sent to the configured remote generation service. Your studio project database is not uploaded."}
     </div>
-    <section class="panel cloud-auth">
-      <div class="panel-head"><h2>1. Advanced provider connection</h2><span id="cloudConnectionBadge" class="tag warn">${am ? "አልተገናኘም" : "Not connected"}</span></div>
+    <details class="panel cloud-auth">
+      <summary class="panel-head" style="cursor:pointer;list-style:none"><h2>Advanced connection (optional)</h2><span id="cloudConnectionBadge" class="tag warn">${am ? "አልተገናኘም" : "Not connected"}</span></div>
       <div class="field"><label for="cloudToken">${am ? "Provider access token (advanced, optional)" : "Provider access token (advanced, optional)"}</label>
         <input id="cloudToken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="hf_••••••••••••••••">
         <small>${am ? "በዚህ የBrowser ክፍለ ጊዜ memory ብቻ ይቆያል፤ localStorage ወይም Studio server ላይ አይቀመጥም። Read-only token ብቻ ተጠቀም።" : "Held in browser memory for this session only; never persisted or sent to the Studio backend. Use a read-only token."}</small>
@@ -117,7 +117,7 @@ export function renderCloudMediaLab(lang = "am", project = {}) {
         <button class="button button-ghost" id="cloudForgetToken">${am ? "Token አጥፋ" : "Clear token"}</button>
       </div>
       <p id="cloudConnectionInfo" class="muted">${am ? "Token ካልገባህም መሞከር ትችላለህ፤ የአገልግሎቱ የአጠቃቀም ገደቦች ሊተገበሩ ይችላሉ።" : "You can continue without a token; provider-side capacity limits may apply."}</p>
-    </section>
+    </details>
     <div class="grid grid-2 cloud-model-grid">
       <section class="panel">
         <div class="panel-head"><h2>2. Generation mode</h2><span class="tag info">Cloud GPU</span></div>
