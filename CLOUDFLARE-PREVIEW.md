@@ -1,3 +1,5 @@
+> **Legacy preview guide:** This document describes an earlier Access-protected preview configuration. The current public Worker and redeploy steps are documented in [CLOUDFLARE-PUBLIC-DEPLOY-AM.md](CLOUDFLARE-PUBLIC-DEPLOY-AM.md).
+
 # Cloudflare Workers Builds — Private Preview
 
 ## Use Workers Builds
