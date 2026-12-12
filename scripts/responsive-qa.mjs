@@ -141,7 +141,20 @@ try {
     bodyText: document.body.innerText.slice(0, 1600),
     scriptCount: document.scripts.length,
     inlineScriptLength: Array.from(document.scripts).map(script => script.textContent.length),
-    moduleScripts: Array.from(document.scripts).filter(script => script.type === "module").length
+    moduleScripts: Array.from(document.scripts).filter(script => script.type === "module").length,
+    inlineScriptCheck: (() => {
+      const source = document.scripts[0]?.textContent || "";
+      try { new Function(source); return { valid: true }; }
+      catch (error) {
+        const stack = String(error?.stack || "");
+        const match = stack.match(/<anonymous>:(\\d+):(\\d+)/);
+        const line = Number(match?.[1] || 1);
+        const column = Number(match?.[2] || 0);
+        const lines = source.split("\\n");
+        const text = lines[line - 1] || "";
+        return { valid: false, message: error?.message || String(error), stack, line, column, around: text.slice(Math.max(0, column - 180), column + 220) };
+      }
+    })()
   }));
   if (!singleInitial.appHtml.includes("page-head")) {
     console.error("SINGLE_FILE_DIAGNOSTIC", JSON.stringify({
