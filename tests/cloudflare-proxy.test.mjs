@@ -36,3 +36,53 @@ test("dedicated Wrangler config targets the public edge proxy", () => {
   assert.equal(config.main, "./src/github-source-proxy.js");
   assert.equal(config.workers_dev, true);
 });
+
+
+test("edge proxy replaces upstream GitHub sandbox CSP with an app-compatible policy", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response("<!doctype html><title>studio</title>", {
+    status: 200,
+    headers: {
+      "Content-Type": "text/plain; charset=utf-8",
+      "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+      "Content-Security-Policy-Report-Only": "sandbox"
+    }
+  });
+  try {
+    const response = await (await import("../src/github-source-proxy.js")).default.fetch(
+      new Request("https://antenehe-ai-studio.antenehemasresha4.workers.dev/")
+    );
+    const policy = response.headers.get("Content-Security-Policy") || "";
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("Content-Security-Policy-Report-Only"), null);
+    assert.match(policy, /default-src 'self'/);
+    assert.match(policy, /script-src 'self' https:\/\/esm\.sh/);
+    assert.match(policy, /style-src 'self' 'unsafe-inline'/);
+    assert.doesNotMatch(policy, /sandbox|default-src 'none'/);
+    assert.equal(response.headers.get("Content-Type"), "text/html; charset=utf-8");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("edge proxy returns app MIME types without inheriting raw-source sandbox policy", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response("body", {
+    status: 200,
+    headers: {
+      "Content-Type": "text/plain; charset=utf-8",
+      "Content-Security-Policy": "default-src 'none'; sandbox"
+    }
+  });
+  try {
+    const proxy = (await import("../src/github-source-proxy.js")).default;
+    const css = await proxy.fetch(new Request("https://antenehe-ai-studio.antenehemasresha4.workers.dev/styles.css"));
+    const js = await proxy.fetch(new Request("https://antenehe-ai-studio.antenehemasresha4.workers.dev/app.js"));
+    assert.equal(css.headers.get("Content-Type"), "text/css; charset=utf-8");
+    assert.equal(js.headers.get("Content-Type"), "text/javascript; charset=utf-8");
+    assert.doesNotMatch(css.headers.get("Content-Security-Policy") || "", /sandbox|default-src 'none'/);
+    assert.doesNotMatch(js.headers.get("Content-Security-Policy") || "", /sandbox|default-src 'none'/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});

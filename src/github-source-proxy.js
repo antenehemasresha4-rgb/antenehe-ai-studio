@@ -39,11 +39,32 @@ export default {
     }
     if (!upstream.ok) return new Response("Studio asset unavailable.",{status:upstream.status});
     const headers=new Headers(upstream.headers);
+    // GitHub Raw can attach a restrictive sandbox CSP to source files.
+    // Never inherit an upstream document policy onto the hosted Studio.
+    headers.delete("Content-Security-Policy");
+    headers.delete("Content-Security-Policy-Report-Only");
     headers.set("Content-Type",mime(path));
     headers.set("X-Content-Type-Options","nosniff");
     headers.set("Referrer-Policy","strict-origin-when-cross-origin");
     headers.set("Permissions-Policy","camera=(), microphone=(), geolocation=()");
     headers.set("Cross-Origin-Resource-Policy","same-origin");
+    headers.set("Content-Security-Policy",[
+      "default-src 'self'",
+      "base-uri 'self'",
+      "object-src 'none'",
+      "frame-ancestors 'none'",
+      "form-action 'self'",
+      "script-src 'self' https://esm.sh https://cdn.jsdelivr.net",
+      "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net",
+      "img-src 'self' data: blob: https:",
+      "font-src 'self' data: https://cdn.jsdelivr.net",
+      "connect-src 'self' https://bcwctlmhxjclftpgpelf.supabase.co https://*.supabase.co https://*.hf.space https://huggingface.co https://*.huggingface.co https://cdn.jsdelivr.net https://esm.sh wss://*.hf.space wss://*.gradio.live",
+      "media-src 'self' data: blob: https:",
+      "worker-src 'self' blob:",
+      "manifest-src 'self'",
+      "frame-src 'self' https://www.kaggle.com https://*.hf.space https://*.gradio.live",
+      "upgrade-insecure-requests"
+    ].join("; "));
     if (path==="/sw.js") {
       headers.set("Service-Worker-Allowed","/");
       headers.set("Cache-Control","no-cache");
