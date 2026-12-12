@@ -155,3 +155,12 @@ The Kaggle workflow moves GPU inference off the Android phone and into the user'
 - OmniVoice Amharic is an optional Apache-2.0 model. The model card's evaluation table still has TBD subjective metrics; review dialect, names, emotion and pronunciation with an Amharic speaker before release.
 
 The Kaggle notebook has syntax validation in CI, but actual GPU generation must be accepted on the user's Kaggle account; GitHub CI does not emulate Kaggle hardware.
+
+
+## Original Amharic sample film
+
+The Command Center offers an original sample project titled **የተመለሰው ቁልፍ**. It includes five scenes, three fictional characters with locked wardrobe and voice notes, eight storyboard frames with English image-generation prompts, eight camera shots, dialogue and ambience cues, Amharic SRT subtitles, fictional locations, production tasks and a sample ETB 20,200 planning budget. It is validated against project schema v5 and deliberately leaves human quality-control evidence unchecked.
+
+On an empty project, the Command Center displays the sample offer. On a project containing user data, choosing **Load sample film** opens an in-page replacement confirmation; Cancel or Escape leaves the current project unchanged. Export a JSON Backup before intentionally replacing a project.
+
+The Kaggle Project ZIP exports the project's target duration (eight minutes for this sample), along with `storyboard-prompts.csv`, `voice-lines.csv`, shots and subtitles. The Kaggle Media Lab notebook is an experimental batch workflow, not a live in-app generator; the first run must use a small shot count and real Kaggle GPU compatibility is still to be measured.
