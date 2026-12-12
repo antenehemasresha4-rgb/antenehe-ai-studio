@@ -33,7 +33,7 @@ const server = createServer(async (request, response) => {
     }
     const body = await readFile(file);
     response.writeHead(200, {
-      "content-type": "text/html; charset=utf-8" && isSingleFile ? "text/html; charset=utf-8" : mime[extname(file)] || "application/octet-stream",
+      "content-type": isSingleFile ? "text/html; charset=utf-8" : mime[extname(file)] || "application/octet-stream",
       "cache-control": "no-store",
       "x-content-type-options": "nosniff"
     });
@@ -158,8 +158,8 @@ try {
   await singlePage.locator('[data-view="editor"]').evaluate(element => element.click());
   await singlePage.waitForSelector("#app .page-head h1");
   await singlePage.waitForTimeout(1500);
-  results.singleFile.editorView = (await singlePage.locator("#app").innerText()).includes("Video Editor")
-    || (await singlePage.locator("#app").innerText()).includes("Final Video");
+  results.singleFile.editorView = await singlePage.locator("#veExport").count() === 1
+    && await singlePage.locator("#veCheck").count() === 1;
   results.singleFile.externalRequests = externalRequests;
   results.singleFile.errors = singleErrors;
   assert.equal(results.singleFile.editorView, true, "Final Video Editor should open in the single-file app");
