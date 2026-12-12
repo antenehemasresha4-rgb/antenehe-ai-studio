@@ -272,18 +272,14 @@ export function bindMovieStudio(root, { language = "am", project, onChange = () 
     setStatus(language === "am" ? "Hugging Face Gemma 4 Space ጋር በመገናኘት ላይ..." : "Connecting to the Hugging Face Gemma 4 Space...");
     try {
       const accessToken = await getStudioAccessToken();
-      if (!accessToken) {
-        throw new Error(language === "am"
-          ? "AI ለመጠቀም መጀመሪያ Account ፍጠር ወይም Sign in አድርግ።"
-          : "Create an account or sign in before using AI generation.");
-      }
+      const headers = {
+        "Content-Type": "application/json",
+        "apikey": STUDIO_SUPABASE_PUBLISHABLE_KEY,
+      };
+      if (accessToken) headers.Authorization = "Bearer " + accessToken;
       const response = await fetch(STUDIO_GENERATE_URL, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "apikey": STUDIO_SUPABASE_PUBLISHABLE_KEY,
-          "Authorization": "Bearer " + accessToken
-        },
+        headers,
         body: JSON.stringify({ task: currentTask, language: currentLanguage, system: messages.system, prompt: messages.user })
       });
       const data = await response.json().catch(() => ({}));
