@@ -8,6 +8,7 @@ const files = [
   "index.html",
   "styles.css",
   "app.js",
+  "studio-auth.js",
   "core.js",
   "cloud-media-lab.js",
   "movie-studio.js",
