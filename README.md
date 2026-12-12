@@ -31,7 +31,7 @@ The Command Center plus 14 production departments form the 15-department workspa
 - JSON backup/restore; Fountain, shot CSV, SRT and VTT exports.
 - Ethiopic Unicode preserved as text; interface supports Amharic and English.
 - Local file preview creates browser object URLs only. Selected media is not uploaded.
-- No in-app user account or cloud project database is used. The current Netlify site is protected by team SSO. For AI Movie Creator, an optional read-only Hugging Face token may be stored as the Netlify Function environment variable `HF_TOKEN`; never put it in browser code or this repository. AI Media Lab and Audio Studio share an optional Hugging Face token held in page memory only. AI Movie Creator sends selected project context to a public community Space; AI Media Lab sends prompt + selected source image; Audio Studio sends narration text and any reference-voice clip to public Spaces.
+- Supabase email/password accounts manage sign-in, verified owner/member roles, and daily AI usage counters. Film projects and source media remain local in IndexedDB/localStorage; account registration does not upload project files. The owner allowlist contains the verified owner email; owner status is assigned only after Supabase marks that email as confirmed. Public visitors retain local editing, prompt-building, project planning and backup/restore tools without signing in. AI generation requires a verified account and is subject to per-feature application limits. AI Movie Creator routes text requests through the `studio-generate` Supabase Edge Function; optional `HF_TOKEN` is stored only in Supabase Edge Function secrets. AI Media Lab and Audio Studio currently call public Hugging Face Spaces from the browser and keep any optional Hugging Face token in page memory only. Those providers can apply their own queues, limits or availability restrictions.
 - Service worker caches the app shell for offline access after the first successful visit.
 
 ## Free/open-source tools and models
@@ -95,7 +95,7 @@ Tests cover the department registry, project migration, Ethiopic Unicode, relati
 
 ## Deployment status
 
-**This branch is not deployed yet.** GitHub PR #2 remains the review gate. Netlify is paused due to exhausted operational credits. A Cloudflare Workers Builds private-preview path is prepared. The production branch cloudflare-production-hold publishes only a harmless static holding page; the full Studio runs only as a protected Worker Preview from feature/platinum-film-studio-v1. Enable Cloudflare Access protection for Previews before sharing any URL. The GitHub repository is currently PUBLIC; Cloudflare Access does not hide the repository source.
+**This integration branch is not deployed yet.** The existing Netlify project `antenehe-ai-studio` has no published deploys. Its visitor SSO restriction has been removed at the owner's request so that a future deployment can be public; this setting alone does not publish the site. The Supabase account schema and `studio-generate` Edge Function are active. GitHub `main` and the existing Cloudflare production-hold branch have not been modified. Public release is pending passing CI, configuring Supabase Auth redirect URLs for the final site URL, and creating the first public deployment. The GitHub repository is PUBLIC; public deployment does not hide source code.
 
 ## License
 
@@ -164,3 +164,8 @@ The Command Center offers an original sample project titled **የተመለሰው
 On an empty project, the Command Center displays the sample offer. On a project containing user data, choosing **Load sample film** opens an in-page replacement confirmation; Cancel or Escape leaves the current project unchanged. Export a JSON Backup before intentionally replacing a project.
 
 The Kaggle Project ZIP exports the project's target duration (eight minutes for this sample), along with `storyboard-prompts.csv`, `voice-lines.csv`, shots and subtitles. The Kaggle Media Lab notebook is an experimental batch workflow, not a live in-app generator; the first run must use a small shot count and real Kaggle GPU compatibility is still to be measured.
+
+
+## Supabase integration branch — public access and quotas
+
+See [SUPABASE-AUTH-SETUP.md](SUPABASE-AUTH-SETUP.md) for Auth dashboard settings, owner sign-up, and release steps. The current member limits are Text 5 successful responses/day, Image 2 attempts/day, Video 1 attempt/day, Voice 3 attempts/day, and Sound FX 3 attempts/day. Owner bypasses application-level quotas; provider limits are not bypassed. The `feature/supabase-public-access` branch includes the Account dialog and server-mediated text generation; it does not change production until explicitly merged/deployed.
