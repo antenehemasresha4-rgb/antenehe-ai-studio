@@ -240,3 +240,74 @@ grant execute on function public.release_ai_quota(uuid,text) to service_role;
 
 revoke all on function public.release_my_ai_quota(text) from public,anon,authenticated;
 grant execute on function public.release_my_ai_quota(text) to service_role;
+
+
+-- Public guest usage counters. Only a keyed SHA-256 IP digest is stored.
+create table if not exists private.ai_guest_usage_daily (
+  ip_hash text not null check (length(ip_hash)=64),
+  feature text not null check (feature in ('text','image','video','voice','sfx')),
+  usage_date date not null default ((now() at time zone 'UTC')::date),
+  used integer not null default 0 check (used>=0),
+  updated_at timestamptz not null default now(),
+  primary key(ip_hash,feature,usage_date)
+);
+revoke all on table private.ai_guest_usage_daily from public,anon,authenticated;
+grant all on table private.ai_guest_usage_daily to service_role;
+
+create or replace function public.consume_guest_ai_quota(p_ip_hash text,p_feature text)
+returns jsonb
+language plpgsql
+security definer
+set search_path=''
+as $$
+declare v_limit integer; v_used integer;
+begin
+  if p_ip_hash is null or length(p_ip_hash)<>64 or p_ip_hash !~ '^[0-9a-f]{64}$' then
+    raise exception 'invalid guest fingerprint';
+  end if;
+  v_limit := case p_feature
+    when 'text' then 1 when 'image' then 1 when 'video' then 1
+    when 'voice' then 1 when 'sfx' then 1 else null
+  end;
+  if v_limit is null then raise exception 'unsupported feature'; end if;
+
+  insert into private.ai_guest_usage_daily(ip_hash,feature,usage_date,used,updated_at)
+  values(p_ip_hash,p_feature,(now() at time zone 'UTC')::date,1,now())
+  on conflict(ip_hash,feature,usage_date)
+  do update set used=private.ai_guest_usage_daily.used+1,updated_at=now()
+  where private.ai_guest_usage_daily.used<v_limit
+  returning used into v_used;
+
+  if v_used is null then
+    select used into v_used from private.ai_guest_usage_daily
+    where ip_hash=p_ip_hash and feature=p_feature
+      and usage_date=(now() at time zone 'UTC')::date;
+    return jsonb_build_object('allowed',false,'role','guest','feature',p_feature,'daily_limit',v_limit,'used',coalesce(v_used,0),'remaining',0);
+  end if;
+
+  return jsonb_build_object('allowed',true,'role','guest','feature',p_feature,'daily_limit',v_limit,'used',v_used,'remaining',greatest(v_limit-v_used,0));
+end;
+$$;
+
+create or replace function public.release_guest_ai_quota(p_ip_hash text,p_feature text)
+returns void
+language plpgsql
+security definer
+set search_path=''
+as $$
+begin
+  if p_ip_hash is null or length(p_ip_hash)<>64 or p_ip_hash !~ '^[0-9a-f]{64}$' then
+    raise exception 'invalid guest fingerprint';
+  end if;
+  if p_feature not in ('text','image','video','voice','sfx') then raise exception 'unsupported feature'; end if;
+  update private.ai_guest_usage_daily
+  set used=greatest(used-1,0),updated_at=now()
+  where ip_hash=p_ip_hash and feature=p_feature
+    and usage_date=(now() at time zone 'UTC')::date and used>0;
+end;
+$$;
+
+revoke all on function public.consume_guest_ai_quota(text,text) from public,anon,authenticated;
+grant execute on function public.consume_guest_ai_quota(text,text) to service_role;
+revoke all on function public.release_guest_ai_quota(text,text) from public,anon,authenticated;
+grant execute on function public.release_guest_ai_quota(text,text) to service_role;
