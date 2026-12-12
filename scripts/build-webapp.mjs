@@ -15,14 +15,29 @@ const patchRemoteImports = {
         .replace("import(CLIP_URL)", 'import("@webav/av-cliper")'),
       loader: "js"
     }));
-    builder.onLoad({ filter: /studio-auth\.js$/ }, args => ({
-      // Authentication is online-only in the standalone offline HTML artifact.
-      // The hosted modular application retains the live Supabase SDK import.
-      contents: readFileSync(args.path, "utf8")
-        .replace('const module = await import("https://esm.sh/@supabase/supabase-js@2.120.0");',
-          'throw new Error("Supabase sign-in is unavailable in the offline single-file edition.");'),
+    builder.onLoad({ filter: /studio-auth\\.js$/ }, () => ({
+      // The standalone single-file edition is offline-only. It provides a clear
+      // account notice while preserving all local editor and project features.
+      contents: `
+        export async function initStudioAuth() {
+          const overlay = document.querySelector("#accountOverlay");
+          const note = document.querySelector("#accountNotice");
+          const showOfflineNotice = () => {
+            if (overlay) overlay.hidden = false;
+            if (note) note.textContent = "Account sign-in and cloud AI require the hosted online Studio. Local editing and project tools remain available offline.";
+          };
+          document.querySelector("#accountButton")?.addEventListener("click", showOfflineNotice);
+          document.querySelector("#accountClose")?.addEventListener("click", () => { if (overlay) overlay.hidden = true; });
+          document.querySelector("#accountSignIn")?.addEventListener("click", showOfflineNotice);
+          document.querySelector("#accountSignUp")?.addEventListener("click", showOfflineNotice);
+          return { ready: true, connected: false, user: null, role: "public" };
+        }
+        export function setStudioAuthLanguage() {}
+        export async function getStudioAccessToken() { return null; }
+        export async function reserveStudioUsage() { return { allowed: false, reason: "signin" }; }
+      `,
       loader: "js"
-    }));
+    }));;
   }
 };
 
