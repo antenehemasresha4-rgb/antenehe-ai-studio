@@ -9,9 +9,9 @@ The connected Cloudflare OAuth permission cannot create API tokens. Do not paste
 1. In Cloudflare Dashboard, create the Worker named antenehe-ai-studio without enabling its workers.dev address yet. This reserves the Worker so the deployment token can be scoped to that one Worker.
 2. In My Profile → API Tokens, create a custom token. Grant Workers → Editor for the single antenehe-ai-studio Worker only. Do not grant account-wide Admin, Zone DNS, KV, R2, or Routes permissions. The worker is deployed on its existing workers.dev subdomain and does not need a custom domain or zone route.
 3. In the GitHub repository Settings → Secrets and variables → Actions, add a repository secret named CLOUDFLARE_API_TOKEN with the token value. Never put the value in source code or a public issue.
-4. Open Actions → Deploy Antenehe AI STUDIO to Cloudflare Workers → Run workflow, using branch feature/supabase-public-access.
+4. Do not send the token in chat. After the CLOUDFLARE_API_TOKEN secret has been saved, notify me. The next push to feature/supabase-public-access triggers the deployment workflow automatically; I can create that trigger commit without changing the production branch.
 
-The workflow runs tests, syntax checks, creates the static asset bundle, checks the model-provider API contracts without generating anything, then deploys the Worker. It uses the existing Workers account and workers.dev subdomain.
+The workflow runs tests, syntax checks, creates the static asset bundle, checks the model-provider API contracts without generating anything, then deploys the Worker. It uses the existing Workers account and workers.dev subdomain. If the secret is absent, the deployment job deliberately skips the deploy step.
 
 ## Public URL
 
