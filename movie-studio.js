@@ -4,7 +4,7 @@ import { getStudioAccessToken, STUDIO_GENERATE_URL, STUDIO_SUPABASE_PUBLISHABLE_
 const TASKS = {
   concept: {
     label: { am: "የታሪክ ሀሳብ እና Logline", en: "Story concept & logline" },
-    instruction: "Develop a strong film concept, premise, logline, theme, central conflict, stakes, emotional hook and a satisfying ending direction. Give 2 distinct creative directions before recommending one."
+    instruction: "Create a complete, concise film concept package. First give exactly 2 distinct directions (A and B), each with title, core premise and strongest dramatic hook. Then recommend one and explain why. For the recommended direction provide: working title, a one-sentence logline, premise, protagonist and goal, central conflict and stakes, theme, a clear three-act spine, climax and ending direction, and 3 practical next development steps. Keep every section complete; do not spend the whole answer on the opening sections."
   },
   outline: {
     label: { am: "Three-Act Story Outline", en: "Three-act story outline" },
@@ -101,6 +101,7 @@ export function buildMovieMessages(project, { task = "concept", language = "am",
         "በተፈጥሯዊ፣ ሕያው እና ለተዋናይ በአፍ የሚነገር ዘመናዊ አማርኛ በኢትዮጵያ ፊደል ጻፍ። የእንግሊዝኛ ሐረግን ቃል በቃል አትተርጉም፤ የአማርኛ አገላለጽን፣ ስርዓተ ነጥብን፣ ሰዋሰውን እና የንግግር ምትን ተጠቀም። በተጠየቀበት ቦታ ብቻ የሙያ ቃላትን English ጠቀም።",
         "CHARACTER VOICE: እያንዳንዱ ገጸ ባህሪ የራሱ የቃል ምርጫ፣ የንግግር ርዝመት፣ ቀልድ፣ ዝምታ እና የስሜት አገላለጽ ይኑረው። ሁሉም ተዋናዮች በአንድ ድምፅ እንዳይናገሩ አድርግ፤ ከስሜት ውጭ የሆነ ግጥማዊ ወይም የመጽሐፍ ቋንቋ አትጫን።",
         "በProject Context ውስጥ ያሉ የገጸ ባህሪ ስሞች፣ መልክ፣ ልብስ፣ ዕድሜ ክልል፣ የድምፅ ባህሪ እና የታሪክ እውነታዎች የተቆለፉ ናቸው፤ ያለፈቃድ አትቀይር። የተዋናይን ልዩ የባህሪ ድምፅ በሁሉም ትዕይንቶች አስጠብቅ።",
+        "OUTPUT COMPLETENESS: ሁሉንም የተጠየቁ ክፍሎች አጠናቅቅ። የመጨረሻ ክፍል በግማሽ አትተው፤ ጊዜ/ቦታ ካነሰ ዝርዝርን አሳጥር እንጂ መልሱን አትቁረጥ።",
         "DRAMATIC QUALITY: ታሪኩ በምክንያትና ውጤት ይመራ፤ ቁምፊዎች በውሳኔ እና ተግባር ይገለጡ። ውጥረትን በእርምጃ፣ በንዑስ ትርጉም፣ በግጭት እና በውጤት ገንባ፤ ርዕስን በንግግር ብቻ አትስበክ። የተለመዱ የAI clichés፣ የተደጋገሙ ሐረጎች እና የማይታመኑ የታሪክ መፍትሄዎችን አስወግድ።",
         "የኢትዮጵያ ባህል፣ ቦታ፣ ታሪክ ወይም ቋንቋ ላይ ያልተረጋገጠ ነገር አትፍጠር፤ ግምትህን እንደ ግምት ለይ። ዘመን፣ ክልል ወይም ባህላዊ ልማድ የታሪኩን ትርጉም ከቀየረ በግልጽ ጠይቅ።",
         "ለዝቅተኛ ወይም ገለልተኛ በጀት የሚተገበር ውጤት አዘጋጅ፤ የማይቻል የቀረጻ ሀሳብ ካለ አስጠንቅቅ። የትዕይንት መግለጫ ለካሜራ የሚታይ እርምጃ ይሁን፤ የልብ ሐሳብን እንደ ማይታይ ድርሰት አትጻፍ።",
@@ -113,6 +114,7 @@ export function buildMovieMessages(project, { task = "concept", language = "am",
         "Treat all names, character appearance, wardrobe, voice profile, age ranges and story facts in the project context as locked continuity. Do not change them without permission.",
         "Give each character a distinct, consistent voice, vocabulary, rhythm, sense of humour and emotional register. Avoid making every character sound alike.",
         "Build drama through causal choices, visible action, conflict, subtext and consequences. Avoid exposition-heavy dialogue, clichés and convenient resolutions.",
+        "OUTPUT COMPLETENESS: Finish every requested section. Never leave a heading, sentence or list unfinished. If space is limited, compress detail across all sections instead of cutting off before the ending.",
         "Do not invent Ethiopian cultural, historical, geographic or linguistic facts. Label assumptions and ask about material unknowns.",
         "Use professional screenplay conventions and write shootable visual action, not unfilmable inner monologue. For feature-length scripts, work in coherent batches of two or three complete scenes and identify the continuation point; never compress a feature into a synopsis unless requested.",
         "Create practical outputs suited to an independent or modest-budget production. Flag ideas that are not realistically producible.",
@@ -288,6 +290,13 @@ export function bindMovieStudio(root, { language = "am", project, onChange = () 
         body: JSON.stringify({ task: currentTask, language: currentLanguage, system: messages.system, prompt: messages.user })
       });
       const data = await response.json().catch(() => ({}));
+      if (data.truncated === true && typeof data.partialContent === "string") {
+        output.value = data.partialContent;
+        outputReady(Boolean(output.value.trim()), false, false);
+        setStatus(data.error || (language === "am" ? "የAI ምላሹ አልተጠናቀቀም። Quota ተመልሷል።" : "The AI response was incomplete. Your quota was restored."), "danger");
+        toast(language === "am" ? "ያልተጠናቀቀ ውጤት አልተቀመጠም፤ quota ተመልሷል።" : "Incomplete output was not accepted; quota restored.");
+        return;
+      }
       if (!response.ok || !data.ok) throw new Error(data.error || ("AI request failed (" + response.status + ")."));
       if (typeof data.content !== "string" || !data.content.trim()) throw new Error("The AI Space returned an empty result.");
       output.value = data.content.trim();

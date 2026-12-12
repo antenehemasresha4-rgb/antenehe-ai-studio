@@ -49,3 +49,9 @@ For image/video/voice/sound calls that currently run directly from the browser t
 - `profiles` and `ai_usage_daily` have RLS enabled and direct table access revoked from browser roles.
 - The owner allowlist is stored in the private schema and is not exposed through the REST API.
 - Never commit the Supabase service-role key or Hugging Face tokens.
+
+
+## Text generation completeness
+- The Gemma 4 Space accepts up to 4,000 generated tokens, but the Studio previously sent a smaller per-task cap. The current Edge Function uses larger task-aware caps.
+- A response must include the server-requested completion marker before the Studio accepts it as a successful draft. If the marker is missing, the function returns the partial text for copy/download only and restores the daily text quota.
+- The hosted Space currently reports a generic completion reason, so the marker contract is used to detect likely output cutoffs. Generation can still fail when the public Space queue or its GPU time limit is reached.

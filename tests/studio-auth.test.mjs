@@ -39,3 +39,21 @@ test("text generation accepts standard Authorization bearer spacing", () => {
   assert.ok(generateSource.includes("authHeader.match(/^Bearer" + slash + "s+"));
   assert.ok(!generateSource.includes("authHeader.match(/^Bearer" + slash + slash + "s+"));
 });
+
+
+test("studio-generate uses larger task-aware output budgets and validates full completion", () => {
+  assert.match(generateSource, /concept: 1500/);
+  assert.match(generateSource, /outline: 1700/);
+  assert.match(generateSource, /screenplay: 1800/);
+  assert.match(generateSource, /COMPLETION REQUIREMENT/);
+  assert.match(generateSource, /trimmedContent\.endsWith\(COMPLETION_MARKER\)/);
+  assert.match(generateSource, /truncated: true/);
+  assert.match(generateSource, /await refund\(\);[\\s\\S]*?truncated: true/);
+});
+
+test("movie creator never saves or applies an incomplete AI response as a completed draft", () => {
+  const movie = readFileSync(new URL("../movie-studio.js", import.meta.url), "utf8");
+  assert.match(movie, /data\.truncated === true/);
+  assert.match(movie, /outputReady\(Boolean\(output\.value\.trim\(\)\), false, false\)/);
+  assert.match(movie, /Incomplete output was not accepted; quota restored/);
+});
