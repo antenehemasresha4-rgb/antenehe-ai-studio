@@ -141,7 +141,7 @@ try {
     try { new Script(inlineMatch[1]); bundleSyntax = { found: true, valid: true }; }
     catch (error) {
       const stack = String(error?.stack || "");
-      const pos = Number.isInteger(error?.pos) ? error.pos : Number(stack.match(/<anonymous> :(\d+):(\d+)/)?.[2] || 0);
+      const pos = Number.isInteger(error?.pos) ? error.pos : Number(stack.match(/<anonymous>:(\d+):(\d+)/)?.[2] || 0);
       bundleSyntax = {
         found: true, valid: false, message: error?.message || String(error),
         stack, pos, around: inlineMatch[1].slice(Math.max(0,pos-220), pos+260)
