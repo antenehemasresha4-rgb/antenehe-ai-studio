@@ -5,11 +5,11 @@ import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 const patchRemoteImports = {
   name: "patch-remote-imports",
   setup(builder) {
-    builder.onLoad({ filter: /kaggle-bridge\\.js$/ }, args => ({
+    builder.onLoad({ filter: /kaggle-bridge\.js$/ }, args => ({
       contents: readFileSync(args.path, "utf8").replace("await import(ZIP_MODULE)", 'await import("jszip")'),
       loader: "js"
     }));
-    builder.onLoad({ filter: /video-editor\\.js$/ }, args => ({
+    builder.onLoad({ filter: /video-editor\.js$/ }, args => ({
       contents: readFileSync(args.path, "utf8")
         .replace("import(CANVAS_URL)", 'import("@webav/av-canvas")')
         .replace("import(CLIP_URL)", 'import("@webav/av-cliper")'),
