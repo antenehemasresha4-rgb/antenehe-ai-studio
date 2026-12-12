@@ -54,6 +54,7 @@
       <div class="breadcrumb"><span>ANTENEHE AI STUDIO</span><b>/</b><strong id="viewTitle">ዋና ማዕከል</strong></div>
       <div class="top-actions">
         <span class="autosave" id="saveStatus">● Local save ready</span>
+        <button class="button button-small button-ghost account-button" id="accountButton" type="button">መግቢያ</button>
         <button class="lang-toggle" id="langToggle">EN</button>
         <button class="button button-small button-ghost" id="importButton">↑ Restore</button>
         <button class="button button-small" id="exportProject">↓ Backup</button>
@@ -70,6 +71,30 @@
   <button type="button" class="dock-item" data-mobile-go="editor" aria-label="Video editor"><span aria-hidden="true">▣</span><small data-am="ኤዲተር" data-en="Editor">ኤዲተር</small></button>
   <button type="button" class="dock-item" data-mobile-more aria-label="More sections"><span aria-hidden="true">☰</span><small data-am="ተጨማሪ" data-en="More">ተጨማሪ</small></button>
 </nav>
+<section class="account-overlay" id="accountOverlay" hidden aria-modal="true" role="dialog" aria-labelledby="accountDialogTitle">
+  <div class="account-dialog">
+    <div class="account-dialog-head">
+      <div><div class="eyebrow">ANTENEHE AI STUDIO</div><h2 id="accountDialogTitle">Account / መለያ</h2></div>
+      <button class="button button-small button-ghost" id="accountClose" type="button" aria-label="Close">×</button>
+    </div>
+    <p class="muted account-public-note" id="accountPublicNote">Local tools are available to everyone. Sign in for limited AI generation.</p>
+    <div id="accountSignedOut">
+      <div class="field"><label for="accountEmail">Email</label><input id="accountEmail" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com"></div>
+      <div class="field"><label for="accountPassword">Password</label><input id="accountPassword" type="password" autocomplete="current-password" minlength="8" maxlength="128" placeholder="At least 8 characters"></div>
+      <div class="form-actions account-actions">
+        <button class="button" id="accountSignIn" type="button">Sign in / ግባ</button>
+        <button class="button button-ghost" id="accountSignUp" type="button">Create account / መለያ ፍጠር</button>
+      </div>
+    </div>
+    <div id="accountSignedIn" hidden>
+      <div class="notice info" id="accountIdentity"></div>
+      <div class="notice info" id="accountQuota"></div>
+      <button class="button button-ghost" id="accountSignOut" type="button">Sign out / ውጣ</button>
+    </div>
+    <div class="notice info account-notice" id="accountNotice" role="status" aria-live="polite">Account service ready.</div>
+    <small class="muted">Your film projects and media remain stored locally in this browser. Account access and AI usage limits are managed securely by Supabase.</small>
+  </div>
+</section>
 <input type="file" id="restoreFile" accept="application/json,.json" hidden>
 <input type="file" id="mediaFile" accept="video/*,image/*,audio/*" hidden>
 <script type="module" src="./app.js"></script>
