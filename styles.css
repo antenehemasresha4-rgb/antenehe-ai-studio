@@ -254,3 +254,23 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
 }
+
+/* Android quick dock */
+.mobile-dock{display:none}
+@media(max-width:780px){
+ body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+ .content{padding-bottom:calc(32px + env(safe-area-inset-bottom))}
+ .mobile-dock{position:fixed;z-index:80;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:6px 8px calc(6px + env(safe-area-inset-bottom));min-height:calc(66px + env(safe-area-inset-bottom));background:rgba(10,16,24,.97);backdrop-filter:blur(18px);border-top:1px solid var(--line2);box-shadow:0 -8px 28px #0005}
+ .dock-item{min-width:0;min-height:48px;border:0;border-radius:11px;background:transparent;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px 2px}
+ .dock-item span{font-size:19px;line-height:1.1}
+ .dock-item small{font-size:10px;line-height:1.2;white-space:nowrap}
+ .dock-item.active{background:#d3aa6c20;color:var(--gold2)}
+ .dock-item:focus-visible{outline:2px solid var(--gold2);outline-offset:-2px}
+ .toast{bottom:calc(78px + env(safe-area-inset-bottom))}
+}
+@media(max-width:420px){.dock-item small{font-size:9px}}
+@media(prefers-color-scheme:light){
+ .mobile-dock{background:rgba(255,255,255,.97);border-color:var(--line);box-shadow:0 -8px 24px #24344a18}
+ .dock-item{color:#526174}
+ .dock-item.active{background:#f5ead8;color:#684719}
+}
