@@ -23,7 +23,7 @@ function mime(path) {
   return MIME[dot>=0?path.slice(dot):""] || "application/octet-stream";
 }
 export default {
-  async fetch(request, env, ctx) {
+  async fetch(request) {
     if (request.method !== "GET" && request.method !== "HEAD") {
       return new Response("Method not allowed.", {status:405,headers:{"Allow":"GET, HEAD"}});
     }
@@ -31,11 +31,6 @@ export default {
     const path=url.pathname==="/" ? "/index.html" : url.pathname;
     if (!ALLOWED.has(path)) return new Response("Not found.",{status:404});
     const isHtml=path==="/index.html";
-    const cache=await caches.default;
-    if (!isHtml && request.method==="GET") {
-      const cached=await cache.match(request);
-      if (cached) return cached;
-    }
     let upstream;
     try {
       upstream=await fetch(BASE+path,{method:request.method,headers:{"Accept":"*/*"}});
@@ -58,7 +53,6 @@ export default {
       headers.set("Cache-Control","public, max-age=86400, immutable");
     }
     const response=new Response(request.method==="HEAD"?null:upstream.body,{status:200,headers});
-    if (!isHtml && request.method==="GET") ctx.waitUntil(cache.put(request,response.clone()));
     return response;
   }
 };
