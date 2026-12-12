@@ -15,7 +15,7 @@ const patchRemoteImports = {
         .replace("import(CLIP_URL)", 'import("@webav/av-cliper")'),
       loader: "js"
     }));
-    builder.onLoad({ filter: /studio-auth\\.js$/ }, () => ({
+    builder.onLoad({ filter: /studio-auth\.js$/ }, () => ({
       // The standalone single-file edition is offline-only. It provides a clear
       // account notice while preserving all local editor and project features.
       contents: `
