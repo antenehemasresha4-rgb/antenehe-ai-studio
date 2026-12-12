@@ -126,3 +126,12 @@ Netlify team በoperational credits እጥረት ምክንያት deploy ስለ�
 8. ወደ Studio → Final Video Editor → Add media ግባና `final.mp4` አስገባ።
 
 **አስፈላጊ:** Kaggle GPU quota የስራ ጊዜ ነው፤ የፊልም ርዝመት አይደለም። 30 ደቂቃ ፊልምን ሙሉ በሙሉ በAI motion video ማመንጨት በነፃ የGPU ኮታ ውስጥ በየቀኑ ይሳካል ብለን አናረጋግጥም። ብዙ ትዕይንቶች በstill-image motion፣ በvoiceover እና በFFmpeg ማቀናጀት መሙላት ይችላሉ። ለረጅም ስራ checkpoint ተጠቀም።
+
+
+## Original Sample Film — v0.9.0
+
+- ዋና ማዕከል ላይ **ናሙና ፊልም ጫን / Load sample film** የሚለውን ተጠቀም። ነባር ፕሮጀክት ላይ ከሆነ በገጹ ውስጥ የማረጋገጫ መስኮት ይመጣል፤ Cancel ወይም Escape ማለት ነባሩን መረጃ እንደነበረ ይተዋል።
+- ከመተካትህ በፊት Settings → Export JSON Backup አውርድ። የbrowser ውሂብን አታጥፋ።
+- ናሙናው 5 ትዕይንቶች፣ 3 ምናባዊ ገጸ ባህሪያት፣ 8 storyboard frames፣ 8 shots፣ dialogue/ambience፣ 8 Amharic subtitles እና 20,200 ETB የእቅድ በጀት አለው። በጀቱ ግምታዊ ምሳሌ ነው፤ የአቅራቢ ዋጋ አይደለም።
+- Subtitle timing ለሙከራ ነው፤ ከተጨረሰው edit ጋር አስተካክል። የQC ምልክቶች አልተመረጡም፤ እውነተኛ footage/audio ከተመረመረ በኋላ ብቻ አረጋግጥ።
+- Settings → Export Kaggle Project ZIP ሲያደርግ የsample የtarget duration 8 minutes ይወጣል። Media Lab notebook ላይ መጀመሪያ `MAX_SHOTS=3` ብቻ ፈትሽ። Kaggle GPU ላይ እስኪሮጥ ድረስ generation ውጤት አልተረጋገጠም።
