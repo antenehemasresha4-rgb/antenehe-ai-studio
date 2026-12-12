@@ -19,7 +19,7 @@ const patchRemoteImports = {
       // Authentication is online-only in the standalone offline HTML artifact.
       // The hosted modular application retains the live Supabase SDK import.
       contents: readFileSync(args.path, "utf8")
-        .replace('const module = await import("https://esm.sh/@supabase/supabase-js@2");',
+        .replace('const module = await import("https://esm.sh/@supabase/supabase-js@2.120.0");',
           'throw new Error("Supabase sign-in is unavailable in the offline single-file edition.");'),
       loader: "js"
     }));
