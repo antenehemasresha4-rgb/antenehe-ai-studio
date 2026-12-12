@@ -156,3 +156,17 @@ test("home screen routes the primary action to real AI Movie Creator and labels 
  assert.match(app, /Local models are optional/);
  assert.doesNotMatch(app, /AI engines require local setup/);
 });
+
+
+test("public Studio branding avoids free-tier messaging and provider implementation labels",()=>{
+ const shell=readFileSync(new URL("../index.html",import.meta.url),"utf8");
+ const app=readFileSync(new URL("../app.js",import.meta.url),"utf8");
+ const movie=readFileSync(new URL("../movie-studio.js",import.meta.url),"utf8");
+ const media=readFileSync(new URL("../cloud-media-lab.js",import.meta.url),"utf8");
+ const audio=readFileSync(new URL("../audio-studio.js",import.meta.url),"utf8");
+ const publicCopy=[shell,app,movie,media,audio].join("\\n");
+ assert.doesNotMatch(publicCopy,/FREE-FIRST|Free quota varies|Free ZeroGPU|free daily|free guest|ነፃ ZeroGPU|ነፃ መለያ|ZeroGPU ነፃ/i);
+ assert.match(app,/PROFESSIONAL WORKFLOW/);
+ assert.match(movie,/AI WRITING ENGINE/);
+ assert.match(audio,/CLOUD AUDIO ENGINE/);
+});
