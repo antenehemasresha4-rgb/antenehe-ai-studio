@@ -19,6 +19,9 @@ const patchRemoteImports = {
       // The standalone single-file edition is offline-only. It provides a clear
       // account notice while preserving all local editor and project features.
       contents: `
+        export const STUDIO_SUPABASE_PUBLISHABLE_KEY = "";
+        export const STUDIO_GENERATE_URL = "";
+        export const STUDIO_QUOTA_URL = "";
         export async function initStudioAuth() {
           const overlay = document.querySelector("#accountOverlay");
           const note = document.querySelector("#accountNotice");
