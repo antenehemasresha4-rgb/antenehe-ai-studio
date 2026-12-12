@@ -63,3 +63,12 @@ test("movie creator never saves or applies an incomplete AI response as a comple
   assert.match(movie, /outputReady\(Boolean\(output\.value\.trim\(\)\), false, false\)/);
   assert.match(movie, /Incomplete output was not accepted; quota restored/);
 });
+
+
+test("public account and quota messages use neutral product language", () => {
+  assert.doesNotMatch(authSource, /free daily|free AI limits|ነፃ የAI|ነፃ ሙከራ/i);
+  assert.doesNotMatch(quotaSource, /Your free|free guest/i);
+  assert.doesNotMatch(generateSource, /Your free|free guest/i);
+  assert.match(authSource, /daily guest allowance/);
+  assert.match(quotaSource, /daily guest allowance/);
+});
