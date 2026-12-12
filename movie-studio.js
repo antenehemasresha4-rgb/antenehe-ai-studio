@@ -1,4 +1,5 @@
 import { renderAudioStudio, bindAudioStudio } from "./audio-studio.js";
+import { getStudioAccessToken, STUDIO_GENERATE_URL, STUDIO_SUPABASE_PUBLISHABLE_KEY } from "./studio-auth.js";
 
 const TASKS = {
   concept: {
@@ -270,11 +271,19 @@ export function bindMovieStudio(root, { language = "am", project, onChange = () 
     output.value = "";
     setStatus(language === "am" ? "Hugging Face Gemma 4 Space ጋር በመገናኘት ላይ..." : "Connecting to the Hugging Face Gemma 4 Space...");
     try {
-      const endpoint = movieApiPath(globalThis.location?.hostname || "");
-      const response = await fetch(endpoint, {
+      const accessToken = await getStudioAccessToken();
+      if (!accessToken) {
+        throw new Error(language === "am"
+          ? "AI ለመጠቀም መጀመሪያ Account ፍጠር ወይም Sign in አድርግ።"
+          : "Create an account or sign in before using AI generation.");
+      }
+      const response = await fetch(STUDIO_GENERATE_URL, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "same-origin",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": STUDIO_SUPABASE_PUBLISHABLE_KEY,
+          "Authorization": "Bearer " + accessToken
+        },
         body: JSON.stringify({ task: currentTask, language: currentLanguage, system: messages.system, prompt: messages.user })
       });
       const data = await response.json().catch(() => ({}));
