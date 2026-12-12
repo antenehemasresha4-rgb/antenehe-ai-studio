@@ -95,7 +95,14 @@ Tests cover the department registry, project migration, Ethiopic Unicode, relati
 
 ## Deployment status
 
-**This integration branch is not deployed yet.** The existing Netlify project `antenehe-ai-studio` has no published deploys. Its visitor SSO restriction has been removed at the owner's request so that a future deployment can be public; this setting alone does not publish the site. The Supabase account schema and `studio-generate` Edge Function are active. GitHub `main` and the existing Cloudflare production-hold branch have not been modified. Public release is pending passing CI, configuring Supabase Auth redirect URLs for the final site URL, and creating the first public deployment. The GitHub repository is PUBLIC; public deployment does not hide source code.
+**The online Studio branch has passed CI but is not published yet.** GitHub Actions has verified the production build, all unit tests, six browser viewports, all 19 Film Studio routes, project backup/reload, the Account dialog, and the public AI provider API contracts without running GPU inference.
+
+- The deployment branch is feature/supabase-public-access. GitHub main and cloudflare-production-hold remain unchanged.
+- Netlify has no published deployment and is not the release path because the connected Netlify team has no deployment credits available.
+- Cloudflare has free build minutes available and its workers.dev subdomain is ready. The connected OAuth integration cannot create API tokens, so the first public deployment still requires a least-privilege GitHub Actions secret.
+- See [CLOUDFLARE-PUBLIC-DEPLOY-AM.md](CLOUDFLARE-PUBLIC-DEPLOY-AM.md) for the exact one-time Cloudflare and GitHub setup. The workflow is .github/workflows/deploy-cloudflare.yml.
+- The planned public URL is https://antenehe-ai-studio.antenehemasresha4.workers.dev. It is not live until the deployment workflow reports success.
+- The GitHub repository is PUBLIC. A public website deployment does not hide the source code.
 
 ## License
 
@@ -113,31 +120,6 @@ The Antenehe AI STUDIO application code is MIT licensed. Third-party models, dat
 - Project JSON backup contains edit metadata, not source media bytes. Keep a separate copy of original footage/audio/images.
 - A 5–15 second test export is required before longer renders. Phone heat, RAM, storage and encoder capacity limit feature-length rendering; long exports are not guaranteed on mobile.
 - Advanced colour grading, multicam, keyframe automation, proxies and professional VFX remain outside this lightweight browser editor.
-
-
-## Cloudflare Workers Builds private preview
-
-The Netlify team currently has no operational credits available for deployment. The repo therefore uses Cloudflare Workers Builds and Worker Previews, the recommended Git-connected workflow for new web applications.
-
-- Connect the existing GitHub repository: antenehemasresha4-rgb/antenehe-ai-studio. GitHub currently reports this repo as PUBLIC; Cloudflare Access protects the preview URL but does not hide the repository source.
-- Set cloudflare-production-hold as the Worker production branch. That branch uses a static-only Wrangler config and intentionally publishes only a neutral holding page; it does not expose the Studio or API.
-- Build command: npm run test && npm run check && npm run build. Build output directory: dist. Root directory: repository root. Node version: 22.
-- The actual Studio remains on feature/platinum-film-studio-v1 and is served as a Worker Preview. src/worker.js serves static assets and maps /api/movie-ai to the protected handler. Wrangler Preview config sets APP_MODE=private-preview; production config disables the Movie AI endpoint.
-- Enable Protect with Cloudflare Access in the Workers setup wizard and verify authentication on the Worker Preview URL in an Incognito browser. Worker Previews are public by default unless Access is enabled.
-- Cloudflare Workers Builds supports Git-connected deployments and branch previews. Wrangler 4.135.0+ is required for Worker Previews; this repo pins 4.173.1. Source: https://developers.cloudflare.com/workers/ci-cd/builds/configuration/ https://developers.cloudflare.com/workers/previews/get-started/ https://developers.cloudflare.com/workers/previews/
-- The Studio is not deployed or Access-protected until the owner links the GitHub repo in Cloudflare and completes the Dashboard steps. Do not treat a branch preview URL as private until Access is enabled and tested in a signed-out browser.
-
-
-## Cloudflare Workers Builds — private preview
-
-- Build command: npm run test && npm run check && npm run build
-- Deploy command: npx wrangler deploy
-- Preview command: npx wrangler preview
-- Node.js 22; Wrangler 4.173.1 is pinned in package.json (Cloudflare Previews require 4.135.0+).
-- Production branch cloudflare-production-hold uses wrangler.hold.jsonc and serves only cloudflare-hold.html. It has no Studio API.
-- Preview branch feature/platinum-film-studio-v1 uses wrangler.jsonc; preview vars set APP_MODE=private-preview, while the production vars keep the API disabled.
-- Enable Protect with Cloudflare Access in the Workers setup wizard before sharing a Preview URL. Configure CF_ACCESS_TEAM_DOMAIN and CF_ACCESS_AUD in Preview variables before using Movie Creator.
-- GitHub currently reports this repository as PUBLIC. Cloudflare Access does not hide repository source. Change visibility to Private in GitHub Settings if source confidentiality is required.
 
 
 ## Kaggle AI Film Factory — v0.9.0
