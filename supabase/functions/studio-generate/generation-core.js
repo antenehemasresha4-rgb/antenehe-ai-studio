@@ -33,6 +33,10 @@ export const TASK_TOKEN_BUDGETS = Object.freeze({
 export const CONTINUATION_TOKEN_BUDGET = 1400;
 export const MAX_GENERATION_ROUNDS = 2;
 
+export function getTaskTokenBudget(task) {
+  return TASK_TOKEN_BUDGETS[String(task)] ?? 1400;
+}
+
 export function buildInitialMessages(system, prompt) {
   return [
     { role: "system", content: String(system ?? "") },
