@@ -326,6 +326,7 @@ export async function reserveStudioUsage(feature) {
   const { data: sessionData, error: sessionError } = await client.auth.getSession();
   if (sessionError) throw sessionError;
   if (!sessionData.session?.user) {
+    openAccountDialog();
     return { allowed: false, reason: "signin" };
   }
   const { data, error } = await client.rpc("consume_my_ai_quota", { p_feature: feature });
