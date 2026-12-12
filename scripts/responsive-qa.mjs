@@ -27,7 +27,7 @@ const server = createServer(async (request, response) => {
     const pathname = decodeURIComponent(url.pathname === "/" ? "/index.html" : url.pathname);
     const isSingleFile = pathname === "/__single-file";
     const file = isSingleFile ? resolve("dist-webapp/studio.html") : resolve(root, "." + pathname);
-    if (file !== root && !file.startsWith(root + sep)) {
+    if (!isSingleFile && file !== root && !file.startsWith(root + sep)) {
       response.writeHead(403).end("Forbidden");
       return;
     }
