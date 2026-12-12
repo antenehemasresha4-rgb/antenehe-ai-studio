@@ -1,0 +1,345 @@
+// Supabase-powered account and usage controls for Antenehe AI STUDIO.
+// The publishable key is intended for browser use. Never add a service-role key here.
+export const STUDIO_SUPABASE_URL = "https://bcwctlmhxjclftpgpelf.supabase.co";
+export const STUDIO_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_eLVTiElVdJ2GqpzRtgzJOg_RjV1zTnZ";
+export const STUDIO_GENERATE_URL = STUDIO_SUPABASE_URL + "/functions/v1/studio-generate";
+
+let clientPromise;
+let authSubscription;
+let accountState = {
+  ready: false,
+  connected: false,
+  user: null,
+  role: "public",
+  features: {},
+  error: "",
+};
+
+const $ = selector => document.querySelector(selector);
+const copy = {
+  am: {
+    signIn: "መግቢያ",
+    account: "መለያ",
+    owner: "Owner / ባለቤት",
+    member: "Registered member",
+    guest: "Public guest",
+    signedOut: "እንግዳ ተጠቃሚ ነህ። Local editing፣ prompt tools እና project planning ይጠቀሙ። AI generation ለመጠቀም በኢሜይል ተመዝገብ።",
+    verify: "የማረጋገጫ ኢሜይል ተልኳል። Inbox ክፈት፣ ኢሜይልህን አረጋግጥ፣ ከዚያ ወደ Studio ተመለስ።",
+    signedIn: "በትክክል ገብተሃል።",
+    invalid: "ኢሜይል ወይም password ትክክል አይደለም።",
+    password: "Password ቢያንስ 8 ቁምፊዎች ይኑሩት።",
+    needsLogin: "AI generation ለመጠቀም መጀመሪያ Sign in አድርግ።",
+    ownerQuota: "Owner access: app-level quota የለም። AI provider የራሱ ነፃ ገደብ ግን አለው።",
+    quota: "የዛሬ ነፃ የAI ገደቦች",
+    close: "ዝጋ",
+    signOut: "ውጣ",
+    signInAction: "ግባ",
+    signUpAction: "አዲስ መለያ ፍጠር",
+    ready: "መለያ አገልግሎት ዝግጁ ነው።",
+    serviceError: "የመለያ አገልግሎት አልተገናኘም። Internet እና Supabase setting ፈትሽ።",
+    text: "Text",
+    image: "Image",
+    video: "Video",
+    voice: "Voice",
+    sfx: "Sound FX",
+  },
+  en: {
+    signIn: "Sign in",
+    account: "Account",
+    owner: "Owner",
+    member: "Registered member",
+    guest: "Public guest",
+    signedOut: "You are browsing as a public guest. Local editing, prompt tools and project planning remain available. Sign in for AI generation.",
+    verify: "A verification email was sent. Open your inbox, verify your email, then return to the Studio.",
+    signedIn: "You are signed in.",
+    invalid: "The email or password is incorrect.",
+    password: "Password must contain at least 8 characters.",
+    needsLogin: "Sign in before using AI generation.",
+    ownerQuota: "Owner access: no app-level quota. The AI provider may still enforce its own free limits.",
+    quota: "Today's free AI limits",
+    close: "Close",
+    signOut: "Sign out",
+    signInAction: "Sign in",
+    signUpAction: "Create account",
+    ready: "Account service is ready.",
+    serviceError: "Account service could not connect. Check the internet connection and Supabase settings.",
+    text: "Text",
+    image: "Image",
+    video: "Video",
+    voice: "Voice",
+    sfx: "Sound FX",
+  },
+};
+let language = "am";
+
+function t(key) {
+  return copy[language][key] || copy.en[key] || key;
+}
+
+async function getClient() {
+  if (!clientPromise) {
+    clientPromise = (async () => {
+      const module = await import("https://esm.sh/@supabase/supabase-js@2");
+      return module.createClient(STUDIO_SUPABASE_URL, STUDIO_SUPABASE_PUBLISHABLE_KEY, {
+        auth: {
+          autoRefreshToken: true,
+          persistSession: true,
+          detectSessionInUrl: true,
+          flowType: "pkce",
+        },
+      });
+    })();
+  }
+  return clientPromise;
+}
+
+function setNotice(message, kind = "info") {
+  const node = $("#accountNotice");
+  if (!node) return;
+  node.textContent = message;
+  node.className = "notice " + (kind === "danger" ? "danger" : kind === "good" ? "cloud-good" : "info");
+}
+
+function quotaLine(features, feature, label, limit) {
+  const item = features?.[feature];
+  if (!item) return label + ": " + limit;
+  if (Number(item.daily_limit) === -1) return label + ": Unlimited*";
+  return label + ": " + Math.max(0, Number(item.remaining ?? 0)) + " / " + limit + " left";
+}
+
+function renderAccount() {
+  const button = $("#accountButton");
+  const overlay = $("#accountOverlay");
+  if (button) {
+    button.textContent = accountState.user
+      ? (accountState.role === "owner" ? "Owner" : "Account")
+      : t("signIn");
+    button.title = accountState.user?.email || t("guest");
+  }
+  if (!overlay) return;
+
+  const signedOut = $("#accountSignedOut");
+  const signedIn = $("#accountSignedIn");
+  const identity = $("#accountIdentity");
+  const quota = $("#accountQuota");
+  if (signedOut) signedOut.hidden = Boolean(accountState.user);
+  if (signedIn) signedIn.hidden = !accountState.user;
+
+  if (identity && accountState.user) {
+    const role = accountState.role === "owner" ? t("owner") : t("member");
+    identity.textContent = accountState.user.email + " · " + role;
+  }
+  if (quota && accountState.user) {
+    quota.textContent = accountState.role === "owner"
+      ? t("ownerQuota")
+      : [
+          t("quota"),
+          quotaLine(accountState.features, "text", t("text"), 5),
+          quotaLine(accountState.features, "image", t("image"), 2),
+          quotaLine(accountState.features, "video", t("video"), 1),
+          quotaLine(accountState.features, "voice", t("voice"), 3),
+          quotaLine(accountState.features, "sfx", t("sfx"), 3),
+        ].join(" · ");
+  }
+
+  const status = $("#accountPublicNote");
+  if (status) {
+    status.textContent = accountState.user
+      ? (accountState.role === "owner" ? t("ownerQuota") : t("signedIn"))
+      : t("signedOut");
+  }
+}
+
+async function refreshAccount() {
+  const client = await getClient();
+  const { data: sessionData, error: sessionError } = await client.auth.getSession();
+  if (sessionError) throw sessionError;
+  const user = sessionData.session?.user || null;
+  if (!user) {
+    accountState = { ready: true, connected: true, user: null, role: "public", features: {}, error: "" };
+    renderAccount();
+    return accountState;
+  }
+
+  let status = null;
+  const { data, error } = await client.rpc("get_my_studio_status");
+  if (!error && data && typeof data === "object") status = data;
+
+  accountState = {
+    ready: true,
+    connected: true,
+    user,
+    role: status?.role === "owner" ? "owner" : "member",
+    features: status?.features || {},
+    error: error?.message || "",
+  };
+  renderAccount();
+  return accountState;
+}
+
+function openAccountDialog() {
+  const overlay = $("#accountOverlay");
+  if (!overlay) return;
+  overlay.hidden = false;
+  document.body.classList.add("account-open");
+  renderAccount();
+  $("#accountEmail")?.focus();
+}
+
+function closeAccountDialog() {
+  const overlay = $("#accountOverlay");
+  if (!overlay) return;
+  overlay.hidden = true;
+  document.body.classList.remove("account-open");
+}
+
+function setBusy(busy) {
+  for (const id of ["#accountSignIn", "#accountSignUp", "#accountSignOut"]) {
+    const button = $(id);
+    if (button) button.disabled = busy;
+  }
+}
+
+function showAuthError(error) {
+  const message = error?.message || String(error || t("serviceError"));
+  setNotice(message, "danger");
+}
+
+export async function initStudioAuth() {
+  const button = $("#accountButton");
+  button?.addEventListener("click", openAccountDialog);
+  $("#accountClose")?.addEventListener("click", closeAccountDialog);
+  $("#accountOverlay")?.addEventListener("click", event => {
+    if (event.target?.id === "accountOverlay") closeAccountDialog();
+  });
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && $("#accountOverlay") && !$("#accountOverlay").hidden) {
+      closeAccountDialog();
+    }
+  });
+
+  $("#accountSignIn")?.addEventListener("click", async () => {
+    const email = $("#accountEmail")?.value?.trim().toLowerCase() || "";
+    const password = $("#accountPassword")?.value || "";
+    if (!email || !password) {
+      setNotice("Enter your email and password.", "danger");
+      return;
+    }
+    setBusy(true);
+    try {
+      const client = await getClient();
+      const { error } = await client.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      await refreshAccount();
+      setNotice(t("signedIn"), "good");
+      if ($("#accountPassword")) $("#accountPassword").value = "";
+    } catch (error) {
+      showAuthError(error);
+    } finally {
+      setBusy(false);
+    }
+  });
+
+  $("#accountSignUp")?.addEventListener("click", async () => {
+    const email = $("#accountEmail")?.value?.trim().toLowerCase() || "";
+    const password = $("#accountPassword")?.value || "";
+    if (!email || !password) {
+      setNotice("Enter your email and create a password.", "danger");
+      return;
+    }
+    if (password.length < 8) {
+      setNotice(t("password"), "danger");
+      return;
+    }
+    setBusy(true);
+    try {
+      const client = await getClient();
+      const { data, error } = await client.auth.signUp({
+        email,
+        password,
+        options: { emailRedirectTo: window.location.origin + window.location.pathname },
+      });
+      if (error) throw error;
+      if (data.session) {
+        await refreshAccount();
+        setNotice(t("signedIn"), "good");
+      } else {
+        setNotice(t("verify"), "good");
+      }
+      if ($("#accountPassword")) $("#accountPassword").value = "";
+    } catch (error) {
+      showAuthError(error);
+    } finally {
+      setBusy(false);
+    }
+  });
+
+  $("#accountSignOut")?.addEventListener("click", async () => {
+    setBusy(true);
+    try {
+      const client = await getClient();
+      const { error } = await client.auth.signOut();
+      if (error) throw error;
+      await refreshAccount();
+      setNotice(t("signedOut"), "info");
+    } catch (error) {
+      showAuthError(error);
+    } finally {
+      setBusy(false);
+    }
+  });
+
+  try {
+    const client = await getClient();
+    await refreshAccount();
+    authSubscription = client.auth.onAuthStateChange(() => {
+      // Defer Supabase calls until its auth callback has released its internal lock.
+      queueMicrotask(() => refreshAccount().catch(showAuthError));
+    });
+    setNotice(t("ready"), "good");
+  } catch (error) {
+    accountState = { ready: true, connected: false, user: null, role: "public", features: {}, error: error?.message || String(error) };
+    setNotice(t("serviceError"), "danger");
+    renderAccount();
+  }
+  return accountState;
+}
+
+export function openStudioAccountDialog() {
+  openAccountDialog();
+}
+
+export function setStudioAuthLanguage(nextLanguage = "am") {
+  language = nextLanguage === "en" ? "en" : "am";
+  renderAccount();
+}
+
+export async function getStudioAccessToken() {
+  const client = await getClient();
+  const { data, error } = await client.auth.getSession();
+  if (error) throw error;
+  return data.session?.access_token || null;
+}
+
+export async function reserveStudioUsage(feature) {
+  const client = await getClient();
+  const { data: sessionData, error: sessionError } = await client.auth.getSession();
+  if (sessionError) throw sessionError;
+  if (!sessionData.session?.user) {
+    return { allowed: false, reason: "signin" };
+  }
+  const { data, error } = await client.rpc("consume_my_ai_quota", { p_feature: feature });
+  if (error) throw error;
+  return data || { allowed: false, reason: "quota" };
+}
+
+export async function releaseStudioUsage(feature) {
+  const client = await getClient();
+  const { error } = await client.rpc("release_my_ai_quota", { p_feature: feature });
+  if (error) throw error;
+}
+
+export async function getStudioAuthState() {
+  await refreshAccount();
+  return { ...accountState };
+}
