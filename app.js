@@ -1,3 +1,4 @@
+import {initStudioAuth,setStudioAuthLanguage} from "./studio-auth.js";
 import {renderCloudMediaLab,bindCloudMediaLab} from "./cloud-media-lab.js";
 import {renderMovieStudio,bindMovieStudio} from "./movie-studio.js";
 import {renderVideoEditor,bindVideoEditor,destroyVideoEditor} from "./video-editor.js";
@@ -297,6 +298,7 @@ function setNavOpen(open){
 }
 function go(next){if(view==="editor"&&next!=="editor")destroyVideoEditor();view=next;editing=null;render();setNavOpen(false);window.scrollTo(0,0)}
 function wireChrome(){
+ void initStudioAuth().catch(error=>console.error("Supabase account initialization failed:",error));
  document.addEventListener("keydown",event=>{
   if(event.key!=="Escape")return;
   if(pendingSampleLoad){pendingSampleLoad=false;render();app.querySelector('[data-action="load-sample"]')?.focus();return;}
@@ -317,6 +319,7 @@ function wireChrome(){
  };
  $("#langToggle").onclick=()=>{
   language=language==="am"?"en":"am";document.documentElement.lang=language;
+  setStudioAuthLanguage(language);
   $("#langToggle").textContent=language==="am"?"EN":"አማ";
   document.querySelectorAll(".nav-item span[data-am]").forEach(el=>el.textContent=el.dataset[language]);
   document.querySelectorAll("[data-mobile-go] small[data-am]").forEach(el=>el.textContent=el.dataset[language]);
