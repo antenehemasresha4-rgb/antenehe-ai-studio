@@ -148,3 +148,22 @@ test("Cloudflare Movie API refuses oversized requests after Access validation", 
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test("Cloudflare Movie API accepts an Access team domain typed without https://", async () => {
+  const originalFetch = globalThis.fetch;
+  const { token, jwk } = await createAccessToken();
+  globalThis.fetch = async url => String(url).endsWith("/cdn-cgi/access/certs")
+    ? new Response(JSON.stringify({ keys: [jwk] }), { status: 200 })
+    : new Response(JSON.stringify({ choices: [{ message: { content: "ok" } }] }), { status: 200 });
+  try {
+    const response = await onRequest({
+      request: request({ ...goodBody, task: "shell" }, { "cf-access-jwt-assertion": token }),
+      env: { APP_MODE: "private-preview", CF_ACCESS_TEAM_DOMAIN: accessDomain.replace(/^https:\/\//, ""), CF_ACCESS_AUD: accessAud }
+    });
+    // 400 (unknown task) proves the JWT passed; a bad domain would give 403.
+    assert.equal(response.status, 400);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
