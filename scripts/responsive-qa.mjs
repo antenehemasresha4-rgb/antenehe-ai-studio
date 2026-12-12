@@ -65,7 +65,7 @@ try {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const page = await context.newPage();
   page.on("console", message => { if (message.type() === "error") browserErrors.push(message.text()); });
-  page.on("pageerror", error => pageErrors.push(error.message));
+  page.on("pageerror", error => pageErrors.push(error.stack || error.message));
 
   const response = await page.goto(baseUrl, { waitUntil: "domcontentloaded" });
   results.http = response?.status();
@@ -127,7 +127,7 @@ try {
   const singleErrors = [];
   const externalRequests = [];
   singlePage.on("console", message => { if (message.type() === "error") singleErrors.push(message.text()); });
-  singlePage.on("pageerror", error => singleErrors.push(error.message));
+  singlePage.on("pageerror", error => singleErrors.push(error.stack || error.message));
   await singlePage.route("https://**/*", route => {
     externalRequests.push(route.request().url());
     return route.abort();
