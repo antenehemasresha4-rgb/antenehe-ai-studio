@@ -38,9 +38,9 @@ grant all on table private.owner_allowlist to service_role;
 alter table public.profiles enable row level security;
 alter table public.ai_usage_daily enable row level security;
 
-insert into private.owner_allowlist(email)
-values ('antenehemasresha4@gmail.com')
-on conflict(email) do nothing;
+-- Add the owner's verified email to this private allowlist using the Supabase
+-- SQL Editor in the project dashboard. Do not commit owner email addresses to
+-- this public repository. The current live project has already been configured.
 
 create or replace function private.sync_studio_profile_role()
 returns trigger
