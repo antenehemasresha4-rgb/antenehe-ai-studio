@@ -148,10 +148,10 @@ export function renderMovieStudio(language = "am", project = {}) {
       <div><div class="eyebrow">ANTENEHE AI FILM FACTORY · AMHARIC FIRST</div>
       <h1>${am ? "AI Movie Creator" : "AI Movie Creator"}</h1>
       <p>${am ? "ከታሪክ ሀሳብ እስከ screenplay፣ characters፣ scenes፣ storyboard እና cinematic prompts ድረስ በአንድ የሥራ ቦታ ላይ ስራ።" : "Develop a film from concept to screenplay, characters, scenes, storyboards and cinematic prompts in one workspace."}</p></div>
-      <div class="head-actions"><span class="tag info">Gemma 4 E4B · Hugging Face</span><span class="tag good">Amharic / English</span></div>
+      <div class="head-actions"><span class="tag info">AI WRITING ENGINE</span><span class="tag good">Amharic / English</span></div>
     </div>
     <div class="notice info"><strong>${am ? "የAI ጽሑፍ ሞዴል" : "AI writing engine"}:</strong>
-      ${am ? "Gemma 4 E4B በHugging Face Space ላይ ይሠራል። ነፃ ZeroGPU quota ውስን ነው፤ Space ሊጠብቅ ወይም ሊቆም ይችላል። የAI ምላሽ ካልመጣ prompt አውጥተህ በእጅ ማስኬድ ትችላለህ።" : "Gemma 4 E4B runs on a Hugging Face Space. Free ZeroGPU quota is limited and the Space may queue or be unavailable. A prompt export fallback is provided."}
+      ${am ? "የAI ጽሑፍ ሞዴሉ በአማርኛና በእንግሊዝኛ የፊልም ልማት ይደግፋል። የርቀት አገልግሎቱ በብዛት ጊዜ ወረፋ ሊኖረው ወይም ለጊዜው ሊቋረጥ ይችላል። ካልተገናኘ Build Prompt ተጠቅመህ ሥራህን ቀጥል።" : "The writing engine supports Amharic and English film development. Remote service capacity can vary and requests may queue or temporarily fail. Use Build prompt only as a manual fallback."}
     </div>
     <section class="panel">
       <div class="panel-head"><h2>1. ${am ? "የፊልም ሀሳብና ተግባር" : "Film brief and task"}</h2>
@@ -162,12 +162,11 @@ export function renderMovieStudio(language = "am", project = {}) {
       </div>
       <div class="field"><label for="movieDirection">${am ? "የታሪክ ሀሳብ / የተወሰነ ትዕይንት / ተጨማሪ መመሪያ" : "Story idea / selected scene / creative direction"}</label>
       <textarea id="movieDirection" rows="7" maxlength="14000" placeholder="${am ? "ምሳሌ፦ በአዲስ አበባ የሚኖር ወጣት በአንድ ቀን የሚያደርገው ውሳኔ ሕይወቱን ይቀይራል..." : "Example: A young person in Addis Ababa makes one decision that changes their life..." }"></textarea>
-      <small>${am ? "AI የተመረጠውን ተግባር፣ Project context (logline, synopsis, characters, scenes, screenplay excerpt) እና እዚህ የምታስገባውን መመሪያ ወደ public Hugging Face Space ይልካል። ሚስጥራዊ ወይም የደንበኛ ጽሑፍ ካለ ከመላክ በፊት አስወግድ።" : "The selected task, project context (logline, synopsis, characters, scenes and a screenplay excerpt) and your brief are sent to a public Hugging Face Space. Remove confidential or client-owned text before sending it."}</small>
+      <small>${am ? "የተመረጠው ተግባር፣ አስፈላጊው Project context እና የምታስገባው መመሪያ ለAI generation ወደ ውጭ ያለ አገልግሎት ይላካሉ። ሚስጥራዊ ወይም የደንበኛ ውሂብን ከመላክ በፊት ፈቃድና የPrivacy ሁኔታ አረጋግጥ።" : "The selected task, relevant project context and your brief are sent to an external AI service for generation. Review privacy requirements and remove confidential or client-owned content before submission."}</small>
       </div>
       <div class="form-actions">
         <button class="button" id="movieGenerate">✦ ${am ? "AI አሁን አስራ" : "Generate with AI"}</button>
         <button class="button button-ghost" id="movieBuildPrompt">${am ? "Prompt አዘጋጅ" : "Build prompt only"}</button>
-        <a class="button button-ghost" href="https://huggingface.co/spaces/kenken999/gemma-4-e4b-it-gm" target="_blank" rel="noopener noreferrer">${am ? "Hugging Face Space ክፈት ↗" : "Open Hugging Face Space ↗"}</a>
       </div>
     </section>
     <section class="panel">
@@ -187,10 +186,10 @@ export function renderMovieStudio(language = "am", project = {}) {
       <section class="panel"><div class="panel-head"><h2>3. ${am ? "የተቀመጡ AI Drafts" : "Saved AI drafts"}</h2><span class="tag info">${(project.aiDrafts ?? []).length}</span></div>
       <div id="movieDraftList" class="list">${draftList || '<div class="empty">' + (am ? "ገና Draft አልተቀመጠም።" : "No saved drafts yet.") + '</div>'}</div></section>
       <section class="panel"><div class="panel-head"><h2>4. ${am ? "የምስል፣ ድምፅና ቪዲዮ መሣሪያዎች" : "Image, voice and video tools"}</h2></div>
-      <p>${am ? "እነዚህ የሚረዱ የHugging Face hosted tools ናቸው። በእያንዳንዱ Space ውስጥ ውሂብ ወደ ሶስተኛ ወገን ይላካል፤ ለግል ወይም ለደንበኛ ውሂብ ከመጠቀም በፊት የSpace ባለቤትና የLicense ሁኔታ ፈትሽ።" : "These are hosted Hugging Face tools. Each Space receives its own input; check ownership and licensing before sending private or client material."}</p>
+      <p>${am ? "የImage፣ Voice እና Sound መሳሪያዎች ከተዋቀሩ የርቀት AI አገልግሎቶች ጋር ይሰራሉ። አስፈላጊው ጽሑፍና ፋይል ብቻ ይላካል፤ ሚስጥራዊ የደንበኛ ውሂብን ያለ ፈቃድ አትላክ።" : "Image, voice and sound tools use configured remote AI services. Only the required prompts and media are sent; do not submit confidential client material without permission."}</p>
       <div class="list">
         <div class="list-row"><div><strong>AI Media Lab · FLUX / Wan2.2</strong><small>${am ? "በዚህ App ውስጥ የሚገናኝ image generation እና image-to-video" : "Integrated image generation and image-to-video inside this app"}</small></div><button class="button button-small button-ghost" id="movieOpenMedia">${am ? "ክፈት" : "Open"}</button></div>
-        <div class="list-row"><div><strong>Amharic Voice-over · OmniVoice specialist (in-app Audio Studio)</strong><small>${am ? "OmniVoice Amharic Specialist በAudio Studio ውስጥ ይሠራል፤ ድምፁን ፈትሽ" : "Integrated OmniVoice Amharic specialist; review pronunciation and quality"}</small></div><a class="button button-small button-ghost" href="https://huggingface.co/spaces/Professor/epfl-light-tts-comparison" target="_blank" rel="noopener noreferrer">${am ? "ክፈት ↗" : "Open ↗"}</a></div>
+        <div class="list-row"><div><strong>Amharic Voice-over · OmniVoice specialist (in-app Audio Studio)</strong><small>${am ? "OmniVoice Amharic Specialist በAudio Studio ውስጥ ይሠራል፤ ድምፁን ፈትሽ" : "Integrated OmniVoice Amharic specialist; review pronunciation and quality"}</small></div><a class="button button-small button-ghost" href="https://huggingface.co/spaces/Professor/epfl-light-tts-comparison" target="_blank" rel="noopener noreferrer">${am ? "የሞዴል መረጃ ↗" : "Technical details ↗"}</a></div>
         <div class="list-row"><div><strong>Sound Effects · MOSS v2 (in-app Audio Studio)</strong><small>${am ? "MOSS SoundEffect በAudio Studio ውስጥ እስከ 30 ሰከንድ ያመነጫል" : "Integrated MOSS v2 ambient and Foley sound generation; up to 30 seconds"}</small></div><a class="button button-small button-ghost" href="https://huggingface.co/spaces/OpenMOSS-Team/MOSS-SoundEffect-v2.0" target="_blank" rel="noopener noreferrer">${am ? "ክፈት ↗" : "Open ↗"}</a></div>
       </div>
       <div class="notice warn">${am ? "የተሟላ final film በአንድ Generate አይወጣም። Scene-by-scene assets አዘጋጅ፣ ከዚያ Post-production ውስጥ በvideo editor አዋህድ።" : "A finished movie is not produced by one Generate click. Create scene-by-scene assets, then assemble them in a video editor during post-production."}</div>
@@ -276,7 +275,7 @@ export function bindMovieStudio(root, { language = "am", project, onChange = () 
     $("#movieBuildPrompt").disabled = true;
     outputReady(false);
     output.value = "";
-    setStatus(language === "am" ? "Hugging Face Gemma 4 Space ጋር በመገናኘት ላይ..." : "Connecting to the Hugging Face Gemma 4 Space...");
+    setStatus(language === "am" ? "የAI ጽሑፍ አገልግሎት ጋር በመገናኘት ላይ..." : "Connecting to the AI writing service...");
     try {
       const accessToken = await getStudioAccessToken();
       const headers = {
