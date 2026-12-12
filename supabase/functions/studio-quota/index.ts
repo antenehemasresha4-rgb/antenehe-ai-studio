@@ -123,7 +123,7 @@ Deno.serve(async (request: Request) => {
     if (data?.allowed !== true) {
       return json({
         ok: false,
-        error: "Your free daily limit for this AI tool has been reached. Try again tomorrow.",
+        error: "Your daily usage allowance for this AI tool has been reached. Try again tomorrow.",
         quota: data,
       }, 429);
     }
@@ -153,7 +153,7 @@ Deno.serve(async (request: Request) => {
   if (data?.allowed !== true) {
     return json({
       ok: false,
-      error: "Your free guest limit for this AI tool has been used today. Sign in for larger daily limits.",
+      error: "Your daily guest allowance for this AI tool has been used. Sign in for higher daily usage limits.",
       quota: data,
     }, 429);
   }
