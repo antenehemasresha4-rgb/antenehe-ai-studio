@@ -1,0 +1,21 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const source = await readFile(new URL("../sw.js", import.meta.url), "utf8");
+
+test("service worker rotates the app-shell cache to evict stale frontend assets", () => {
+  assert.match(source, /antenehe-studio-shell-v14/);
+});
+
+test("service worker revalidates resources and checks CSS and JavaScript MIME types", () => {
+  assert.match(source, /new Request\(request, \{ cache: "reload" \}\)/);
+  assert.match(source, /path\.endsWith\("\.css"\).*type\.includes\("text\/css"\)/s);
+  assert.match(source, /path\.endsWith\("\.js"\).*type\.includes\("javascript"\)/s);
+});
+
+test("service worker never uses index.html as a fallback for a failed CSS or JavaScript request", () => {
+  assert.match(source, /if \(isNavigation\) \{[\s\S]*?caches\.match\("\.\/index\.html"\)/);
+  assert.doesNotMatch(source, /catch\s*\([^)]*\)\s*=>\s*caches\.match\("\.\/index\.html"\)/);
+  assert.match(source, /Studio asset unavailable while offline/);
+});
