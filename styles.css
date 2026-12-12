@@ -68,3 +68,14 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .ve-summary{display:flex;justify-content:space-between;align-items:center;margin-top:12px;color:var(--muted);font-size:11px}.ve-summary strong{color:var(--text);font:14px ui-monospace,monospace}.ve-export-row{display:flex;justify-content:space-between;align-items:center;gap:12px}.ve-export-row .button{min-height:48px}.ve-progress{height:10px;background:#263548;border-radius:20px;overflow:hidden;margin-top:14px}.ve-progress>div{height:100%;width:0;background:linear-gradient(90deg,#4b9b8d,#ddbd80);transition:width .2s}
 @media(max-width:780px){.ve-main-grid{grid-template-columns:minmax(0,1fr)}.ve-cap-grid{grid-template-columns:1fr}.ve-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.ve-clip-actions button{flex:1 1 calc(50% - 6px);min-height:42px}.ve-transport button{flex:1}.ve-export-row{align-items:stretch;flex-direction:column}.ve-export-row .button{width:100%}}
 @media(prefers-reduced-motion:reduce){.ve-progress>div{transition:none}}
+
+
+/* Sample project confirmation and empty-state offer. */
+.sample-offer{margin-top:16px;border-color:#3b5e7c}
+.sample-offer .panel-head{align-items:center;flex-wrap:wrap}
+.sample-confirm-backdrop{position:fixed;inset:0;z-index:1000;background:rgba(3,8,15,.82);display:grid;place-items:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
+.sample-confirm{width:min(100%,520px);max-height:calc(100dvh - 32px);overflow:auto;box-shadow:0 24px 80px rgba(0,0,0,.42);margin:0}
+.sample-confirm .form-actions{display:flex;flex-wrap:wrap;gap:10px}
+.sample-confirm .form-actions .button{min-height:44px;flex:1 1 150px}
+.head-actions [data-action="load-sample"]{min-height:44px}
+@media(max-width:420px){.sample-confirm{padding:16px}.sample-confirm .form-actions .button{width:100%;flex-basis:100%}}
