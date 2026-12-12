@@ -15,7 +15,7 @@ This branch adds account access and server-controlled AI quotas without moving f
 - `studio-generate` and `studio-quota` are Supabase Edge Functions. They disable gateway JWT verification only because they verify member tokens themselves and apply IP-hash quotas to anonymous guest requests; requests still require the project's publishable API key.
 
 ## Required Auth dashboard settings
-Before opening sign-up to the public:
+Before public sign-up is enabled:
 1. In Supabase Dashboard → Authentication → Sign In / Providers, enable Email/password sign-in.
 2. Keep email confirmation enabled. Do not disable confirmation.
 3. In Authentication → URL Configuration, set the Site URL to:
@@ -23,15 +23,6 @@ Before opening sign-up to the public:
 4. Add this exact URL to the Redirect URLs allowlist:
    `https://antenehe-ai-studio.antenehemasresha4.workers.dev/`
 5. Send one test sign-up and confirm the redirect returns to the Studio.
-
-Before opening sign-up to the public:
-1. In Supabase Dashboard → Authentication → Sign In / Providers, enable Email/password sign-in.
-2. Keep email confirmation enabled. Do not disable confirmation.
-3. In Authentication → URL Configuration, set the Site URL to the deployed public Studio URL.
-4. Add the exact deployed Studio URL (and any required callback path) to the Redirect URLs allowlist. Do not add broad wildcard domains unless they are specifically required and reviewed.
-5. Send one test sign-up and confirm the redirect returns to the Studio.
-
-The public deployment URL must be known before completing steps 3–4. A protected preview URL is not a public production URL.
 
 ## Owner account
 The owner's verified email address has been added to the private database owner allowlist. It is deliberately not repeated in this public repository.
