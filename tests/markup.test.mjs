@@ -114,3 +114,37 @@ test("Android quick dock routes to core sections and opens the full navigation",
  assert.ok(css.includes("env(safe-area-inset-bottom)"));
  assert.ok(css.includes("@media(prefers-color-scheme:light)"));
 });
+
+
+test("Cross-device PWA icons include Android sizes, maskable support and iOS touch icon",()=>{
+ const manifest=JSON.parse(readFileSync(new URL("../manifest.json",import.meta.url),"utf8"));
+ const icons=manifest.icons;
+ assert.ok(icons.some(icon=>icon.src==="./assets/app-icon-192.png"&&icon.sizes==="192x192"&&icon.type==="image/png"));
+ assert.ok(icons.some(icon=>icon.src==="./assets/app-icon-512.png"&&icon.sizes==="512x512"&&icon.purpose==="maskable"));
+ assert.ok(existsSync(new URL("../assets/app-icon-192.png",import.meta.url)));
+ assert.ok(existsSync(new URL("../assets/app-icon-512.png",import.meta.url)));
+ assert.ok(existsSync(new URL("../assets/apple-touch-icon.png",import.meta.url)));
+ assert.ok(html.includes('rel="apple-touch-icon"'));
+ const worker=readFileSync(new URL("../sw.js",import.meta.url),"utf8");
+ for(const icon of ["app-icon-192.png","app-icon-512.png","apple-touch-icon.png"])assert.ok(worker.includes(icon));
+});
+
+test("responsive UX supports phone, tablet, desktop, light/dark and reduced motion",()=>{
+ for(const breakpoint of ["max-width:1120px","max-width:780px","max-width:420px","max-width:360px"])assert.ok(css.includes(breakpoint));
+ assert.ok(css.includes("@media(min-width:781px)"));
+ assert.ok(css.includes("@media(prefers-color-scheme:light)"));
+ assert.ok(css.includes("@media(prefers-reduced-motion:reduce)"));
+ assert.ok(css.includes("min-height:44px"));
+ assert.ok(css.includes("env(safe-area-inset-bottom)"));
+ assert.ok(css.includes(".sidebar-backdrop[hidden]"));
+ assert.ok(html.includes('media="(prefers-color-scheme: dark)"'));
+ assert.ok(html.includes('media="(prefers-color-scheme: light)"'));
+});
+
+test("mobile navigation has keyboard dismissal and accessible expanded state",()=>{
+ assert.ok(html.includes('aria-controls="sidebar"'));
+ assert.ok(html.includes('aria-expanded="false"'));
+ assert.ok(app.includes('button?.setAttribute("aria-expanded",String(open))'));
+ assert.ok(app.includes('if(event.key!=="Escape")return;'));
+ assert.ok(app.includes('$("#sidebarBackdrop").onclick=()=>setNavOpen(false)'));
+});
