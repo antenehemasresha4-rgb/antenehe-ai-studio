@@ -59,7 +59,7 @@ export function makeKaggleManifest(project) {
     projectSchemaVersion: Number(project.schemaVersion || 1),
     language: project.language || "am",
     genre: project.genre || "",
-    targetDurationMinutes: 30,
+    targetDurationMinutes: Number(project.targetDurationMinutes || 30),
     projectJson: "project.json",
     screenplay: "screenplay.fountain",
     storyboardPrompts: "storyboard-prompts.csv",
