@@ -23,11 +23,11 @@ const result = await build({
   minify: true, target: "es2022", legalComments: "none", plugins: [patchRemoteImports],
   define: { "process.env.NODE_ENV": '"production"' }
 });
-const js = result.outputFiles[0].text.replace(/<\\/script/gi, "<\\\\/script");
+const js = result.outputFiles[0].text.replace(/<\/script/gi, "<\\/script");
 let html = readFileSync("index.html", "utf8");
 const css = readFileSync("styles.css", "utf8");
 html = html
-  .replace(/\\s*<link rel="manifest"[^>]*>/, "")
+  .replace(/\s*<link rel="manifest"[^>]*>/, "")
   .replace(/<link rel="stylesheet"[^>]*>/, "<style>" + css + "</style>")
   .replace('<script type="module" src="./app.js"></script>', "<script>" + js + "</script>");
 mkdirSync("dist-webapp", { recursive: true });
