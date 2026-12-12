@@ -106,6 +106,7 @@ function render(){
  const title=titleForView[view]||["",""];
  $("#viewTitle").textContent=title[language==="am"?0:1];
  document.querySelectorAll(".nav-item[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
+ document.querySelectorAll("[data-mobile-go]").forEach(b=>b.classList.toggle("active",b.dataset.mobileGo===view));
  const pages={overview:renderOverview,media:()=>renderCloudMediaLab(language,project),director:renderDirector,movie:()=>renderMovieStudio(language,project),writers:renderWriters,screenplay:renderScreenplay,characters:renderCharacters,storyboard:renderStoryboard,cinematography:renderCinematography,locations:renderLocations,production:renderProduction,sound:renderSound,post:renderPost,vfx:renderVfx,localization:renderLocalization,quality:renderQuality,marketing:renderMarketing,finance:renderFinance,editor:()=>renderVideoEditor(language,project),settings:renderSettings};
  app.innerHTML=(pages[view]||renderOverview)();
  bindPage();
@@ -302,6 +303,8 @@ function wireChrome(){
   setNavOpen(false);
  });
  document.querySelectorAll(".nav-item[data-view]").forEach(b=>b.onclick=()=>go(b.dataset.view));
+ document.querySelectorAll("[data-mobile-go]").forEach(b=>b.onclick=()=>go(b.dataset.mobileGo));
+ document.querySelector("[data-mobile-more]")?.addEventListener("click",()=>setNavOpen(!$("#sidebar").classList.contains("open")));
  $("#mobileMenu").onclick=()=>setNavOpen(!$("#sidebar").classList.contains("open"));
  $("#sidebarBackdrop").onclick=()=>setNavOpen(false);
  $("#exportProject").onclick=backup;
@@ -316,6 +319,7 @@ function wireChrome(){
   language=language==="am"?"en":"am";document.documentElement.lang=language;
   $("#langToggle").textContent=language==="am"?"EN":"አማ";
   document.querySelectorAll(".nav-item span[data-am]").forEach(el=>el.textContent=el.dataset[language]);
+  document.querySelectorAll("[data-mobile-go] small[data-am]").forEach(el=>el.textContent=el.dataset[language]);
   render();
  };
 }
