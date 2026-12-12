@@ -49,10 +49,10 @@ test("studio-generate continues incomplete Gemma output and only accepts a marke
   assert.match(generationCoreSource, /outline: 1700/);
   assert.match(generationCoreSource, /screenplay: 1800/);
   assert.match(generationCoreSource, /COMPLETION REQUIREMENT/);
-  assert.match(generateSource, /buildInitialMessages\\(system, prompt\\)/);
-  assert.match(generateSource, /buildContinuationMessages\\(system, prompt, combinedContent\\)/);
+  assert.ok(generateSource.includes("buildInitialMessages(system, prompt)"));
+  assert.ok(generateSource.includes("buildContinuationMessages(system, prompt, combinedContent)"));
   assert.match(generateSource, /MAX_GENERATION_ROUNDS/);
-  assert.match(generateSource, /hasCompletionMarker\\(combinedContent\\)/);
+  assert.ok(generateSource.includes("hasCompletionMarker(combinedContent)"));
   assert.match(generateSource, /truncated: true/);
   assert.match(generateSource, /quotaRefunded: true/);
   assert.doesNotMatch(generateSource, /partialContent/);
