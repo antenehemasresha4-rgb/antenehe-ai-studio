@@ -42,22 +42,42 @@ Deno.serve(async (request: Request) => {
   }
 
   const authHeader = request.headers.get("Authorization") ?? "";
-  const token = authHeader.match(/^Bearer\s+(.+)$/i)?.[1] ?? "";
-  if (!token || token.length > 12000) {
-    return json({ ok: false, error: "Sign in to use AI generation." }, 401);
+  const token = authHeader.match(/^Bearer\\s+(.+)$/i)?.[1] ?? "";
+  if (authHeader && (!token || token.length > 12000)) {
+    return json({ ok: false, error: "Invalid authorization header." }, 401);
   }
 
   const admin = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   });
 
-  const { data: authData, error: authError } = await admin.auth.getUser(token);
-  const user = authData?.user;
-  if (authError || !user) {
-    return json({ ok: false, error: "Your session is invalid or expired. Sign in again." }, 401);
-  }
-  if (!user.email_confirmed_at) {
-    return json({ ok: false, error: "Verify your email before using AI generation." }, 403);
+  let user: { id: string; email_confirmed_at?: string | null } | null = null;
+  let guestIpHash: string | null = null;
+
+  if (token) {
+    const { data: authData, error: authError } = await admin.auth.getUser(token);
+    user = authData?.user ?? null;
+    if (authError || !user) {
+      return json({ ok: false, error: "Your session is invalid or expired. Sign in again." }, 401);
+    }
+    if (!user.email_confirmed_at) {
+      return json({ ok: false, error: "Verify your email before using AI generation." }, 403);
+    }
+  } else {
+    // Trust the IP header injected by Supabase's API Gateway, not a client
+    // supplied X-Forwarded-For value. Store only a keyed SHA-256 digest.
+    const ip = request.headers.get("cf-connecting-ip")?.trim() ?? "";
+    if (!ip || ip.length > 128) {
+      return json({ ok: false, error: "Guest rate limiting is temporarily unavailable. Sign in to continue." }, 503);
+    }
+    const digest = await crypto.subtle.digest(
+      "SHA-256",
+      new TextEncoder().encode(ip + ":" + serviceRoleKey),
+    );
+    guestIpHash = Array.from(
+      new Uint8Array(digest),
+      value => value.toString(16).padStart(2, "0"),
+    ).join("");
   }
 
   const contentLength = Number(request.headers.get("content-length") || 0);
@@ -100,18 +120,27 @@ Deno.serve(async (request: Request) => {
     return json({ ok: false, error: "Creative brief is missing or too long." }, 400);
   }
 
-  const { data: quota, error: quotaError } = await admin.rpc("consume_ai_quota", {
-    p_user_id: user.id,
-    p_feature: "text",
-  });
+  const quotaResult = user
+    ? await admin.rpc("consume_ai_quota", { p_user_id: user.id, p_feature: "text" })
+    : await admin.rpc("consume_guest_ai_quota", { p_ip_hash: guestIpHash, p_feature: "text" });
+  const quota = quotaResult.data;
+  const quotaError = quotaResult.error;
+
   if (quotaError || quota?.allowed !== true) {
     if (quotaError) {
-      console.error(JSON.stringify({ event: "quota_check_failed", user_id: user.id, message: quotaError.message }));
+      console.error(JSON.stringify({
+        event: "quota_check_failed",
+        user_id: user?.id ?? null,
+        visitor_type: user ? "member" : "guest",
+        message: quotaError.message,
+      }));
       return json({ ok: false, error: "Could not verify AI usage limits. Try again later." }, 503);
     }
     return json({
       ok: false,
-      error: "Your free daily AI text limit has been reached. Try again tomorrow.",
+      error: user
+        ? "Your free daily AI text limit has been reached. Try again tomorrow."
+        : "Your free guest AI text limit has been used today. Sign in for a larger daily limit.",
       quota,
     }, 429);
   }
@@ -120,12 +149,16 @@ Deno.serve(async (request: Request) => {
   const refund = async () => {
     if (!charged) return;
     charged = false;
-    const { error } = await admin.rpc("release_ai_quota", {
-      p_user_id: user.id,
-      p_feature: "text",
-    });
-    if (error) {
-      console.error(JSON.stringify({ event: "quota_refund_failed", user_id: user.id, message: error.message }));
+    const refundResult = user
+      ? await admin.rpc("release_ai_quota", { p_user_id: user.id, p_feature: "text" })
+      : await admin.rpc("release_guest_ai_quota", { p_ip_hash: guestIpHash, p_feature: "text" });
+    if (refundResult.error) {
+      console.error(JSON.stringify({
+        event: "quota_refund_failed",
+        user_id: user?.id ?? null,
+        visitor_type: user ? "member" : "guest",
+        message: refundResult.error.message,
+      }));
     }
   };
 
