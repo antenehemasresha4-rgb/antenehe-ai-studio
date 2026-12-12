@@ -278,3 +278,19 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 /* Ensure hidden dialog/navigation backdrops are removed from layout and hit testing. */
 .sidebar-backdrop[hidden]{display:none!important}
 @media(min-width:781px){.sidebar-backdrop{display:none!important}}
+
+
+/* Supabase account access dialog */
+.account-overlay[hidden]{display:none!important}
+.account-overlay{position:fixed;inset:0;z-index:120;display:grid;place-items:center;padding:18px;background:rgba(3,8,14,.76);backdrop-filter:blur(12px)}
+.account-dialog{width:min(520px,100%);max-height:min(88vh,760px);overflow:auto;padding:22px;border:1px solid var(--line2);border-radius:18px;background:linear-gradient(155deg,#172536,#0d1520 68%);box-shadow:0 28px 90px #0009}
+.account-dialog-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:14px}
+.account-dialog-head h2{margin:7px 0 0;font-size:22px}
+.account-public-note{line-height:1.7;font-size:12px;margin:0 0 17px}
+.account-dialog .field{margin:12px 0}
+.account-dialog .field input{width:100%;min-height:42px;padding:10px 12px;border:1px solid var(--line2);border-radius:9px;background:#0a111a;color:var(--text)}
+.account-actions{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}
+.account-notice{margin:16px 0 12px;line-height:1.65;overflow-wrap:anywhere}
+.account-dialog>small{display:block;line-height:1.65;margin-top:12px}
+body.account-open{overflow:hidden}
+@media(max-width:780px){.topbar{padding-left:12px;padding-right:12px}.top-actions{gap:5px}.account-button{min-height:32px;padding:6px 8px;font-size:10px}.autosave{display:none}.account-dialog{padding:18px}}
