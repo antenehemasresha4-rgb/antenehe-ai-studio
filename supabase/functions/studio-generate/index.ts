@@ -194,7 +194,7 @@ Deno.serve(async (request: Request) => {
             content: [
               prompt,
               "COMPLETION REQUIREMENT: Produce a complete, useful answer. Prefer concise complete sections over a long answer cut off halfway through a section. Do not stop in the middle of a sentence or list item. When the whole requested answer is finished, put the exact marker " + COMPLETION_MARKER + " on its own final line. Do not write this marker anywhere else.",
-            ].join("\\n\\n"),
+            ].join("\n\n"),
           },
         ],
         temperature: 0.7,

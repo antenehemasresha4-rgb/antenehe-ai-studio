@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { readFileSync } from "node:fs";
 
 const authSource = await readFile(new URL("../studio-auth.js", import.meta.url), "utf8");
 const quotaSource = await readFile(new URL("../supabase/functions/studio-quota/index.ts", import.meta.url), "utf8");
@@ -48,7 +49,8 @@ test("studio-generate uses larger task-aware output budgets and validates full c
   assert.match(generateSource, /COMPLETION REQUIREMENT/);
   assert.match(generateSource, /trimmedContent\.endsWith\(COMPLETION_MARKER\)/);
   assert.match(generateSource, /truncated: true/);
-  assert.match(generateSource, /await refund\(\);[\\s\\S]*?truncated: true/);
+  assert.match(generateSource, /if \(!trimmedContent\.endsWith\(COMPLETION_MARKER\)\)/);
+  assert.match(generateSource, /quotaRefunded: true/);
 });
 
 test("movie creator never saves or applies an incomplete AI response as a completed draft", () => {
