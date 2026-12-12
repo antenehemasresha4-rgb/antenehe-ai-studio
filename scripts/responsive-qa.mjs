@@ -90,7 +90,8 @@ try {
       scope: manifest.scope,
       activeServiceWorker: Boolean(registration.active),
       cacheName: name,
-      cachedShell: keys.includes(new URL("./index.html", location.href).pathname),\n      canonicalOfflineIndex: Boolean(cache && await cache.match("./index.html")),
+      cachedShell: keys.includes(new URL("./index.html", location.href).pathname),
+      canonicalOfflineIndex: Boolean(cache && await cache.match("./index.html")),
       iconChecks
     };
   });
