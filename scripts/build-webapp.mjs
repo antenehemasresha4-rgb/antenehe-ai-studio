@@ -61,11 +61,15 @@ html = html
   .replace('<script type="module" src="./app.js"></script>', "<script>" + js + "</script>");
 const bundleTagStart = html.indexOf("<script>");
 const bundleTagEnd = html.indexOf("</script>", bundleTagStart);
+const inlineEndOffset = bundleTagEnd - bundleTagStart - 8;
 console.log("SINGLE_FILE_SCRIPT_BOUNDARY", JSON.stringify({
   bundleLength: js.length,
-  inlineLength: bundleTagEnd - bundleTagStart - 8,
+  inlineLength: inlineEndOffset,
   unescapedCloseTags: leftoverCloseTags,
   moduleTagRemainder: html.indexOf('<script type="module" src="./app.js">'),
+  closeContext: js.slice(Math.max(0, inlineEndOffset - 350), inlineEndOffset + 350),
+  htmlAfterClose: html.slice(bundleTagEnd, bundleTagEnd + 240),
+  allCloseTagVariants: js.match(/<[^>]{0,20}script[^>]{0,20}>/gi)?.slice(0, 30) || []
 }));
 mkdirSync("dist-webapp", { recursive: true });
 writeFileSync("dist-webapp/studio.html", html);
