@@ -49,9 +49,11 @@ async function getAccessJwks(domain, kid) {
 }
 
 async function verifyAccessJwt(token, env) {
-  const domain = typeof env.CF_ACCESS_TEAM_DOMAIN === "string"
-    ? env.CF_ACCESS_TEAM_DOMAIN.replace(/\/+$/, "")
+  let domain = typeof env.CF_ACCESS_TEAM_DOMAIN === "string"
+    ? env.CF_ACCESS_TEAM_DOMAIN.trim().replace(/\/+$/, "")
     : "";
+  // Accept "team.cloudflareaccess.com" typed without https:// (common on phones).
+  if (domain && !/^https:\/\//i.test(domain)) domain = "https://" + domain;
   const audience = typeof env.CF_ACCESS_AUD === "string" ? env.CF_ACCESS_AUD.trim() : "";
   if (!domain || !audience || !token || token.length > 12000) return false;
 
