@@ -66,6 +66,8 @@ jobs:
           test -s manifest.json
           test -s sw.js
           test -s assets/app-icon.svg
+          test -s scripts/build-webapp.mjs
+          test -s kaggle/antenehe_media_lab.ipynb
           echo "Static app assets verified."
 
       - name: Verify Cloudflare Worker configurations and safe hold build
