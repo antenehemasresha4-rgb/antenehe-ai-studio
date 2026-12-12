@@ -44,6 +44,8 @@ export function renderAudioStudio(language = "am", project = {}) {
       <div class="notice info">
         ${am ? "የVoice እና Sound FX ጥያቄዎች ወደ ተዋቀሩ የርቀት የድምፅ አገልግሎቶች ይሄዳሉ። Reference voice ለvoice cloning ይጠቀማል፤ የሌላ ሰው ድምፅ ከመጠቀምህ በፊት ፈቃድ አግኝ። የተፈጠረውን ድምፅ በጊዜው አውርድ።" : "Voice and sound prompts are sent to configured remote audio services. An uploaded reference voice can be used for voice cloning; get permission before using another person's voice. Download outputs promptly because hosted files may be temporary."}
       </div>
+      <details class="provider-settings">
+        <summary style="cursor:pointer">Advanced provider connection (optional)</summary>
       <div class="field">
         <label for="audioHfToken">${am ? "Provider access token (advanced, optional)" : "Provider access token (advanced, optional)"}</label>
         <input id="audioHfToken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="hf_••••••••••••••••">
@@ -55,6 +57,7 @@ export function renderAudioStudio(language = "am", project = {}) {
         <button class="button button-ghost" id="audioClearToken">${am ? "Token አጥፋ" : "Clear token"}</button>
         <span id="audioConnectionBadge" class="tag warn">${am ? "አልተገናኘም" : "Not connected"}</span>
       </div>
+      </details>
       <div class="grid grid-2 audio-tool-grid">
         <section class="panel panel-nested">
           <div class="panel-head"><h3>Amharic Voice-over</h3><span class="tag good">OmniVoice · Apache-2.0</span></div>
