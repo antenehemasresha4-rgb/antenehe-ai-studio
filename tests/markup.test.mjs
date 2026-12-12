@@ -78,3 +78,27 @@ test("Kaggle panel is available in Settings and Media Lab, and the app is brande
  assert.ok(source.includes('view==="settings"||view==="media"'));
  assert.ok(shell.includes("Professional AI Amharic Movie Making Studio"));
 });
+
+
+test("sample film loader is bundled and cached for offline studio startup",()=>{
+ const sample=readFileSync(new URL("../sample-film.js",import.meta.url),"utf8");
+ const worker=readFileSync(new URL("../sw.js",import.meta.url),"utf8");
+ const build=readFileSync(new URL("../scripts/build.mjs",import.meta.url),"utf8");
+ assert.ok(sample.includes("createSampleFilmProject"));
+ assert.ok(worker.includes("./sample-film.js"));
+ assert.ok(build.includes('"sample-film.js"'));
+});
+
+test("loading sample into an existing project requires an in-page confirmation",()=>{
+ assert.ok(app.includes('role="alertdialog"'));
+ assert.ok(app.includes('data-action="confirm-load-sample"'));
+ assert.ok(app.includes('data-action="cancel-load-sample"'));
+ assert.ok(app.includes('if(isProjectEmpty(project))loadSampleFilm();'));
+ assert.ok(app.includes('else{pendingSampleLoad=true;render();'));
+});
+
+test("sample confirmation can be dismissed with Escape and shows the backup warning",()=>{
+ assert.ok(app.includes("Escape")&&app.includes("pendingSampleLoad"));
+ assert.ok(app.includes("Download a JSON Backup from Settings before continuing."));
+ assert.ok(css.includes(".sample-confirm .form-actions .button{min-height:44px"));
+});
