@@ -102,3 +102,15 @@ test("sample confirmation can be dismissed with Escape and shows the backup warn
  assert.ok(app.includes("Download a JSON Backup from Settings before continuing."));
  assert.ok(css.includes(".sample-confirm .form-actions .button{min-height:44px"));
 });
+
+test("Android quick dock routes to core sections and opens the full navigation",()=>{
+ const shell=readFileSync(new URL("../index.html",import.meta.url),"utf8");
+ assert.ok(shell.includes('id="mobileDock"'));
+ for(const id of ["overview","writers","media","editor"])assert.ok(shell.includes('data-mobile-go="'+id+'"'));
+ assert.ok(shell.includes("data-mobile-more"));
+ assert.ok(app.includes('document.querySelectorAll("[data-mobile-go]")'));
+ assert.ok(app.includes("data-mobile-more"));
+ assert.ok(css.includes(".mobile-dock"));
+ assert.ok(css.includes("env(safe-area-inset-bottom)"));
+ assert.ok(css.includes("@media(prefers-color-scheme:light)"));
+});
