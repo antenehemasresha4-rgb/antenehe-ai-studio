@@ -39,19 +39,19 @@ export function renderAudioStudio(language = "am", project = {}) {
       <div class="panel-head">
         <div><h2>5. Audio Studio · Voice-over & Sound FX</h2>
         <p class="muted">${am ? "የአማርኛ ውይይት ወደ ድምፅ፤ ambience እና Foley ወደ audio ቀይር።" : "Turn Amharic dialogue into speech and create ambience or Foley sound effects."}</p></div>
-        <span class="tag info">Hugging Face · Gradio</span>
+        <span class="tag info">CLOUD AUDIO ENGINE</span>
       </div>
       <div class="notice info">
-        ${am ? "Voice እና Sound FX ጥያቄዎች በቀጥታ ወደ public Hugging Face Spaces ይሄዳሉ። የምትጭነው የReference voice ፋይል ለvoice cloning ይጠቀማል፤ የሌላ ሰው ድምፅ ከመጠቀምህ በፊት ፈቃድ አግኝ። ውጤቱን በቀጥታ አውርድ፤ የSpace ፋይሎች ጊዜያዊ ናቸው።" : "Voice and sound prompts are sent directly to public Hugging Face Spaces. An uploaded reference voice can be used for voice cloning; get permission before using another person's voice. Download outputs promptly because hosted files may be temporary."}
+        ${am ? "የVoice እና Sound FX ጥያቄዎች ወደ ተዋቀሩ የርቀት የድምፅ አገልግሎቶች ይሄዳሉ። Reference voice ለvoice cloning ይጠቀማል፤ የሌላ ሰው ድምፅ ከመጠቀምህ በፊት ፈቃድ አግኝ። የተፈጠረውን ድምፅ በጊዜው አውርድ።" : "Voice and sound prompts are sent to configured remote audio services. An uploaded reference voice can be used for voice cloning; get permission before using another person's voice. Download outputs promptly because hosted files may be temporary."}
       </div>
       <div class="field">
-        <label for="audioHfToken">${am ? "Hugging Face read token (አማራጭ)" : "Hugging Face read token (optional)"}</label>
+        <label for="audioHfToken">${am ? "Provider access token (advanced, optional)" : "Provider access token (advanced, optional)"}</label>
         <input id="audioHfToken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="hf_••••••••••••••••">
-        <small>${am ? "በmemory ብቻ ይቆያል፤ Media Lab ጋር ይጋራል፣ አይቀመጥም። Anonymous quota ከዚያ ያነሰ ነው።" : "Held in memory only and shared with AI Media Lab; never persisted. Anonymous usage has a lower quota."}</small>
+        <small>${am ? "በBrowser memory ብቻ ይቆያል፤ Media Lab ጋር ይጋራል እና በPermanent storage አይቀመጥም።" : "Held in browser memory only and shared with AI Media Lab; never persisted."}</small>
       </div>
       <div class="form-actions">
         <button class="button button-ghost" id="audioConnect">${am ? "ግንኙነት ፈትሽ" : "Connect & verify"}</button>
-        <a class="button button-ghost" href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener noreferrer">${am ? "Token ፍጠር" : "Create token"} ↗</a>
+        <a class="button button-ghost" href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener noreferrer">${am ? "Token አስተዳድር" : "Manage token"} ↗</a>
         <button class="button button-ghost" id="audioClearToken">${am ? "Token አጥፋ" : "Clear token"}</button>
         <span id="audioConnectionBadge" class="tag warn">${am ? "አልተገናኘም" : "Not connected"}</span>
       </div>
@@ -96,7 +96,7 @@ export function renderAudioStudio(language = "am", project = {}) {
           <div id="sfxOutput" class="audio-result empty">${am ? "Sound FX ውጤት እዚህ ይታያል።" : "Sound effect output will appear here."}</div>
         </section>
       </div>
-      <div class="notice warn">${am ? "ZeroGPU ነፃ ጊዜ ውስን ነው፤ የTTS እና Sound FX Space ሊጠብቁ ወይም ሊያልቁ ይችላሉ። የድምፅ ጥራት፣ ዘዬ እና ትክክለኛነት በሰው መፈተሽ አለበት።" : "ZeroGPU time is limited; TTS and sound-effect Spaces may queue or become unavailable. Review pronunciation, accent and audio quality manually."}</div>
+      <div class="notice warn">${am ? "የRemote audio አገልግሎቶች በQueue ሊያዘገዩ ወይም ለጊዜው ሊቋረጡ ይችላሉ። የድምፅ ጥራት፣ ዘዬ እና ትክክለኛነት በሰው ይፈትሹ።" : "Remote audio services may queue or temporarily fail. Review pronunciation, accent and audio quality manually."}</div>
     </section>
   `;
 }
@@ -341,7 +341,7 @@ export function bindAudioStudio(root, { language = "am", project = {}, toast = (
       if (!quota?.allowed) {
         throw new Error(quota?.reason === "signin"
           ? (am ? "Voice generation ለመጠቀም Account ፍጠር ወይም Sign in አድርግ።" : "Create an account or sign in before voice generation.")
-          : (am ? "የዛሬ የVoice ነፃ quota ተጠቅመሃል።" : "Your daily voice quota has been used."));
+          : (am ? "የዛሬ የVoice አጠቃቀም ገደብ ደርሷል።" : "Your daily voice usage allowance has been reached."));
       }
       setStatus(voiceStatus, am ? "OmniVoice Space ጋር በመገናኘት ላይ..." : "Connecting to the OmniVoice Space...");
       const currentToken = getToken();
@@ -381,7 +381,7 @@ export function bindAudioStudio(root, { language = "am", project = {}, toast = (
       if (!quota?.allowed) {
         throw new Error(quota?.reason === "signin"
           ? (am ? "Sound FX generation ለመጠቀም Account ፍጠር ወይም Sign in አድርግ።" : "Create an account or sign in before sound generation.")
-          : (am ? "የዛሬ የSound FX ነፃ quota ተጠቅመሃል።" : "Your daily sound-effect quota has been used."));
+          : (am ? "የዛሬ የSound FX አጠቃቀም ገደብ ደርሷል።" : "Your daily sound-effect usage allowance has been reached."));
       }
       setStatus(sfxStatus, am ? "MOSS SoundEffect Space ጋር በመገናኘት ላይ..." : "Connecting to MOSS SoundEffect...");
       const currentToken = getToken();
