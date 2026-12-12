@@ -1,3 +1,4 @@
+import { Script } from "node:vm";
 // Responsive browser acceptance checks for the built Studio.
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
@@ -133,6 +134,21 @@ try {
     return route.abort();
   });
   const singleResponse = await singlePage.goto(baseUrl + "__single-file", { waitUntil: "domcontentloaded" });
+  const singleHtmlForSyntax = await singleResponse.text();
+  const inlineMatch = singleHtmlForSyntax.match(/<script>([\\s\\S]*?)<\\/script>/i);
+  let bundleSyntax = { found: Boolean(inlineMatch) };
+  if (inlineMatch) {
+    try { new Script(inlineMatch[1]); bundleSyntax = { found: true, valid: true }; }
+    catch (error) {
+      const stack = String(error?.stack || "");
+      const pos = Number.isInteger(error?.pos) ? error.pos : Number(stack.match(/<anonymous>:(\\d+):(\\d+)/)?.[2] || 0);
+      bundleSyntax = {
+        found: true, valid: false, message: error?.message || String(error),
+        stack, pos, around: inlineMatch[1].slice(Math.max(0,pos-220), pos+260)
+      };
+    }
+  }
+  if (!bundleSyntax.valid) console.error("SINGLE_FILE_BUNDLE_SYNTAX", JSON.stringify(bundleSyntax));
   assert.equal(singleResponse?.status(), 200, "Single-file app should return HTTP 200");
   await singlePage.waitForTimeout(1200);
   const singleInitial = await singlePage.evaluate(() => ({
