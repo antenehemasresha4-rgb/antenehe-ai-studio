@@ -274,3 +274,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  .dock-item{color:#526174}
  .dock-item.active{background:#f5ead8;color:#684719}
 }
+
+/* Ensure hidden dialog/navigation backdrops are removed from layout and hit testing. */
+.sidebar-backdrop[hidden]{display:none!important}
+@media(min-width:781px){.sidebar-backdrop{display:none!important}}
