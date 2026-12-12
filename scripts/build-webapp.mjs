@@ -58,7 +58,7 @@ const css = readFileSync("styles.css", "utf8");
 html = html
   .replace(/\s*<link rel="manifest"[^>]*>/, "")
   .replace(/<link rel="stylesheet"[^>]*>/, "<style>" + css + "</style>")
-  .replace('<script type="module" src="./app.js"></script>', "<script>" + js + "</script>");
+  .replace('<script type="module" src="./app.js"></script>', () => "<script>" + js + "</script>");
 const bundleTagStart = html.indexOf("<script>");
 const bundleTagEnd = html.indexOf("</script>", bundleTagStart);
 const inlineEndOffset = bundleTagEnd - bundleTagStart - 8;
