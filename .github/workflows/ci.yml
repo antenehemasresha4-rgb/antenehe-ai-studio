@@ -64,6 +64,9 @@ jobs:
           test -s dist/kaggle-bridge.js
           test -s functions/api/movie-ai.js
           test -s src/worker.js
+          test -s src/github-source-proxy.js
+          test -s wrangler.proxy.jsonc
+          test -s tests/cloudflare-proxy.test.mjs
           test -s src/hold-worker.js
           test -s wrangler.jsonc
           test -s wrangler.hold.jsonc
@@ -83,6 +86,7 @@ jobs:
 
       - name: Verify Cloudflare Worker configurations and safe hold build
         run: |
+          npx wrangler deploy --config wrangler.proxy.jsonc --dry-run --outdir .wrangler-proxy-check
           npx wrangler deploy --dry-run --outdir .wrangler-preview-check
           WORKERS_CI_BRANCH=cloudflare-production-hold npm run build
           test -s dist/index.html
