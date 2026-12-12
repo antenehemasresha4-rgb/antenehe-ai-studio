@@ -30,6 +30,17 @@ jobs:
           node --check scripts/build-webapp.mjs
           node scripts/build-webapp.mjs
           test -s dist-webapp/studio.html
+      - name: Install Chromium for responsive browser QA
+        run: npx playwright install --with-deps chromium
+      - name: Verify phone, tablet and desktop workflows
+        run: npm run test:browser
+      - name: Upload responsive browser screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Antenehe-AI-STUDIO-responsive-qa
+          path: qa-artifacts/
+          if-no-files-found: ignore
       - name: Validate Netlify TOML configuration
         run: python3 -c 'import tomllib; tomllib.load(open("netlify.toml", "rb")); print("Netlify config valid.")'
       - name: Verify bridge and workflow JSON
@@ -66,6 +77,9 @@ jobs:
           test -s manifest.json
           test -s sw.js
           test -s assets/app-icon.svg
+          test -s assets/app-icon-192.png
+          test -s assets/app-icon-512.png
+          test -s assets/apple-touch-icon.png
           test -s scripts/build-webapp.mjs
           test -s kaggle/antenehe_media_lab.ipynb
           echo "Static app assets verified."
@@ -87,7 +101,7 @@ jobs:
           rm -rf release
       - uses: actions/upload-artifact@v4
         with:
-          name: Antenehe-AI-STUDIO-v0.8.0-FULL
+          name: Antenehe-AI-STUDIO-v0.9.0-FULL
           path: artifacts/Antenehe-AI-STUDIO-v0.9.0-FULL.zip
           if-no-files-found: error
           retention-days: 30
