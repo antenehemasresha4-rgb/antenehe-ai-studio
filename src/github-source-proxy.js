@@ -50,7 +50,7 @@ export default {
     } else if (isHtml || path==="/manifest.json") {
       headers.set("Cache-Control","no-cache");
     } else {
-      headers.set("Cache-Control","public, max-age=86400, immutable");
+      headers.set("Cache-Control","public, max-age=300");
     }
     const response=new Response(request.method==="HEAD"?null:upstream.body,{status:200,headers});
     return response;
