@@ -127,6 +127,7 @@ function renderOverview(){
  '<div class="panel hero-panel"><div class="eyebrow">ETHIOPIAN CINEMA · AMHARIC FIRST · FREE-FIRST</div><h2>'+$t("የኢትዮጵያ ታሪኮች። በሙያዊ የፊልም ምርት ሂደት።","Ethiopian stories. Professional film production workflow.")+'</h2><p>'+$t("15 የሥራ ክፍሎችን፣ AI Film Director እና የፕሮጀክት ቀጣይነትን ያገናኝ። የፕሮጀክትህ ውሂብ በመሳሪያህ ላይ ይቆያል።","Connect 15 studio departments, an AI Film Director workflow and project continuity. Your project data stays on your device.")+'</p><div class="pill-row"><span class="tag good">● IndexedDB local storage</span><span class="tag info">Amharic / English</span><span class="tag warn">AI engines require local setup</span></div></div>'+
  '<div class="grid grid-4" style="margin-top:14px">'+stat($t("የምርት ዝግጁነት","Pipeline readiness"),r.percent+"%",r.done+" / "+r.total+" "+$t("የሂደት ደረጃዎች","milestones"),"gold")+stat($t("ትዕይንቶች","Scenes"),project.scenes.length,$t("የተመዘገቡ","registered"))+stat($t("የሥራ መዝገቦች","Production records"),DEPARTMENTS.reduce((n,d)=>n+(d.collection?(project.records[d.collection]||[]).length:0),0),$t("በ14 ክፍሎች","across 14 departments"))+stat($t("QC ነጥብ","QC score"),q.score+"/100",q.checked+"/"+q.count+" "+$t("የተፈተሹ መስፈርቶች","checks evidenced"))+'</div>'+
  '<div class="grid grid-2" style="margin-top:14px">'+panel($t("የፕሮጀክት መለያ","Project identity"),'<div class="field-grid"><div class="field"><label>'+$t("የፊልም ስም","Film title")+'</label><input data-project="title" value="'+esc(project.title)+'"></div><div class="field"><label>'+$t("ዘውግ","Genre")+'</label><select data-project="genre">'+["ድራማ","ኮሜዲ","ስለላ / Thriller","Romance","Documentary","Historical","Action","Other"].map(x=>'<option '+(project.genre===x?"selected":"")+'>'+x+'</option>').join("")+'</select></div><div class="field"><label>Format</label><select data-project="format">'+["Short film","Feature film","Series","Documentary","Commercial"].map(x=>'<option '+(project.format===x?"selected":"")+'>'+x+'</option>').join("")+'</select></div><div class="field"><label>Language</label><select data-project="language"><option value="am" '+(project.language==="am"?"selected":"")+'>Amharic</option><option value="en" '+(project.language==="en"?"selected":"")+'>English</option><option value="multi" '+(project.language==="multi"?"selected":"")+'>Multilingual</option></select></div></div><div class="field"><label>Logline</label><textarea data-project="logline">'+esc(project.logline)+'</textarea></div><div class="field"><label>Synopsis / የታሪኩ ማጠቃለያ</label><textarea data-project="synopsis">'+esc(project.synopsis)+'</textarea></div><div class="form-actions">'+button($t("ወደ Story Lab","Open Story Lab"),"go:writers","button button-ghost")+'</div>')+panel($t("የምርት ሂደት","Production pipeline"),'<div class="metric-bar"><span style="width:'+r.percent+'%"></span></div><div class="list" style="margin-top:12px">'+r.items.map(([id,name,done])=>'<div class="list-row"><div><strong>'+name+'</strong><small>'+id+'</small></div><span class="tag '+(done?"good":"warn")+'">'+(done?"Ready":"Pending")+'</span></div>').join("")+'</div>')+'</div>'+
+ '<section class="panel workflow-panel"><div class="panel-head"><div><div class="eyebrow">YOUR PRODUCTION WORKFLOW</div><h2>'+$t("ከሀሳብ እስከ የመጨረሻ ቪዲዮ","From idea to finished video")+'</h2><p>'+$t("በዚህ ቅደም ተከተል ሥራህን አንድ በአንድ አጠናቅቅ።","Follow the sequence to move your film forward one clear step at a time.")+'</p></div></div><div class="workflow-steps"><button class="workflow-step" data-go="writers"><span class="workflow-step-number">01</span><strong>'+$t("ታሪክ አዘጋጅ","Develop the story")+'</strong><small>'+$t("Logline፣ screenplay እና ገጸ ባህሪያት።","Logline, screenplay and characters.")+'</small></button><button class="workflow-step" data-go="storyboard"><span class="workflow-step-number">02</span><strong>'+$t("ትዕይንቶችን አቅድ","Plan the visuals")+'</strong><small>'+$t("Storyboard፣ shots እና camera plan።","Storyboard, shot list and camera plan.")+'</small></button><button class="workflow-step" data-go="media"><span class="workflow-step-number">03</span><strong>'+$t("ምስልና ድምፅ ፍጠር","Create media")+'</strong><small>'+$t("AI Media Lab እና Kaggle export።","AI Media Lab and Kaggle project export.")+'</small></button><button class="workflow-step" data-go="editor"><span class="workflow-step-number">04</span><strong>'+$t("አርትዕ እና አውጣ","Edit and export")+'</strong><small>'+$t("Clips አስገባ፣ አርትዕ አድርግ፣ MP4 ፈትሽ።","Import clips, edit and test MP4 export.")+'</small></button></div></section>'+
  '<div class="section-title" style="margin:22px 0 10px">15 PRODUCTION DEPARTMENTS</div><div class="module-grid">'+departments+'</div>'+
  '<div class="notice info" style="margin-top:14px">'+$t("AI Movie Creator በHugging Face Gemma 4 በኩል የአማርኛ የፊልም ጽሑፍ ለማመንጨት ይሞክራል። AI Media Lab ምስልና አጭር image-to-video ይሠራል። ሙሉ ፊልም ለመጨረስ ድምፅ፣ ኤዲቲንግና ቪዲዮ ማዋሃድ ይፈልጋል።","AI Movie Creator can generate film text through Hugging Face Gemma 4. AI Media Lab generates images and short image-to-video clips. A complete film still needs voice, editing and video assembly.")+'</div>'+sampleOffer+sampleConfirm;
 }
@@ -284,11 +285,25 @@ function action(kind){
  if(kind==="new-project"&&confirm($t("የአሁኑን ፕሮጀክት በአዲስ መተካት? መጀመሪያ backup አድርግ።","Replace the current project? Export a backup first."))){project=createProject();editing=null;scheduleSave();go("overview")}
  if(kind==="build-director")buildDirector();
 }
-function go(next){if(view==="editor"&&next!=="editor")destroyVideoEditor();view=next;editing=null;render();$("#sidebar").classList.remove("open");window.scrollTo(0,0)}
+function setNavOpen(open){
+ const sidebar=$("#sidebar"),button=$("#mobileMenu"),backdrop=$("#sidebarBackdrop");
+ sidebar.classList.toggle("open",open);
+ document.body.classList.toggle("nav-open",open);
+ if(backdrop){backdrop.classList.toggle("is-visible",open);backdrop.hidden=!open;backdrop.setAttribute("aria-hidden",String(!open));}
+ button?.setAttribute("aria-expanded",String(open));
+ if(open)sidebar.querySelector('.nav-item[data-view]')?.focus();
+ else if(sidebar.contains(document.activeElement))button?.focus();
+}
+function go(next){if(view==="editor"&&next!=="editor")destroyVideoEditor();view=next;editing=null;render();setNavOpen(false);window.scrollTo(0,0)}
 function wireChrome(){
- document.addEventListener('keydown',event=>{if(event.key==='Escape'&&pendingSampleLoad){pendingSampleLoad=false;render();}});
+ document.addEventListener("keydown",event=>{
+  if(event.key!=="Escape")return;
+  if(pendingSampleLoad){pendingSampleLoad=false;render();app.querySelector('[data-action="load-sample"]')?.focus();return;}
+  setNavOpen(false);
+ });
  document.querySelectorAll(".nav-item[data-view]").forEach(b=>b.onclick=()=>go(b.dataset.view));
- $("#mobileMenu").onclick=()=>$("#sidebar").classList.toggle("open");
+ $("#mobileMenu").onclick=()=>setNavOpen(!$("#sidebar").classList.contains("open"));
+ $("#sidebarBackdrop").onclick=()=>setNavOpen(false);
  $("#exportProject").onclick=backup;
  $("#importButton").onclick=()=>$("#restoreFile").click();
  $("#restoreFile").onchange=async e=>{
