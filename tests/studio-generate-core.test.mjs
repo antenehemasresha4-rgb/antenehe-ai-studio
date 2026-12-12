@@ -9,6 +9,7 @@ import {
   buildContinuationMessages,
   buildInitialMessages,
   getAssistantText,
+  getTaskTokenBudget,
   hasCompletionMarker,
   stripCompletionMarker
 } from "../supabase/functions/studio-generate/generation-core.js";
@@ -19,6 +20,8 @@ test("Gemma output budget has an explicit budget for every supported Movie Creat
   }
   assert.equal(CONTINUATION_TOKEN_BUDGET, 1400);
   assert.equal(MAX_GENERATION_ROUNDS, 2);
+  assert.equal(getTaskTokenBudget("concept"), 1500);
+  assert.equal(getTaskTokenBudget("unknown"), 1400);
 });
 
 test("initial Gemma request carries the original system and user instructions plus a completion marker rule", () => {
