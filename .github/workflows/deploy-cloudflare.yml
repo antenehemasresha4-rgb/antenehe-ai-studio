@@ -4,27 +4,6 @@ on:
   workflow_dispatch:
   push:
     branches: [feature/supabase-public-access]
-    paths:
-      - "index.html"
-      - "styles.css"
-      - "app.js"
-      - "studio-auth.js"
-      - "core.js"
-      - "cloud-media-lab.js"
-      - "movie-studio.js"
-      - "audio-studio.js"
-      - "video-editor.js"
-      - "kaggle-bridge.js"
-      - "sample-film.js"
-      - "manifest.json"
-      - "sw.js"
-      - "assets/**"
-      - "workflows/**"
-      - "src/worker.js"
-      - "functions/api/**"
-      - "scripts/build.mjs"
-      - "package.json"
-      - "wrangler.jsonc"
 
 permissions:
   contents: read
