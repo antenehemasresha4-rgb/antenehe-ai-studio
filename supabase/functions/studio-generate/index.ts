@@ -1,7 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import {
-  TASK_TOKEN_BUDGETS,
+  getTaskTokenBudget,
   CONTINUATION_TOKEN_BUDGET,
   MAX_GENERATION_ROUNDS,
   buildInitialMessages,
@@ -192,7 +192,7 @@ Deno.serve(async (request: Request) => {
     for (let round = 0; round < MAX_GENERATION_ROUNDS; round++) {
       generationRounds = round + 1;
       const maxTokens = round === 0
-        ? (TASK_TOKEN_BUDGETS[String(task)] ?? 1400)
+        ? getTaskTokenBudget(task)
         : CONTINUATION_TOKEN_BUDGET;
 
       const upstream = await fetch(SPACE_API, {
