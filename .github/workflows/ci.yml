@@ -29,6 +29,8 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Verify phone, tablet and desktop workflows
         run: npm run test:browser
+      - name: Verify public AI provider API contracts without inference
+        run: npm run test:providers
       - name: Upload responsive browser screenshots
         if: always()
         uses: actions/upload-artifact@v4
@@ -44,7 +46,7 @@ jobs:
           python3 -m json.tool workflows/z-image-turbo-api.json >/dev/null
           python3 -m json.tool workflows/wan2.2-ti2v-5b-api.json >/dev/null
           python3 scripts/validate-kaggle-notebook.py
-      - name: Verify application shell and offline assets
+      - name: Verify hosted application shell and PWA assets
         run: |
           test -s index.html
           test -s styles.css
@@ -53,6 +55,7 @@ jobs:
           test -s cloud-media-lab.js
           test -s netlify.toml
           test -s scripts/build.mjs
+          test -s scripts/provider-smoke.mjs
           test -s dist/index.html
           test -s dist/cloud-media-lab.js
           test -s dist/movie-studio.js
