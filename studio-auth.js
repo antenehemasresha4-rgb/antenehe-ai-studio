@@ -3,6 +3,7 @@
 export const STUDIO_SUPABASE_URL = "https://bcwctlmhxjclftpgpelf.supabase.co";
 export const STUDIO_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_eLVTiElVdJ2GqpzRtgzJOg_RjV1zTnZ";
 export const STUDIO_GENERATE_URL = STUDIO_SUPABASE_URL + "/functions/v1/studio-generate";
+export const STUDIO_QUOTA_URL = STUDIO_SUPABASE_URL + "/functions/v1/studio-quota";
 
 let clientPromise;
 let authSubscription;
@@ -23,7 +24,7 @@ const copy = {
     owner: "Owner / ባለቤት",
     member: "Registered member",
     guest: "Public guest",
-    signedOut: "እንግዳ ተጠቃሚ ነህ። Local editing፣ prompt tools እና project planning ይጠቀሙ። AI generation ለመጠቀም በኢሜይል ተመዝገብ።",
+    signedOut: "እንግዳ ተጠቃሚ ሆነህ Local Editor እና ፕሮጀክት መሳሪያዎችን ተጠቀም። እያንዳንዱ AI tool በቀን 1 ነፃ ሙከራ አለው፤ ተመዝግበህ ትልቅ ገደብ አግኝ።",
     verify: "የማረጋገጫ ኢሜይል ተልኳል። Inbox ክፈት፣ ኢሜይልህን አረጋግጥ፣ ከዚያ ወደ Studio ተመለስ።",
     signedIn: "በትክክል ገብተሃል።",
     invalid: "ኢሜይል ወይም password ትክክል አይደለም።",
@@ -49,7 +50,7 @@ const copy = {
     owner: "Owner",
     member: "Registered member",
     guest: "Public guest",
-    signedOut: "You are browsing as a public guest. Local editing, prompt tools and project planning remain available. Sign in for AI generation.",
+    signedOut: "As a public guest, local editing and project tools are available. Each AI tool includes one free daily attempt; sign in for higher daily limits.",
     verify: "A verification email was sent. Open your inbox, verify your email, then return to the Studio.",
     signedIn: "You are signed in.",
     invalid: "The email or password is incorrect.",
@@ -326,12 +327,24 @@ export async function reserveStudioUsage(feature) {
   const { data: sessionData, error: sessionError } = await client.auth.getSession();
   if (sessionError) throw sessionError;
   if (!sessionData.session?.user) {
-    openAccountDialog();
-    return { allowed: false, reason: "signin" };
+    const response = await fetch(STUDIO_QUOTA_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": STUDIO_SUPABASE_PUBLISHABLE_KEY,
+      },
+      body: JSON.stringify({ feature }),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (response.status === 429) return result.quota || { allowed: false, reason: "quota" };
+    if (!response.ok || !result.ok) {
+      throw new Error(result.error || "Guest quota service is unavailable.");
+    }
+    return result.quota || { allowed: false, reason: "quota" };
   }
   const { data, error } = await client.rpc("consume_my_ai_quota", { p_feature: feature });
   if (error) throw error;
-  if (data?.allowed) {
+  if (data) {
     accountState.features ||= {};
     accountState.features[feature] = {
       daily_limit: data.daily_limit,
