@@ -35,6 +35,7 @@ test("privileged owner/status APIs are not exposed to authenticated clients", as
 });
 
 test("text generation accepts standard Authorization bearer spacing", () => {
-  assert.match(generateSource, /authHeader\\.match\\(\\/\\^Bearer\\\\s\\+/);
-  assert.doesNotMatch(generateSource, /authHeader\\.match\\(\\/\\^Bearer\\\\\\\\s\\+/);
+  const slash = String.fromCharCode(92);
+  assert.ok(generateSource.includes("authHeader.match(/^Bearer" + slash + "s+"));
+  assert.ok(!generateSource.includes("authHeader.match(/^Bearer" + slash + slash + "s+"));
 });
