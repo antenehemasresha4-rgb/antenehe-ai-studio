@@ -98,25 +98,25 @@ export function renderCloudMediaLab(lang = "am", project = {}) {
   const am = lang === "am";
   return `
     <div class="page-head">
-      <div><div class="eyebrow">CLOUD GENERATION · HUGGING FACE · ANDROID READY</div>
+      <div><div class="eyebrow">CLOUD GENERATION · PROFESSIONAL WORKFLOW · ANDROID READY</div>
       <h1>AI Media Lab</h1>
       <p>${am ? "በስልክህ ላይ ብቻ ሆነህ ምስልና ቪዲዮ ፍጠር። የPC/GPU ግንኙነት አያስፈልግም።" : "Generate images and videos from your phone. No local PC or GPU connection required."}</p></div>
     </div>
     <div class="notice info"><strong>${am ? "Cloud processing:" : "Cloud processing:"}</strong>
-      ${am ? "የምትጭነው ምስልና prompt ወደ Hugging Face Space ይላካሉ። የፊልም ፕሮጀክትህ ውሂብ በዚህ ተግባር አይላክም።" : "Your prompt and any uploaded image are sent to the selected Hugging Face Space. Your studio project database is not uploaded."}
+      ${am ? "የምታስገባው prompt እና የምትጭነው ምስል ለማመንጨት ወደ ተዋቀረው የርቀት አገልግሎት ይላካሉ። የፊልም ፕሮጀክትህ ዳታቤዝ አይላክም።" : "Your prompt and any uploaded image are sent to the configured remote generation service. Your studio project database is not uploaded."}
     </div>
     <section class="panel cloud-auth">
-      <div class="panel-head"><h2>1. Hugging Face connection</h2><span id="cloudConnectionBadge" class="tag warn">${am ? "አልተገናኘም" : "Not connected"}</span></div>
-      <div class="field"><label for="cloudToken">${am ? "Hugging Face access token (አማራጭ)" : "Hugging Face access token (optional)"}</label>
+      <div class="panel-head"><h2>1. Advanced provider connection</h2><span id="cloudConnectionBadge" class="tag warn">${am ? "አልተገናኘም" : "Not connected"}</span></div>
+      <div class="field"><label for="cloudToken">${am ? "Provider access token (advanced, optional)" : "Provider access token (advanced, optional)"}</label>
         <input id="cloudToken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="hf_••••••••••••••••">
-        <small>${am ? "በRAM ብቻ ይቆያል፤ localStorage ወይም server ላይ አይቀመጥም። Read-only token ብቻ ተጠቀም።" : "Held in memory only; never saved to localStorage or sent to Netlify. Use a read-only token."}</small>
+        <small>${am ? "በዚህ የBrowser ክፍለ ጊዜ memory ብቻ ይቆያል፤ localStorage ወይም Studio server ላይ አይቀመጥም። Read-only token ብቻ ተጠቀም።" : "Held in browser memory for this session only; never persisted or sent to the Studio backend. Use a read-only token."}</small>
       </div>
       <div class="row">
         <button class="button" id="cloudConnect">${am ? "ግንኙነት ፈትሽ" : "Connect & verify"}</button>
-        <a class="button button-ghost" href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener noreferrer">${am ? "Token ፍጠር" : "Create token"} ↗</a>
+        <a class="button button-ghost" href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener noreferrer">${am ? "Token አስተዳድር" : "Manage token"} ↗</a>
         <button class="button button-ghost" id="cloudForgetToken">${am ? "Token አጥፋ" : "Clear token"}</button>
       </div>
-      <p id="cloudConnectionInfo" class="muted">${am ? "Token ካልገባህ ያለ authentication መሞከር ትችላለህ፤ የquota ገደብ ይኖራል።" : "You can try without a token; anonymous usage has stricter limits."}</p>
+      <p id="cloudConnectionInfo" class="muted">${am ? "Token ካልገባህም መሞከር ትችላለህ፤ የአገልግሎቱ የአጠቃቀም ገደቦች ሊተገበሩ ይችላሉ።" : "You can continue without a token; provider-side capacity limits may apply."}</p>
     </section>
     <div class="grid grid-2 cloud-model-grid">
       <section class="panel">
@@ -145,13 +145,13 @@ export function renderCloudMediaLab(lang = "am", project = {}) {
       <div id="cloudOutput" class="empty">${am ? "የተፈጠረው ውጤት እዚህ ይታያል።" : "Your generated output will appear here."}</div>
     </section>
     <section class="panel">
-      <div class="panel-head"><h2>Open models & usage</h2><span class="tag info">Free quota varies</span></div>
+      <div class="panel-head"><h2>Generation engine details</h2><span class="tag info">Capacity varies</span></div>
       <div class="grid grid-2">
-        <div class="tool-card"><h3>FLUX.1 Schnell · Text to Image</h3><p>Apache-2.0 model weights. The hosted Space wrapper is MIT. 12B model; image generation runs on the Space owner's ZeroGPU.</p><a href="https://huggingface.co/black-forest-labs/FLUX.1-schnell" target="_blank" rel="noopener noreferrer">Official model card ↗</a> · <a href="https://huggingface.co/spaces/AhmedAbdelrazik/FLUX.1-schnell" target="_blank" rel="noopener noreferrer">Hosted Space ↗</a></div>
-        <div class="tool-card"><h3>Wan2.2 TI2V-5B · Image to Video</h3><p>Apache-2.0 model weights. The selected Space is currently running ZeroGPU and exposes a short image-to-video workflow.</p><a href="https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B" target="_blank" rel="noopener noreferrer">Official model card ↗</a> · <a href="https://huggingface.co/spaces/petrovic111/wanvideo-studio" target="_blank" rel="noopener noreferrer">Hosted Space ↗</a></div>
+        <div class="tool-card"><h3>FLUX.1 Schnell · Text to Image</h3><p>Apache-2.0 model weights. The hosted Space wrapper is MIT. 12B model; image generation runs on provider-managed inference infrastructure.</p><a href="https://huggingface.co/black-forest-labs/FLUX.1-schnell" target="_blank" rel="noopener noreferrer">Official model card ↗</a> · <a href="https://huggingface.co/spaces/AhmedAbdelrazik/FLUX.1-schnell" target="_blank" rel="noopener noreferrer">Hosted Space ↗</a></div>
+        <div class="tool-card"><h3>Wan2.2 TI2V-5B · Image to Video</h3><p>Apache-2.0 model weights. The configured hosted inference service exposes a short image-to-video workflow.</p><a href="https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B" target="_blank" rel="noopener noreferrer">Official model card ↗</a> · <a href="https://huggingface.co/spaces/petrovic111/wanvideo-studio" target="_blank" rel="noopener noreferrer">Hosted Space ↗</a></div>
       </div>
-      <div class="notice">${am ? "Hugging Face ነፃ መለያ ZeroGPU በቀን 5 ደቂቃ ያህል የGPU ጊዜ ይሰጣል፤ anonymous ጥያቄዎች 2 ደቂቃ ያህል ናቸው። ይህ የquota ገደብ ነው፣ unlimited አይደለም።" : "Hugging Face documents about 5 minutes/day of ZeroGPU for free accounts and about 2 minutes/day for anonymous users. This is a quota, not unlimited compute."}</div>
-      <p class="muted">${am ? "የSpace አገልግሎት ሊቆም፣ queue ሊኖር ወይም quota ሊሞላ ይችላል። ውጤቱን አውርደህ በራስህ መሣሪያ ላይ አስቀምጥ።" : "Spaces can sleep, queue requests or exhaust quota. Download outputs to keep them on your own device."}</p>
+      <div class="notice">${am ? "የርቀት AI አገልግሎቶች በአቅም ገደብ ምክንያት ጥያቄዎችን በQueue ሊያስቀምጡ ወይም ለጊዜው ሊያቋርጡ ይችላሉ።" : "Remote AI services can queue requests or temporarily become unavailable when shared inference capacity is busy."}</div>
+      <p class="muted">${am ? "የርቀት አገልግሎቱ ሊዘገይ ወይም ለጊዜው ሊቆም ይችላል። የተፈጠሩ ፋይሎችን በጊዜው አውርድና በመሣሪያህ ላይ አስቀምጥ።" : "Remote services may queue or temporarily fail. Download generated outputs promptly because hosted files may expire."}</p>
     </section>
     <section class="panel"><h2>Advanced local workflow (optional)</h2><p>${am ? "PC እና GPU ካለህ የቀድሞው ComfyUI workflow አሁንም በrepo ውስጥ አለ። ይህ የCloud mode አያስፈልገውም።" : "The original ComfyUI workflows remain in the repository for users with a GPU PC. They are not required for cloud mode."}</p><a href="https://github.com/antenehemasresha4-rgb/antenehe-ai-studio/tree/feature/platinum-film-studio-v1/workflows" target="_blank" rel="noopener noreferrer">ComfyUI workflow files ↗</a></section>
   `;
@@ -201,7 +201,7 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
     activeClients.set(key, client);
     $("#cloudConnectionBadge").textContent = am ? "ተገናኝቷል" : "Connected";
     $("#cloudConnectionBadge").className = "tag good";
-    $("#cloudConnectionInfo").textContent = am ? "Hugging Face Space ጋር ግንኙነት ተፈጥሯል።" : "Connected to the selected Hugging Face Space.";
+    $("#cloudConnectionInfo").textContent = am ? "የርቀት AI አገልግሎት ጋር ግንኙነት ተፈጥሯል።" : "Connected to the selected AI service.";
     return client;
   };
 
@@ -220,7 +220,7 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
     connect.disabled = true;
     try {
       await connectClient(mode.value);
-      setStatus(am ? "የHugging Face ግንኙነት ተሳክቷል።" : "Hugging Face connection successful.", "good");
+      setStatus(am ? "የAI አገልግሎት ግንኙነት ተሳክቷል።" : "AI service connection successful.", "good");
     } catch (error) {
       setStatus(error.message || String(error), "danger");
     } finally {
@@ -272,7 +272,7 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
         if (quota?.reason === "signin") {
           throw new Error(am ? "AI ለመጠቀም ከላይ Account ፍጠር ወይም Sign in አድርግ።" : "Create an account or sign in before generating AI media.");
         }
-        throw new Error(am ? "የዛሬ ነፃ ገደብህ ተጠቅመሃል። ነገ እንደገና ሞክር።" : "Your free daily limit is used. Try again tomorrow.");
+        throw new Error(am ? "የዛሬ የAI አጠቃቀም ገደብህ ደርሷል። ነገ እንደገና ሞክር ወይም Account ፍጠር።" : "Your daily AI usage allowance has been reached. Try again tomorrow or sign in for a higher allowance.");
       }
       setStatus(am ? "Space ጋር በመገናኘት ላይ..." : "Connecting to the model Space...");
       const client = await connectClient(selectedMode);
