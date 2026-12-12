@@ -20,3 +20,8 @@ test("service worker never uses index.html as a fallback for a failed CSS or Jav
   assert.doesNotMatch(source, /catch\s*\([^)]*\)\s*=>\s*caches\.match\("\.\/index\.html"\)/);
   assert.match(source, /Studio asset unavailable while offline/);
 });
+
+
+test("service worker keeps canonical navigation entries for offline fallback", () => {
+  assert.match(source, /const REQUIRED_ASSETS = \["\.\/", "\.\/index\.html",/);
+});
