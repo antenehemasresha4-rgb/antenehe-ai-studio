@@ -330,13 +330,16 @@ export async function reserveStudioUsage(feature) {
   }
   const { data, error } = await client.rpc("consume_my_ai_quota", { p_feature: feature });
   if (error) throw error;
+  if (data?.allowed) {
+    accountState.features ||= {};
+    accountState.features[feature] = {
+      daily_limit: data.daily_limit,
+      used: data.used,
+      remaining: data.remaining,
+    };
+    renderAccount();
+  }
   return data || { allowed: false, reason: "quota" };
-}
-
-export async function releaseStudioUsage(feature) {
-  const client = await getClient();
-  const { error } = await client.rpc("release_my_ai_quota", { p_feature: feature });
-  if (error) throw error;
 }
 
 export async function getStudioAuthState() {
