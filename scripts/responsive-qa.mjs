@@ -134,7 +134,22 @@ try {
   });
   const singleResponse = await singlePage.goto(baseUrl + "__single-file", { waitUntil: "domcontentloaded" });
   assert.equal(singleResponse?.status(), 200, "Single-file app should return HTTP 200");
-  await singlePage.waitForSelector("#app .page-head h1", { timeout: 15000 });
+  await singlePage.waitForTimeout(1200);
+  const singleInitial = await singlePage.evaluate(() => ({
+    title: document.title,
+    appHtml: document.querySelector("#app")?.innerHTML?.slice(0, 1800) || "",
+    bodyText: document.body.innerText.slice(0, 1600),
+    scriptCount: document.scripts.length,
+    inlineScriptLength: Array.from(document.scripts).map(script => script.textContent.length),
+    moduleScripts: Array.from(document.scripts).filter(script => script.type === "module").length
+  }));
+  if (!singleInitial.appHtml.includes("page-head")) {
+    console.error("SINGLE_FILE_DIAGNOSTIC", JSON.stringify({
+      ...singleInitial, singleErrors, externalRequests,
+      htmlResponse: await singleResponse.text().then(text => ({ length: text.length, hasInlineApp: text.includes("const DB_NAME") || text.includes("antenehe-ai-studio"), start: text.slice(0, 500) }))
+    }));
+  }
+  await singlePage.waitForSelector("#app .page-head h1", { timeout: 5000 });
   results.singleFile = { http: singleResponse.status(), startsWithoutExternalNetwork: true, errors: [] };
 
   await singlePage.locator('[data-action="load-sample"]').first().click();
