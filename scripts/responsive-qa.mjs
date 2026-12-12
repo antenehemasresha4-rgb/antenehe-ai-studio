@@ -135,16 +135,20 @@ try {
   });
   const singleResponse = await singlePage.goto(baseUrl + "__single-file", { waitUntil: "domcontentloaded" });
   const singleHtmlForSyntax = await singleResponse.text();
-  const inlineMatch = singleHtmlForSyntax.match(/<script>([\s\S]*?)<\/script>/i);
-  let bundleSyntax = { found: Boolean(inlineMatch) };
-  if (inlineMatch) {
-    try { new Script(inlineMatch[1]); bundleSyntax = { found: true, valid: true }; }
+  const scriptStart = singleHtmlForSyntax.indexOf("<script>");
+  const scriptEnd = singleHtmlForSyntax.indexOf("</script>", scriptStart);
+  const inlineBundle = scriptStart >= 0 && scriptEnd > scriptStart
+    ? singleHtmlForSyntax.slice(scriptStart + 8, scriptEnd)
+    : "";
+  let bundleSyntax = { found: Boolean(inlineBundle) };
+  if (inlineBundle) {
+    try { new Script(inlineBundle); bundleSyntax = { found: true, valid: true }; }
     catch (error) {
-      const stack = String(error?.stack || "");
-      const pos = Number.isInteger(error?.pos) ? error.pos : Number(stack.match(/<anonymous>:(\d+):(\d+)/)?.[2] || 0);
+      const pos = Number.isInteger(error?.pos) ? error.pos : -1;
       bundleSyntax = {
         found: true, valid: false, message: error?.message || String(error),
-        stack, pos, around: inlineMatch[1].slice(Math.max(0,pos-220), pos+260)
+        position: pos, location: error?.loc || null, stack: String(error?.stack || ""),
+        around: pos >= 0 ? inlineBundle.slice(Math.max(0,pos-220),pos+260) : inlineBundle.slice(0,500)
       };
     }
   }
