@@ -98,7 +98,8 @@ try {
   results.pwa = pwa;
   assert.equal(pwa.display, "standalone");
   assert.equal(pwa.activeServiceWorker, true, "Service worker should be active");
-  assert.equal(pwa.cachedShell, true, "Offline shell should be cached");\n  assert.equal(pwa.canonicalOfflineIndex, true, "Canonical index fallback should be cached for offline navigation");
+  assert.equal(pwa.cachedShell, true, "Offline shell should be cached");
+  assert.equal(pwa.canonicalOfflineIndex, true, "Canonical index fallback should be cached for offline navigation");
   assert.ok(pwa.iconChecks.every(icon => icon.status === 200), "All declared PWA icons should return 200");
   assert.ok(pwa.iconChecks.some(icon => icon.sizes === "192x192"));
   assert.ok(pwa.iconChecks.some(icon => icon.sizes === "512x512" && icon.purpose === "maskable"));
