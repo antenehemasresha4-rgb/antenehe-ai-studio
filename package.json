@@ -1,6 +1,6 @@
 {
   "name": "antenehe-ai-studio",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -12,6 +12,10 @@
     "node": ">=22.0.0"
   },
   "devDependencies": {
-    "wrangler": "4.173.1"
+    "wrangler": "4.173.1",
+    "@webav/av-canvas": "1.2.8",
+    "@webav/av-cliper": "1.2.8",
+    "jszip": "3.10.1",
+    "esbuild": "0.28.2"
   }
 }
