@@ -1,23 +1,22 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import {
+  TASK_TOKEN_BUDGETS,
+  CONTINUATION_TOKEN_BUDGET,
+  MAX_GENERATION_ROUNDS,
+  buildInitialMessages,
+  buildContinuationMessages,
+  appendGenerationChunk,
+  getAssistantText,
+  hasCompletionMarker,
+  stripCompletionMarker,
+} from "./generation-core.js";
 
 const SPACE_API = "https://kenken999-gemma-4-e4b-it-gm.hf.space/v1/chat/completions";
 const ALLOWED_TASKS = new Set(["concept", "outline", "screenplay", "scene", "characters", "storyboard", "shotlist", "visual", "dialogue"]);
 const ALLOWED_LANGUAGES = new Set(["am", "en"]);
 const MAX_PROMPT_CHARS = 28000;
 const MAX_BODY_BYTES = 110000;
-const COMPLETION_MARKER = "[[ANTENEHE_STUDIO_COMPLETE]]";
-const TASK_TOKEN_BUDGETS: Record<string, number> = {
-  concept: 1500,
-  outline: 1700,
-  screenplay: 1800,
-  scene: 1500,
-  characters: 1500,
-  storyboard: 1600,
-  shotlist: 1500,
-  visual: 1300,
-  dialogue: 1500,
-};
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -182,87 +181,118 @@ Deno.serve(async (request: Request) => {
   if (hfToken) headers.Authorization = "Bearer " + hfToken;
 
   try {
-    const upstream = await fetch(SPACE_API, {
-      method: "POST",
-      headers,
-      body: JSON.stringify({
-        model: "gemma-4-e4b",
-        messages: [
-          { role: "system", content: system },
-          {
-            role: "user",
-            content: [
-              prompt,
-              "COMPLETION REQUIREMENT: Produce a complete, useful answer. Prefer concise complete sections over a long answer cut off halfway through a section. Do not stop in the middle of a sentence or list item. When the whole requested answer is finished, put the exact marker " + COMPLETION_MARKER + " on its own final line. Do not write this marker anywhere else.",
-            ].join("\n\n"),
-          },
-        ],
-        temperature: 0.7,
-        top_p: 0.9,
-        max_tokens: TASK_TOKEN_BUDGETS[String(task)] ?? 1400,
-      }),
-      signal: AbortSignal.timeout(54000),
-    });
+    let messages = buildInitialMessages(system, prompt);
+    let combinedContent = "";
+    let modelName = "gemma-4-e4b";
+    let generationRounds = 0;
+    let lastFinishReason: string | null = null;
 
-    const result = await upstream.json().catch(() => ({}));
-    if (!upstream.ok) {
-      await refund();
-      const upstreamMessage = (result as any)?.error?.message
-        || (result as any)?.error
-        || (result as any)?.detail
-        || "The free AI model is temporarily unavailable.";
-      return json({
-        ok: false,
-        error: String(upstreamMessage).slice(0, 400),
-        upstreamStatus: upstream.status,
-        quotaRefunded: true,
-      }, 502);
+    // Each Space call is capped at 54s (the model Space reserves up to 50s of GPU time).
+    // Two calls remain inside the Supabase Free request idle limit, while allowing one continuation.
+    for (let round = 0; round < MAX_GENERATION_ROUNDS; round++) {
+      generationRounds = round + 1;
+      const maxTokens = round === 0
+        ? (TASK_TOKEN_BUDGETS[String(task)] ?? 1400)
+        : CONTINUATION_TOKEN_BUDGET;
+
+      const upstream = await fetch(SPACE_API, {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          model: "gemma-4-e4b",
+          messages,
+          temperature: 0.7,
+          top_p: 0.9,
+          max_tokens: maxTokens,
+        }),
+        signal: AbortSignal.timeout(54000),
+      });
+
+      const result = await upstream.json().catch(() => ({}));
+      if (!upstream.ok) {
+        await refund();
+        const upstreamMessage = (result as any)?.error?.message
+          || (result as any)?.error
+          || (result as any)?.detail
+          || "The free AI model is temporarily unavailable.";
+        return json({
+          ok: false,
+          error: String(upstreamMessage).slice(0, 400),
+          upstreamStatus: upstream.status,
+          quotaRefunded: true,
+          generationRounds,
+        }, 502);
+      }
+
+      const chunk = getAssistantText(result);
+      if (!chunk.trim()) {
+        await refund();
+        return json({
+          ok: false,
+          error: "The AI model returned no text. Your quota was restored. Try again or use Build prompt only.",
+          quotaRefunded: true,
+          generationRounds,
+        }, 502);
+      }
+
+      combinedContent = appendGenerationChunk(combinedContent, chunk);
+      modelName = typeof (result as any).model === "string" ? (result as any).model : modelName;
+      lastFinishReason = typeof (result as any)?.choices?.[0]?.finish_reason === "string"
+        ? (result as any).choices[0].finish_reason
+        : null;
+
+      if (hasCompletionMarker(combinedContent)) break;
+
+      if (round + 1 < MAX_GENERATION_ROUNDS) {
+        // The current public Space hard-codes finish_reason="stop", even when
+        // max_new_tokens is reached. The explicit marker is therefore authoritative.
+        messages = buildContinuationMessages(system, prompt, combinedContent);
+        console.info(JSON.stringify({
+          event: "ai_output_continuation",
+          task,
+          round: generationRounds,
+          output_chars: combinedContent.length,
+        }));
+      }
     }
 
-    const rawContent = (result as any)?.choices?.[0]?.message?.content;
-    if (typeof rawContent !== "string" || !rawContent.trim()) {
-      await refund();
-      return json({
-        ok: false,
-        error: "The AI model returned no text. Your quota was restored. Try again or use Build prompt only.",
-        quotaRefunded: true,
-      }, 502);
-    }
-
-    const trimmedContent = rawContent.trim();
-    if (!trimmedContent.endsWith(COMPLETION_MARKER)) {
+    if (!hasCompletionMarker(combinedContent)) {
       await refund();
       console.warn(JSON.stringify({
         event: "ai_output_incomplete",
         task,
         visitor_type: user ? "member" : "guest",
-        output_chars: trimmedContent.length,
+        generation_rounds: generationRounds,
+        finish_reason: lastFinishReason,
+        output_chars: combinedContent.length,
       }));
       return json({
         ok: false,
         truncated: true,
-        partialContent: trimmedContent.slice(0, 22000),
-        error: "The AI response ended before its completion marker. The incomplete result was not accepted and your daily quota was restored. Retry with a smaller section or a more focused brief.",
+        error: "The AI response remained incomplete after an automatic continuation. The partial draft was discarded and your daily app quota was restored. Try a narrower task or a shorter creative brief.",
         quotaRefunded: true,
+        generationRounds,
       }, 502);
     }
 
-    const content = trimmedContent.slice(0, -COMPLETION_MARKER.length).trimEnd();
+    const content = stripCompletionMarker(combinedContent);
     if (!content) {
       await refund();
       return json({
         ok: false,
         error: "The AI model returned an empty completed result. Your quota was restored.",
         quotaRefunded: true,
+        generationRounds,
       }, 502);
     }
 
-    charged = false; // Only a complete response keeps the quota charge.
+    charged = false; // Only a complete response keeps the single quota charge.
     return json({
       ok: true,
       content,
-      model: (result as any).model || "gemma-4-e4b",
+      model: modelName,
       quota,
+      generationRounds,
     });
   } catch (error) {
     await refund();
