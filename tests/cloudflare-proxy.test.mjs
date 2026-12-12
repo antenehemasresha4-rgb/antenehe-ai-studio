@@ -27,7 +27,7 @@ test("edge proxy sets JavaScript MIME, security headers and service-worker scope
   assert.match(source, /X-Content-Type-Options/);
   assert.match(source, /Referrer-Policy/);
   assert.match(source, /Service-Worker-Allowed/);
-  assert.match(source, /public, max-age=86400, immutable/);
+  assert.match(source, /public, max-age=300/);
   assert.doesNotMatch(source, /caches\.default|cache\.put/);
 });
 
