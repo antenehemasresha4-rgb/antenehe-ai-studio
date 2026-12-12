@@ -2,7 +2,7 @@
 
 ## የአሁኑ ሁኔታ
 
-ይህ የPlatinum v0.3.0 ሥራ በ `feature/platinum-film-studio-v1` branch ላይ ነው። ወደ `main` አልተዋሃደም፤ GitHub Pages deployment በዚህ ደረጃ ተዘግቷል።
+የStudio v0.9.0 ሥራ በ `feature/platinum-film-studio-v1` branch ላይ ነው። የAndroid ስልክ፣ iPhone፣ tablet፣ laptop እና desktop ስክሪኖች በresponsive layout ይደገፋሉ። ወደ `main` አልተዋሃደም፤ GitHub Pages deployment በዚህ ደረጃ ተዘግቷል።
 
 ## የማን ሥራ እንደሆነ የሚያሳይ አጭር ሙከራ
 
@@ -25,7 +25,8 @@
 17. MOSS በመጠቀም 5-second ambient/Foley sound ፍጠሩ፤ preview እና download ይፈትሹ።
 18. JSON backup ያውርዱ። Refresh ካደረጉ በኋላ ውሂቡ እንዳልጠፋ ያረጋግጡ።
 19. የቀድሞው v0.2 JSON backup ካለ በRestore ያስገቡ፤ የCharacter/Shot/Sound/Subtitle መረጃ መምጣቱን ይፈትሹ።
-20. በAndroid Chrome ላይ ስክሪኑ እንዳልተቆረጠ፣ button እንደሚሰራና የአማርኛ ፊደል በትክክል እንደሚታይ ይፈትሹ።
+20. በChrome፣ Safari ወይም Firefox ላይ የስክሪን ስፋት 360–1440px በመቀየር ስክሪኑ እንዳልተቆረጠ፣ horizontal scroll እንደሌለ፣ button እንደሚሰራና አማርኛ ፊደል በትክክል እንደሚታይ ይፈትሹ።
+21. በSettings ወይም browser menu በመጠቀም PWA-ውን Home Screen ላይ ጨምሩ፤ offline shell እና የተለያዩ የስርዓት Light/Dark themes ይፈትሹ።
 
 ## Automated checks
 
