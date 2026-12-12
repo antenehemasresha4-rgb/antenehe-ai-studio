@@ -33,3 +33,8 @@ test("privileged owner/status APIs are not exposed to authenticated clients", as
   // future UI refactor from reintroducing direct SECURITY DEFINER RPC calls.
   assert.doesNotMatch(authSource, /consume_my_ai_quota|get_my_studio_status/);
 });
+
+test("text generation accepts standard Authorization bearer spacing", () => {
+  assert.match(generateSource, /authHeader\\.match\\(\\/\\^Bearer\\\\s\\+/);
+  assert.doesNotMatch(generateSource, /authHeader\\.match\\(\\/\\^Bearer\\\\\\\\s\\+/);
+});
