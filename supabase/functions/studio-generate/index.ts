@@ -53,7 +53,7 @@ Deno.serve(async (request: Request) => {
   }
 
   const authHeader = request.headers.get("Authorization") ?? "";
-  const token = authHeader.match(/^Bearer\\s+(.+)$/i)?.[1] ?? "";
+  const token = authHeader.match(/^Bearer\s+(.+)$/i)?.[1] ?? "";
   if (authHeader && (!token || token.length > 12000)) {
     return json({ ok: false, error: "Invalid authorization header." }, 401);
   }
