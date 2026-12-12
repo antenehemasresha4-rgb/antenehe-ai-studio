@@ -25,11 +25,6 @@ jobs:
         run: npm run check
       - name: Build Netlify production bundle
         run: npm run build
-      - name: Build self-contained Android web app
-        run: |
-          node --check scripts/build-webapp.mjs
-          node scripts/build-webapp.mjs
-          test -s dist-webapp/studio.html
       - name: Install Chromium for responsive browser QA
         run: npx playwright install --with-deps chromium
       - name: Verify phone, tablet and desktop workflows
@@ -80,7 +75,6 @@ jobs:
           test -s assets/app-icon-192.png
           test -s assets/app-icon-512.png
           test -s assets/apple-touch-icon.png
-          test -s scripts/build-webapp.mjs
           test -s kaggle/antenehe_media_lab.ipynb
           echo "Static app assets verified."
 
