@@ -1,3 +1,5 @@
+> **Deployment note:** This is the current public-hosting guide. For the legacy private-preview setup, see [CLOUDFLARE-PREVIEW.md](CLOUDFLARE-PREVIEW.md).
+
 # Antenehe AI STUDIO — Professional AI Amharic Movie Making Studio
 
 **Amharic-first · Cross-device · Free-first · Open-source models**
@@ -58,21 +60,21 @@ The app links out to tools; the tools are not bundled into the static site.
 
 **Free tool does not mean free hosted compute.** The model weights may be free to download while inference still requires suitable hardware, electricity, storage and time. Hugging Face Spaces/ZeroGPU, hosted inference and community demos can have queues, quotas, sleeping states or changing availability. They are not represented as unlimited production services here.
 
-AI Movie Creator uses a Netlify Function to call the public `kenken999/gemma-4-e4b-it-gm` Space's OpenAI-compatible `/v1/chat/completions` route. The application sends only the writing task, selected project context and creative direction—not the full IndexedDB project database. An optional `HF_TOKEN` is read server-side from Netlify environment variables and is never delivered to the browser. The function enforces same-origin requests, bounded input and a 54-second upstream timeout. The Gemma Space and route were inspected in source, but the actual Netlify-to-Space generation flow still requires branch-deploy acceptance testing.
+AI Movie Creator sends Amharic-first writing tasks to the public `kenken999/gemma-4-e4b-it-gm` Space's OpenAI-compatible `/v1/chat/completions` route through the Supabase `studio-generate` Edge Function. Only the selected task, project context and creative direction are sent—not the full local project database. The Edge Function validates the Supabase session server-side, checks email verification, reserves the server-metered quota, applies bounded task-specific token budgets and restores the quota when upstream generation fails. An optional `HF_TOKEN` is stored only as a Supabase Edge Function secret; it is never delivered to the browser. The provider endpoint and schema are CI-tested without spending GPU inference quota.
 
 The AI Media Lab and Audio Studio offer phone-first cloud generation through inspected public Hugging Face Gradio Spaces: FLUX.1 Schnell for text-to-image and Wan2.2 TI2V-5B for image-to-video. The browser uses the official @gradio/client JavaScript client. A user may enter a Hugging Face read token; it remains in page memory only and is never stored in localStorage, sessionStorage, or Netlify. Without a token, anonymous access may work with stricter shared limits. Uploaded source images are sent to the selected third-party Space for processing. Audio Studio connects to the public EPFL LIGHT Lab TTS Space using the OmniVoice Amharic specialist and to MOSS-SoundEffect v2.0 for SFX. Reference voice uploads are optional for voice cloning and must be owned by the user or used with permission. These audio requests run directly from the browser, so they do not go through Netlify's 60-second synchronous function limit. Space quota/queue limits still apply. The original local ComfyUI workflow and Python bridge remain in the source repository as an optional PC/GPU path.
 
-## Android browser and Netlify deployment
+## Android browser and online deployment
 
 - The app is a responsive installable PWA and is built as a static dist/ bundle by npm run build.
-- netlify.toml configures Netlify to run tests, syntax checks and the production bundle before publishing.
-- The Netlify site antenehe-ai-studio currently has team SSO access protection enabled for all deploys; users must be signed in to the authorized Netlify team to open it. This protection is not changed by this feature branch.
+- `npm run build` produces the tested static bundle. The current public endpoint is hosted on Cloudflare Workers; Netlify remains a secondary configuration, not the current release host.
+- Public access is provided by the Cloudflare `workers.dev` endpoint. The deployed Worker serves an allowlisted, immutable GitHub commit and caches version-pinned assets at the edge. A direct Cloudflare Static Assets upload remains a future hosting optimization.
 - The browser can generate without a local PC/GPU when the selected Hugging Face Space is running and the account has quota. A free Hugging Face account is documented with about 5 minutes/day of ZeroGPU time; anonymous use is about 2 minutes/day. Limits and Space availability can change. Inference Providers are pay-as-you-go and are not assumed to be free.
 - The token field is memory-only and cleared when the page is reloaded or the user taps Clear token. Use a read-only Hugging Face token, never a write token.
 - The app does not upload the complete studio database to Hugging Face. Each feature sends only its necessary context: the selected film-writing context to Gemma, prompt + source image to Media Lab, and narration text/reference audio or SFX prompt to Audio Studio.
 ## Current technical limits
 
-- AI Movie Creator uses a hosting-specific same-origin function: Netlify Functions for Netlify deployments and Cloudflare Pages Functions on the dedicated Cloudflare preview branch. Both proxy the community-hosted Gemma 4 E4B Space. Audio Studio sends Amharic voice-over text to an OmniVoice Amharic specialist and ambience/Foley prompts to MOSS-SoundEffect v2.0. Both audio Space workflows were source-inspected and are currently reported as RUNNING/ZeroGPU, but live end-to-end Android generation and pronunciation/audio quality are not yet accepted. The remote model can queue, sleep or time out; Amharic spelling, cultural accuracy and dialogue quality require human review. The Space was inspected in source but not yet proven end-to-end through the user's protected Netlify deploy. AI Media Lab uses FLUX.1 Schnell for text-to-image and Wan2.2 TI2V-5B for image-to-video; the selected generation Spaces still require owner-side Android acceptance testing.
+- AI Movie Creator uses the Supabase `studio-generate` Edge Function for authenticated text generation and server-side quota enforcement. Its public Gemma Space endpoint is verified by CI at the API-contract level; actual GPU inference remains subject to Space queue/availability. Audio Studio sends Amharic voice-over text to an OmniVoice Amharic specialist and ambience/Foley prompts to MOSS-SoundEffect v2.0. Both audio Space workflows were source-inspected and are currently reported as RUNNING/ZeroGPU, but live end-to-end Android generation and pronunciation/audio quality are not yet accepted. The remote model can queue, sleep or time out; Amharic spelling, cultural accuracy and dialogue quality require human review. The Space was inspected in source but not yet proven end-to-end through the user's protected Netlify deploy. AI Media Lab uses FLUX.1 Schnell for text-to-image and Wan2.2 TI2V-5B for image-to-video; the selected generation Spaces still require owner-side Android acceptance testing.
 - Video/image model quality and hardware compatibility have not been tested on the user's devices.
 - The QC score is an internal review rubric, not an official Ethiopian film classification, award score or guarantee of festival selection.
 - Final Video Editor is a lightweight browser NLE powered by WebAV 1.2.8 (MIT), with timeline trims, split/reorder, audio, Amharic title/subtitles and H.264/AAC MP4 export where WebCodecs are supported. It is not a full desktop NLE: advanced colour grading, multicam, keyframed effects and professional VFX are not included.
@@ -95,14 +97,13 @@ Tests cover the department registry, project migration, Ethiopic Unicode, relati
 
 ## Deployment status
 
-**The online Studio branch has passed CI but is not published yet.** GitHub Actions has verified the production build, all unit tests, six browser viewports, all 19 Film Studio routes, project backup/reload, the Account dialog, and the public AI provider API contracts without running GPU inference.
+**Cloudflare Worker deployed; GitHub CI passed.** GitHub Actions reports 95 automated tests passing, six responsive browser widths, all 19 Film Studio views, zero browser console/page errors, project save/reload, Account dialog and the five public AI provider API contracts. CI does not run GPU inference.
 
-- The deployment branch is feature/supabase-public-access. GitHub main and cloudflare-production-hold remain unchanged.
-- Netlify has no published deployment and is not the release path because the connected Netlify team has no deployment credits available.
-- Cloudflare has free build minutes available and its workers.dev subdomain is ready. The connected OAuth integration cannot create API tokens, so the first public deployment still requires a least-privilege GitHub Actions secret.
-- See [CLOUDFLARE-PUBLIC-DEPLOY-AM.md](CLOUDFLARE-PUBLIC-DEPLOY-AM.md) for the exact one-time Cloudflare and GitHub setup. The workflow is .github/workflows/deploy-cloudflare.yml.
-- The planned public URL is https://antenehe-ai-studio.antenehemasresha4.workers.dev. It is not live until the deployment workflow reports success.
-- The GitHub repository is PUBLIC. A public website deployment does not hide the source code.
+- Development branch: `feature/supabase-public-access`. `main` and `cloudflare-production-hold` remain unchanged.
+- Public URL: https://antenehe-ai-studio.antenehemasresha4.workers.dev/ . Cloudflare reports the Worker deployment active at 100% traffic and the `workers.dev` hostname enabled.
+- The current Worker proxies an explicit asset allowlist from immutable GitHub commit `64d45f8e219afccadc70e02d8ae3ad31cecc93bf`, with edge caching. This is the live low-cost hosting path; it still depends on GitHub raw-content origin for cache misses. A native Cloudflare Static Assets upload is a follow-up optimization.
+- The GitHub Actions deploy workflow uses `wrangler.proxy.jsonc`. To automate future deploys, add a least-privilege `CLOUDFLARE_API_TOKEN` as a GitHub repository Actions secret; never commit or share the token.
+- The repository is PUBLIC. A public site deployment does not hide source code.
 
 ## License
 
