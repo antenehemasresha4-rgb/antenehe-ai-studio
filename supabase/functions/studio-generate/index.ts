@@ -150,8 +150,8 @@ Deno.serve(async (request: Request) => {
     return json({
       ok: false,
       error: user
-        ? "Your free daily AI text limit has been reached. Try again tomorrow."
-        : "Your free guest AI text limit has been used today. Sign in for a larger daily limit.",
+        ? "Your daily AI text allowance has been reached. Try again tomorrow."
+        : "Your daily guest AI text allowance has been used. Sign in for a higher daily allowance.",
       quota,
     }, 429);
   }
@@ -214,7 +214,7 @@ Deno.serve(async (request: Request) => {
         const upstreamMessage = (result as any)?.error?.message
           || (result as any)?.error
           || (result as any)?.detail
-          || "The free AI model is temporarily unavailable.";
+          || "The AI writing service is temporarily unavailable.";
         return json({
           ok: false,
           error: String(upstreamMessage).slice(0, 400),
