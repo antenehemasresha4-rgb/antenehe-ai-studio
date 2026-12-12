@@ -135,13 +135,13 @@ try {
   });
   const singleResponse = await singlePage.goto(baseUrl + "__single-file", { waitUntil: "domcontentloaded" });
   const singleHtmlForSyntax = await singleResponse.text();
-  const inlineMatch = singleHtmlForSyntax.match(/<script>([\\s\\S]*?)<\\/script>/i);
+  const inlineMatch = singleHtmlForSyntax.match(/<script>([\s\S]*?)<\/script>/i);
   let bundleSyntax = { found: Boolean(inlineMatch) };
   if (inlineMatch) {
     try { new Script(inlineMatch[1]); bundleSyntax = { found: true, valid: true }; }
     catch (error) {
       const stack = String(error?.stack || "");
-      const pos = Number.isInteger(error?.pos) ? error.pos : Number(stack.match(/<anonymous>:(\\d+):(\\d+)/)?.[2] || 0);
+      const pos = Number.isInteger(error?.pos) ? error.pos : Number(stack.match(/<anonymous> :(\d+):(\d+)/)?.[2] || 0);
       bundleSyntax = {
         found: true, valid: false, message: error?.message || String(error),
         stack, pos, around: inlineMatch[1].slice(Math.max(0,pos-220), pos+260)
@@ -163,10 +163,10 @@ try {
       try { new Function(source); return { valid: true }; }
       catch (error) {
         const stack = String(error?.stack || "");
-        const match = stack.match(/<anonymous>:(\\d+):(\\d+)/);
+        const match = stack.match(/<anonymous> :(\d+):(\d+)/);
         const line = Number(match?.[1] || 1);
         const column = Number(match?.[2] || 0);
-        const lines = source.split("\\n");
+        const lines = source.split("\n");
         const text = lines[line - 1] || "";
         return { valid: false, message: error?.message || String(error), stack, line, column, around: text.slice(Math.max(0, column - 180), column + 220) };
       }
