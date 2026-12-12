@@ -78,7 +78,7 @@ function delay(ms) {
 
 export async function loadGradioClient() {
   if (!gradioModulePromise) {
-    gradioModulePromise = import("https://cdn.jsdelivr.net/npm/@gradio/client/dist/index.min.js");
+    gradioModulePromise = import("https://cdn.jsdelivr.net/npm/@gradio/client@2.8.0/dist/index.min.js");
   }
   return gradioModulePromise;
 }
