@@ -112,6 +112,13 @@ try {
   await page.locator("#accountClose").click();
   assert.equal(results.account.guestLimitExplained, true, "Public guest AI limits should be explained");
 
+  // The homepage's primary action must open the actual AI text-generation workspace.
+  await page.locator('#app .page-head [data-go="movie"]').first().click();
+  await page.waitForSelector("#app #movieGenerate", { timeout: 5000 });
+  results.navigation.primaryActionOpensMovieCreator = true;
+  await page.locator('[data-mobile-go="overview"]').click();
+  await page.waitForSelector("#app .page-head h1");
+
   // Sample project loading, local persistence, and safe overwrite confirmation.
   await page.locator('[data-action="load-sample"]').first().click();
   await page.getByText("የተመለሰው ቁልፍ", { exact: false }).first().waitFor();

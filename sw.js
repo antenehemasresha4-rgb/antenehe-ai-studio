@@ -1,6 +1,6 @@
-const CACHE_NAME = "antenehe-studio-shell-v15";
+const CACHE_NAME = "antenehe-studio-shell-v16";
 const CACHE_PREFIX = "antenehe-studio-shell-";
-const REQUIRED_ASSETS = ["./?v=20261213-cspfix1", "./index.html?v=20261213-cspfix1", "./styles.css?v=20261213-cspfix1", "./app.js?v=20261213-cspfix1"];
+const REQUIRED_ASSETS = ["./?v=20261213-cspfix2", "./index.html?v=20261213-cspfix2", "./styles.css?v=20261213-cspfix2", "./app.js?v=20261213-cspfix2"];
 const OPTIONAL_ASSETS = [
   "./studio-auth.js",
   "./core.js",
