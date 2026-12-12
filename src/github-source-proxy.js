@@ -1,7 +1,7 @@
 // Cloudflare online-first edge gateway for the public Studio shell.
 // The source origin is pinned to an immutable Git commit; the Worker caches
 // static module assets at the edge and never receives Supabase/service secrets.
-const BASE = "https://raw.githubusercontent.com/antenehemasresha4-rgb/antenehe-ai-studio/64d45f8e219afccadc70e02d8ae3ad31cecc93bf";
+const BASE = "https://raw.githubusercontent.com/antenehemasresha4-rgb/antenehe-ai-studio/c8a58219da14ed3395a9de156a5dc3955bc39c72";
 const ALLOWED = new Set([
   "/index.html","/app.js","/audio-studio.js","/cloud-media-lab.js","/core.js",
   "/kaggle-bridge.js","/manifest.json","/movie-studio.js","/sample-film.js",
