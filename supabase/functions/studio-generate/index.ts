@@ -6,6 +6,17 @@ const ALLOWED_TASKS = new Set(["concept", "outline", "screenplay", "scene", "cha
 const ALLOWED_LANGUAGES = new Set(["am", "en"]);
 const MAX_PROMPT_CHARS = 28000;
 const MAX_BODY_BYTES = 110000;
+const TASK_TOKEN_BUDGETS: Record<string, number> = {
+  concept: 900,
+  outline: 1150,
+  screenplay: 1500,
+  scene: 1250,
+  characters: 1150,
+  storyboard: 1250,
+  shotlist: 1150,
+  visual: 900,
+  dialogue: 1200,
+};
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -181,7 +192,7 @@ Deno.serve(async (request: Request) => {
         ],
         temperature: 0.7,
         top_p: 0.9,
-        max_tokens: 512,
+        max_tokens: TASK_TOKEN_BUDGETS[String(task)] ?? 1000,
       }),
       signal: AbortSignal.timeout(54000),
     });
@@ -223,7 +234,8 @@ Deno.serve(async (request: Request) => {
     const timedOut = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
     console.error(JSON.stringify({
       event: "ai_provider_error",
-      user_id: user.id,
+      user_id: user?.id ?? null,
+      visitor_type: user ? "member" : "guest",
       message: error instanceof Error ? error.message : String(error),
     }));
     return json({
