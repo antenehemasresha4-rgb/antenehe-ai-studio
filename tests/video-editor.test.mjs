@@ -8,3 +8,14 @@ test("split divides source and timeline at playhead",()=>{const a=[{id:"a",blobI
 test("split rejects an out-of-clip playhead",()=>{assert.throws(()=>splitTimelineAsset([{id:"a",name:"x",kind:"video",offset:3,duration:4}], "a", 2,()=>"b"),/inside the selected clip/);});
 test("subtitle SRT preserves Amharic and milliseconds",()=>{const s=buildVideoSrt([{id:"t",kind:"title",text:"ሰላም ኢትዮጵያ",offset:1.25,duration:2.5}]);assert.match(s,/00:00:01,250 --> 00:00:03,750/);assert.match(s,/ሰላም/);});
 test("editor UI exposes device checks, media import and MP4 export",()=>{const html=renderVideoEditor("en",{videoEdit:createVideoEditState()});assert.match(html,/veCheck/);assert.match(html,/veFiles/);assert.match(html,/veExport/);assert.match(html,/RAM/);assert.match(html,/WebAV/);});
+
+import { readFile } from "node:fs/promises";
+const videoEditorSource = await readFile(new URL("../video-editor.js", import.meta.url), "utf8");
+test("every MP4 export includes the Antenehe AI watermark in the composition",()=>{
+  assert.match(videoEditorSource,/async function syncBrandWatermark/);
+  assert.match(videoEditorSource,/"Antenehe AI"/);
+  assert.match(videoEditorSource,/sprite\.zIndex=100/);
+  assert.match(videoEditorSource,/await syncBrandWatermark\(\);\s*const combo=await editor\.canvas\.createCombinator/);
+  const html=renderVideoEditor("en",{videoEdit:createVideoEditState()});
+  assert.match(html,/Antenehe AI watermark/);
+});
