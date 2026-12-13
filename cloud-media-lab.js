@@ -66,6 +66,27 @@ export function connectGradioProvider(Client, provider, options = {}) {
   return Client.connect(provider.host, options);
 }
 
+export function validateGradioApiContract(api, provider, mode, videoEngine = "ltx25") {
+  const endpoints = api?.named_endpoints || {};
+  const endpoint = endpoints[provider?.api];
+  if (!endpoint) {
+    const available = Object.keys(endpoints);
+    throw new Error(
+      "The Space is online, but its generation endpoint " + JSON.stringify(provider?.api) +
+      " is unavailable. Available endpoints: " + (available.join(", ") || "none") + "."
+    );
+  }
+  const expectedInputs = mode === "image" ? 6 : videoEngine === "wan22" ? 6 : 10;
+  const actualInputs = Array.isArray(endpoint.parameters) ? endpoint.parameters.length : 0;
+  if (actualInputs < expectedInputs) {
+    throw new Error(
+      "The Space endpoint " + provider.api + " has an incompatible input contract (" +
+      actualInputs + "; expected at least " + expectedInputs + ")."
+    );
+  }
+  return endpoint;
+}
+
 export function getLtxDimensions(imageWidth = 16, imageHeight = 9, aspect = "source") {
   const minimumSide = 832;
   const maximumSide = 1536;
@@ -280,6 +301,8 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
     const options = enteredToken ? { token: enteredToken } : {};
     hfToken = enteredToken;
     const client = await connectGradioProvider(Client, provider, options);
+    const api = await client.view_api();
+    validateGradioApiContract(api, provider, selectedMode, selectedEngine);
     activeClients.set(key, client);
     $("#cloudConnectionBadge").textContent = am ? "ተገናኝቷል" : "Connected";
     $("#cloudConnectionBadge").className = "tag good";
