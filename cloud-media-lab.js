@@ -188,7 +188,7 @@ export function renderCloudMediaLab(lang = "am", project = {}) {
           </div>
           <label class="check-row"><input id="cloudLtxEnhance" type="checkbox" checked><span>${am ? "Prompt በተጨማሪ AI አሻሽል" : "Enhance prompt with the auxiliary AI model"}<small>${am ? "Prompt-ን ያሻሽላል፤ ተጨማሪ queue ሊኖር ይችላል። ካልተሳካ የጻፍከውን ይጠቀማል።" : "Expands the prompt; may add a separate queue wait. If unavailable, your original prompt is used."}</small></span></label>
           <div class="notice info" id="cloudLtxTermsWrap">
-            <label class="check-row"><input id="cloudLtxTerms" type="checkbox"><span>${am ? "የLTX-2.x Community License መመሪያዎችን አንብቤ እቀበላለሁ።" : "I have reviewed and agree to comply with the LTX-2.x Community License."}</span></label>
+            <label class="check-row"><input id="cloudLtxTerms" type="checkbox"><span>${am ? "የLTX-2.x Community License ሙሉ ውሎችን፣ Attachment A እና የአጠቃቀም ገደቦችን እቀበላለሁ።" : "I agree to the full LTX-2.x Community License, including Attachment A and all use restrictions."}</span></label>
             <p class="tiny">${am ? "የከፍተኛ ጥራት ሞዴሉ የHugging Face ዕለታዊ quota ይጠቀማል፤ የራስህን read-only token በAdvanced connection አስገባ።" : "High-quality generation uses your Hugging Face daily quota. Add your read-only token in Advanced connection."}</p>
             <a id="cloudLtxTokenLink" href="#cloudToken">${am ? "የHugging Face read token አስገባ" : "Add Hugging Face read token"}</a>
             <div class="tiny" style="margin-top:7px"><a href="https://github.com/Lightricks/LTX-2/blob/main/LICENSE-2_x" target="_blank" rel="noopener noreferrer">LTX-2.x License ↗</a></div>
