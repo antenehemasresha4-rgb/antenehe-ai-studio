@@ -49,10 +49,55 @@ export function buildVoiceLinesCsv(project) {
   return csv(rows);
 }
 
+export function buildCharacterBibleCsv(project) {
+  const rows = [["name", "role", "appearance", "wardrobe", "personality", "arc", "voice"]];
+  for (const character of project.records?.characters || []) {
+    rows.push([
+      character.name || "", character.role || "", character.appearance || "",
+      character.wardrobe || "", character.personality || "", character.arc || "",
+      character.voice || ""
+    ]);
+  }
+  return csv(rows);
+}
+
+export function buildLocationBibleCsv(project) {
+  const rows = [["name", "district", "kind", "time", "art_direction", "props", "notes"]];
+  for (const location of project.records?.locations || []) {
+    rows.push([
+      location.name || "", location.district || "", location.kind || "",
+      location.time || "", location.art || "", location.props || "", location.notes || ""
+    ]);
+  }
+  return csv(rows);
+}
+
+export function buildFilmBibleJson(project) {
+  return JSON.stringify({
+    projectId: String(project.id || ""),
+    title: String(project.title || "Untitled film"),
+    genre: project.genre || "",
+    format: project.format || "",
+    language: project.language || "am",
+    logline: project.logline || "",
+    premise: project.premise || "",
+    synopsis: project.synopsis || "",
+    theme: project.theme || "",
+    acts: Array.isArray(project.acts) ? project.acts : [],
+    characters: project.records?.characters || [],
+    locations: project.records?.locations || [],
+    visualStyle: project.visualStyle || {
+      look: "Ethiopian cinematic realism; natural skin tones; restrained teal and amber grade; 35mm film texture; authentic locations; motivated practical light.",
+      continuity: "Keep each character's face, age, hair, wardrobe, key props and screen direction consistent across all shots.",
+      exclusions: "No captions, visible text, subtitles, logos, watermarks or unintended extra characters."
+    }
+  }, null, 2);
+}
+
 export function makeKaggleManifest(project) {
   return {
     packageFormat: "antenehe-kaggle-film-project",
-    packageVersion: 1,
+    packageVersion: 2,
     studioVersion: APP_VERSION,
     projectId: String(project.id || ""),
     projectTitle: String(project.title || "Untitled film"),
@@ -63,6 +108,10 @@ export function makeKaggleManifest(project) {
     projectJson: "project.json",
     screenplay: "screenplay.fountain",
     storyboardPrompts: "storyboard-prompts.csv",
+    filmBible: "film-bible.json",
+    characterBible: "character-bible.csv",
+    locationBible: "location-bible.csv",
+    videoPipeline: "Lightricks/LTX-Video 2B 0.9.8 Distilled",
     voiceLines: "voice-lines.csv",
     shots: "shots.csv",
     subtitlesSrt: "subtitles.srt",
@@ -71,7 +120,8 @@ export function makeKaggleManifest(project) {
     notes: [
       "This package contains project data and production prompts, not local media binaries.",
       "Source files remain on the user's device and must be added separately to Kaggle as a private dataset if required.",
-      "Use English generation_prompt values for best compatibility with Wan2.1; Amharic dialogue and subtitles remain UTF-8."
+      "Use English generation_prompt values for best compatibility with LTX-Video 2B; Amharic dialogue and subtitles remain UTF-8.",
+      "The film and character bibles provide visual-continuity context. Optional reference images must be attached separately as a private Kaggle Dataset."
     ]
   };
 }
@@ -96,6 +146,9 @@ export async function exportKaggleProject(project) {
   zip.file(folder + "/project.json", serializeProject(project));
   zip.file(folder + "/screenplay.fountain", buildFountain(project));
   zip.file(folder + "/storyboard-prompts.csv", buildStoryboardCsv(project));
+  zip.file(folder + "/film-bible.json", buildFilmBibleJson(project));
+  zip.file(folder + "/character-bible.csv", buildCharacterBibleCsv(project));
+  zip.file(folder + "/location-bible.csv", buildLocationBibleCsv(project));
   zip.file(folder + "/voice-lines.csv", buildVoiceLinesCsv(project));
   zip.file(folder + "/shots.csv", buildShotCsv(project));
   zip.file(folder + "/subtitles.srt", buildSrt(project));
@@ -103,11 +156,11 @@ export async function exportKaggleProject(project) {
   zip.file(folder + "/README-AM.md", [
     "# Antenehe AI STUDIO — Kaggle Film Package",
     "",
-    "1. Upload this ZIP as a Kaggle Dataset and attach it to the Antenehe Kaggle Film Factory notebook.",
-    "2. Enable a GPU accelerator in Notebook Settings.",
-    "3. Run the notebook's preflight cell, then generate a small test clip first.",
+    "1. Download kaggle/antenehe_cinema_production.ipynb from the Antenehe GitHub repository and import it into Kaggle.",
+    "2. Upload this ZIP as a Kaggle Dataset and attach it to that notebook.",
+    "3. Enable GPU and Internet in Notebook Settings; start with the default 2-shot validation run.",
     "4. Review every Amharic prompt, voice line and generated clip before the final render.",
-    "5. Download the notebook output ZIP. Import the final MP4 into Antenehe AI STUDIO's Final Video Editor.",
+    "5. Download the result ZIP. Import final.mp4 into Antenehe AI STUDIO's Final Video Editor.",
     "",
     "This archive contains project data and prompts only. Original source media is not included.",
     "Never put Kaggle API tokens, Hugging Face tokens or passwords in this package."
@@ -121,21 +174,39 @@ export function renderKaggleBridge(language, project) {
   const am = language === "am";
   const sceneCount = (project.scenes || []).length;
   const storyboardCount = (project.records?.storyboards || []).length;
-  const title = am ? "Kaggle AI Film Pipeline" : "Kaggle AI Film Pipeline";
+  const characterCount = (project.records?.characters || []).length;
+  const notebookUrl = "https://raw.githubusercontent.com/antenehemasresha4-rgb/antenehe-ai-studio/feature/supabase-public-access/kaggle/antenehe_cinema_production.ipynb";
+  const sourceUrl = "https://github.com/antenehemasresha4-rgb/antenehe-ai-studio/tree/feature/supabase-public-access/kaggle";
+  const kaggleUrl = "https://www.kaggle.com/code/new";
+  const title = "Kaggle Cinema Production";
   const description = am
-    ? "የፊልም ፕሮጀክትህን ለKaggle GPU Notebook አዘጋጅ፤ የተጠናቀቀ MP4-ን ወደ Final Video Editor መልስ።"
-    : "Package your film project for Kaggle GPU rendering, then bring the finished MP4 back into the Final Video Editor.";
-  return '<section class="panel" id="kaggleBridge"><div class="panel-head"><h2>▣ ' + title + '</h2><span class="tag good">Export / Import</span></div>' +
+    ? "የStudio ፕሮጀክትህን ወደ Kaggle GPU አስገባ፤ LTX-Video 2B በ24fps ትዕይንት በትዕይንት ያመነጫል፣ ከዚያ MP4 master-ን ወደ Final Video Editor መልስ።"
+    : "Send your Studio project to Kaggle GPU; LTX-Video 2B generates shot-by-shot at 24 fps, then bring the MP4 master back to Final Video Editor.";
+  return '<section class="panel" id="kaggleBridge"><div class="panel-head"><h2>▣ ' + title + '</h2><span class="tag good">GPU production</span></div>' +
     '<p>' + description + '</p>' +
-    '<div class="grid grid-3">' +
-    '<div class="stat-card"><div class="stat-label">' + (am ? "ፕሮጀክቱ ትዕይንቶች" : "Scenes") + '</div><div class="stat-value">' + sceneCount + '</div></div>' +
+    '<div class="grid grid-4">' +
+    '<div class="stat-card"><div class="stat-label">' + (am ? "ትዕይንቶች" : "Scenes") + '</div><div class="stat-value">' + sceneCount + '</div></div>' +
     '<div class="stat-card"><div class="stat-label">' + (am ? "Storyboard frames" : "Storyboard frames") + '</div><div class="stat-value">' + storyboardCount + '</div></div>' +
-    '<div class="stat-card"><div class="stat-label">Target</div><div class="stat-value">30 min</div></div></div>' +
-    '<div class="notice info">' + (am ? "ZIP ውስጥ ፕሮጀክት JSON፣ screenplay፣ scenes፣ storyboard prompts፣ voice lines እና subtitles ይካተታሉ። የስልክህ ውስጥ ያሉ ትላልቅ የሚዲያ ፋይሎች አይጫኑም።" : "The ZIP includes project JSON, screenplay, scenes, storyboard prompts, voice lines and subtitles. Large local media files are intentionally excluded.") + '</div>' +
-    '<div class="form-actions"><button class="button" type="button" id="kaggleExport">↓ ' + (am ? "Kaggle Project ZIP አውጣ" : "Export Kaggle Project ZIP") + '</button><button class="button button-ghost" type="button" id="kaggleOpenEditor">↗ ' + (am ? "Final Video Editor ክፈት" : "Open Final Video Editor") + '</button><a class="button button-ghost" href="https://www.kaggle.com/code" target="_blank" rel="noopener">Kaggle Notebooks ↗</a></div>' +
-    '<p class="tiny" id="kaggleBridgeStatus">' + (am ? "የKaggle ውጤት final.mp4 እንደሚወርድ ካደረግክ በኋላ Final Video Editor → Add media በመጠቀም ወደ Studio አስገባ።" : "After downloading final.mp4 from Kaggle, open Final Video Editor and use Add media to import it.") + '</p></section>';
+    '<div class="stat-card"><div class="stat-label">' + (am ? "ገጸ ባህሪያት" : "Characters") + '</div><div class="stat-value">' + characterCount + '</div></div>' +
+    '<div class="stat-card"><div class="stat-label">Video model</div><div class="stat-value" style="font-size:16px">LTX 2B</div><div class="stat-foot">768×512 · 24 FPS</div></div></div>' +
+    '<div class="notice info">' + (am
+      ? "የProject ZIP ውስጥ screenplay፣ shot prompts፣ character/location bible፣ voice lines እና subtitles ይካተታሉ። የስልክህ የሚዲያ ፋይሎች አይጫኑም፤ reference images ካሉ በተለየ Kaggle Dataset አያይዝ።"
+      : "The ZIP includes screenplay, shot prompts, character/location bibles, voice lines and subtitles. Local media is not embedded; attach reference images separately as a private Kaggle Dataset.") + '</div>' +
+    '<div class="tool-card"><h3>' + (am ? "የምርት ሂደት" : "Production pipeline") + '</h3><p>LTX-Video 2B 0.9.8 Distilled · T2V / reference-image I2V · 768×512 · 24 FPS · multi-scale model pipeline · resumable shot checkpoints.</p><p>' +
+    (am ? "የመጀመሪያ ሩጫ፦ 2 shots እና 45 ደቂቃ ገደብ። ከሙከራ በኋላ Notebook ውስጥ MAX_SHOTS እና RUN_BUDGET_MINUTES አስተካክል።" : "First run: 2 shots with a 45-minute budget. After validation, adjust MAX_SHOTS and RUN_BUDGET_MINUTES in the notebook.") +
+    '</p></div>' +
+    '<div class="form-actions"><button class="button" type="button" id="kaggleExport">↓ ' + (am ? "Project ZIP አውርድ" : "Export project ZIP") + '</button>' +
+    '<a class="button button-ghost" id="kaggleNotebookDownload" href="' + notebookUrl + '" target="_blank" rel="noopener">↓ ' + (am ? "Kaggle Notebook አውርድ" : "Download Kaggle Notebook") + '</a>' +
+    '<a class="button button-ghost" href="' + kaggleUrl + '" target="_blank" rel="noopener">↗ Kaggle</a>' +
+    '<a class="button button-ghost" href="' + sourceUrl + '" target="_blank" rel="noopener">GitHub source ↗</a>' +
+    '<button class="button button-ghost" type="button" id="kaggleOpenEditor">Final Video Editor ↗</button></div>' +
+    '<div class="notice">' + (am
+      ? "የKaggle quota በaccount ውስጥ እንደሚታየው ተጠቀም፤ AI Benchmarks የ$10/$100 መለያዎች በዚህ Notebook አይጠቀሙም።"
+      : "Use the GPU balance shown in your Kaggle account. The Kaggle AI Benchmark dollar balances are not used by this notebook.") + '</div>' +
+    '<p class="tiny" id="kaggleBridgeStatus">' + (am
+      ? "ደረጃ፦ 1) ZIP እና Notebook አውርድ። 2) Kaggle → Create → New Notebook → Import Notebook። 3) ZIP-ን Add Input አድርግ። 4) GPU + Internet አብራና ሩጫውን ጀምር።"
+      : "Steps: download the ZIP and notebook; Kaggle → Create → New Notebook → Import Notebook; attach the ZIP as an input dataset; enable GPU + Internet; run the notebook.") + '</p></section>';
 }
-
 export function bindKaggleBridge(root, { language = "am", project, onOpenEditor, toast = () => {} }) {
   const exportButton = root.querySelector("#kaggleExport");
   const editorButton = root.querySelector("#kaggleOpenEditor");
