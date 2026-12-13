@@ -63,9 +63,9 @@ test("offline banner is explicit that AI generation still requires connectivity"
 });
 
 test("service worker precaches all first-party modules required to open the studio offline", () => {
-  assert.match(sw, /antenehe-studio-shell-v18/);
-  assert.match(sw, /styles\.css\?v=20261213-pwa-v18/);
-  assert.match(sw, /app\.js\?v=20261213-pwa-v18/);
+  assert.match(sw, /antenehe-studio-shell-v19/);
+  assert.match(sw, /styles\.css\?v=20261213-pwa-v19/);
+  assert.match(sw, /app\.js\?v=20261213-pwa-v19/);
   for (const asset of [
     "./index.html", "./manifest.json", "./studio-auth.js", "./core.js",
     "./cloud-media-lab.js", "./movie-studio.js", "./audio-studio.js",
@@ -75,8 +75,8 @@ test("service worker precaches all first-party modules required to open the stud
 });
 
 test("release version is consistent across app core and package metadata", () => {
-  assert.match(core, /APP_VERSION = "0\.10\.0"/);
-  assert.equal(JSON.parse(pkg).version, "0.10.0");
+  assert.match(core, /APP_VERSION = "0\.11\.0"/);
+  assert.equal(JSON.parse(pkg).version, "0.11.0");
 });
 
 
