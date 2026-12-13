@@ -205,6 +205,31 @@ try {
     assert.deepEqual(routeErrors, [], `View rendering / overflow at ${width}px`);
   }
 
+  // Final Video Editor route and initialization smoke test.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator('.nav-item[data-view="editor"]').evaluate(element => element.click());
+  await page.waitForSelector("#app #veCheck");
+  await page.waitForFunction(() => {
+    const node = document.querySelector("#veStatus");
+    return node && !node.textContent.includes("Check browser/encoder support before importing large files.");
+  }, null, { timeout: 20000 });
+  results.editor = await page.evaluate(() => ({
+    title: document.querySelector("#app .page-head h1")?.textContent || "",
+    hasImport: Boolean(document.querySelector("#veFiles")),
+    hasPreview: Boolean(document.querySelector("#vePreview")),
+    hasTimeline: Boolean(document.querySelector("#veTimeline")),
+    hasMp4Export: Boolean(document.querySelector("#veExport")),
+    webCodecs: document.querySelector("#veWebCodecs")?.textContent || "",
+    codec: document.querySelector("#veCodec")?.textContent || "",
+    status: document.querySelector("#veStatus")?.textContent || ""
+  }));
+  assert.match(results.editor.title, /Final Video Editor|የመጨረሻ ፊልም ኤዲተር/);
+  assert.equal(results.editor.hasImport, true);
+  assert.equal(results.editor.hasPreview, true);
+  assert.equal(results.editor.hasTimeline, true);
+  assert.equal(results.editor.hasMp4Export, true);
+  assert.doesNotMatch(results.editor.status, /Could not load WebAV|Uncaught/);
+
   // Keyboard-accessible drawer and quick navigation.
   await page.setViewportSize({ width: 390, height: 844 });
   await page.locator("#mobileMenu").click();
