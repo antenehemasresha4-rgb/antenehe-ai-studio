@@ -72,7 +72,7 @@ The AI Media Lab and Audio Studio offer phone-first cloud generation through ins
 - On iPhone/iPad, open the Studio in Safari, tap **Share → Add to Home Screen**, enable **Open as Web App**, then tap **Add**.
 - On desktop Chrome/Edge, use the Install icon in the address bar or the browser menu's install action.
 - The installed PWA opens in its own app window. It is not an Android APK and does not require a Play Store listing; installation is handled by the browser and operating system.
-- The v0.11.0 Service Worker precaches the app shell, first-party JavaScript modules, manifest and launch icons. After the first successful online load, the shell and local IndexedDB project can reopen offline. AI generation, Supabase account features, remote model inference and first-time remote SDK downloads still require internet.
+- The v0.12.0 Service Worker precaches the app shell, first-party JavaScript modules, manifest and launch icons. After the first successful online load, the shell and local IndexedDB project can reopen offline. AI generation, Supabase account features, remote model inference and first-time remote SDK downloads still require internet.
 - Project and media data remain in this browser's IndexedDB/localStorage. Installing the PWA does not create a cloud backup or move data to another phone. Export a JSON Backup before clearing browser data, uninstalling or changing devices.
 - LTX-2.5 uses the LTX-2.x Community License, not Apache-2.0. The model creator states commercial use is available without a separate paid agreement for entities below US$10M annual revenue; entities at or above that threshold need a commercial agreement. The app requires users to acknowledge the license and links the full agreement.
 - LTX-2.5 requires a Hugging Face read-only token for its high-quality path; the token is kept in page memory only. Its `xlarge` GPU allocation consumes 2× quota. A Free Hugging Face account includes 5 minutes of daily ZeroGPU quota; an unauthenticated visitor gets 2 minutes, which is often insufficient for the default 2-second high-quality clip. Start with 2 seconds. Do not add pre-paid credits if you want to avoid provider charges. Prompt enhancement is enabled by default and runs on a separate helper Space before video inference; it may add queue latency and falls back to the original prompt if unavailable.
@@ -121,7 +121,7 @@ The Antenehe AI STUDIO application code is MIT licensed. Third-party models, dat
 
 
 
-## Final Video Editor — v0.11.0
+## Final Video Editor — v0.12.0
 
 - Built into Post-production as a separate Final Video Editor view.
 - Uses [WebAV 1.2.8](https://github.com/WebAV-Tech/WebAV), MIT-licensed and based on browser WebCodecs. Its pinned modules load from esm.sh on first use; internet access is needed to load the SDK.
@@ -133,21 +133,21 @@ The Antenehe AI STUDIO application code is MIT licensed. Third-party models, dat
 - Advanced colour grading, multicam, keyframe automation, proxies and professional VFX remain outside this lightweight browser editor.
 
 
-## Kaggle AI Film Factory — v0.11.0
+## Kaggle Cinema Production — v0.12.0
 
-The Kaggle workflow moves GPU inference off the Android phone and into the user's own Kaggle Notebook session.
+The main Kaggle workflow moves video generation off the Android phone and into the user's own Kaggle Notebook session. The current primary engine is **LTX-Video 2B 0.9.8 Distilled**; the older Wan2.1 notebook is retained as a legacy fallback.
 
-- Notebook: `kaggle/antenehe_film_factory.ipynb`
-- Studio bridge: `kaggle-bridge.js` adds **Settings → Kaggle AI Film Pipeline → Export Kaggle Project ZIP**.
-- Export package contains the project JSON, Fountain screenplay, storyboard-prompt CSV, voice-line CSV, shots CSV and SRT/VTT. It intentionally excludes local media binaries and all secrets.
-- The notebook consumes the ZIP as a Kaggle Dataset, generates short Wan2.1 T2V 1.3B scene clips, optionally synthesizes Amharic narration with `gheero-Leyu/amharic-omnivoice-tts`, assembles an MP4 with FFmpeg and emits `antenehe-kaggle-result.zip`.
-- Bring the resulting `final.mp4` back to the Studio through **Final Video Editor → Add media**. The editor stores the imported clip in local IndexedDB; no upload to the Studio server occurs.
-- First run defaults to three 3-second clips. Increase the batch only after validating generation quality, runtime and available GPU quota. 30 minutes of final film does not mean 30 minutes of GPU runtime, and this workflow does not promise daily unlimited video generation.
-- Kaggle quota and hardware are account/resource dependent. Kaggle documents up to 30 GPU hours per week in typical conditions, with a floating quota that may be higher depending on demand; GPU availability and session limits can change. Check the quota shown in the user's Kaggle account before long renders.
-- Wan2.1 model card recommends 480p for stable T2V 1.3B output; model-card timing on RTX 4090 is not a performance promise for Kaggle P100/T4 hardware. The model is optimized for English/Chinese prompts, so use human-reviewed English visual prompts and keep Amharic dialogue/subtitles in their own files.
-- OmniVoice Amharic is an optional Apache-2.0 model. The model card's evaluation table still has TBD subjective metrics; review dialect, names, emotion and pronunciation with an Amharic speaker before release.
+- Main notebook: [`kaggle/antenehe_cinema_production.ipynb`](https://github.com/antenehemasresha4-rgb/antenehe-ai-studio/blob/feature/supabase-public-access/kaggle/antenehe_cinema_production.ipynb).
+- Studio bridge: `kaggle-bridge.js` exports project JSON, screenplay, storyboard prompts, character/location bibles, voice lines, shots and subtitles into a versioned ZIP.
+- Model: [Lightricks/LTX-Video 2B 0.9.8 Distilled](https://huggingface.co/Lightricks/LTX-Video), 768×512, 24 FPS, optional image conditioning and the official spatial upscaler.
+- Reference images are not copied from browser IndexedDB. Attach them separately as a private Kaggle Dataset; accepted names include `<scene_id>.png` and `<scene_id>_frame_01.png`.
+- First run is capped at two shots and 45 minutes. The notebook checkpoints validated clips, so a session can resume without regenerating successful shots. Increase `MAX_SHOTS` and `RUN_BUDGET_MINUTES` only after reviewing the first clips.
+- The notebook emits a silent MP4 master, individual scene clips, UTF-8 subtitles and a result manifest. Use Studio Audio Studio for Amharic dialogue/voice-over and the Final Video Editor for sound mixing, titles and editing.
+- The LTX-Video 2B 0.9.8 weights are governed by the [LTX-Video Open Weights License 0.X](https://huggingface.co/Lightricks/LTX-Video/blob/main/LTX-Video-Open-Weights-License-0.X.txt), not Apache-2.0. The notebook requires explicit license acceptance. Entities with annual revenue of at least US$10M need a separate commercial-use agreement.
+- A published Kaggle 2×T4 benchmark measured the LTX 2B 0.9.8 distilled path at 768×512 and 121 frames in approximately 131 seconds cold; warm 49-frame clips averaged about 27 seconds at four steps. This is a reference measurement, not a promise for every account or runtime. [Benchmark report](https://github.com/instax-dutta/T4-Bench/blob/main/benchmarks/video-generation/docs/BENCHMARK-RESULTS.md).
+- The user's quota panel currently showed 30 available GPU hours. Kaggle's public guide describes up to 30 GPU hours per week, with floating quota depending on demand; always follow the live balance in the account. The notebook does not use Kaggle AI Benchmark dollar balances. [Kaggle GPU quota guide](https://www.kaggle.com/docs/efficient-gpu-usage).
 
-The Kaggle notebook has syntax validation in CI, but actual GPU generation must be accepted on the user's Kaggle account; GitHub CI does not emulate Kaggle hardware.
+The repository validates notebook JSON and compiles every Python code cell in CI. GitHub CI does not run the notebook on the user's Kaggle account; the first two-shot notebook run is the actual hardware acceptance test.
 
 
 ## Original Amharic sample film
@@ -156,7 +156,7 @@ The Command Center offers an original sample project titled **የተመለሰው
 
 On an empty project, the Command Center displays the sample offer. On a project containing user data, choosing **Load sample film** opens an in-page replacement confirmation; Cancel or Escape leaves the current project unchanged. Export a JSON Backup before intentionally replacing a project.
 
-The Kaggle Project ZIP exports the project's target duration (eight minutes for this sample), along with `storyboard-prompts.csv`, `voice-lines.csv`, shots and subtitles. The Kaggle Media Lab notebook is an experimental batch workflow, not a live in-app generator; the first run must use a small shot count and real Kaggle GPU compatibility is still to be measured.
+The Kaggle Project ZIP now includes `film-bible.json`, `character-bible.csv` and `location-bible.csv` alongside storyboard prompts, voice lines, shots and subtitles. The old Media Lab notebook redirects to the main Cinema Production notebook.
 
 
 ## Supabase integration branch — public access and quotas
