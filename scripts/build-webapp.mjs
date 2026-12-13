@@ -31,6 +31,7 @@ let html = readFileSync("index.html", "utf8");
 const css = readFileSync("styles.css", "utf8");
 html = html
   .replace(/\s*<link rel="manifest"[^>]*>/, "")
+  .replace('<html lang="am">', '<html lang="am" data-single-file="true">')
   .replace(/<link rel="stylesheet"[^>]*>/, "<style>" + css + "</style>")
   .replace('<script type="module" src="./app.js"></script>', "<script>" + js + "</script>");
 mkdirSync("dist-webapp", { recursive: true });
