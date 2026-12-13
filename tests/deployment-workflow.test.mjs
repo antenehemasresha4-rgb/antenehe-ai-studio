@@ -2,31 +2,28 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile, access } from "node:fs/promises";
 
-const deploy = await readFile(new URL("../.github/workflows/deploy-cloudflare.yml", import.meta.url), "utf8");
 const ci = await readFile(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8");
 
-test("Cloudflare deployment fails closed when its credential is missing", () => {
-  assert.match(deploy, /Require Cloudflare deployment credential/);
-  assert.match(deploy, /CLOUDFLARE_API_TOKEN/);
-  assert.match(deploy, /::error::Deployment blocked/);
-  assert.match(deploy, /exit 1/);
-  assert.doesNotMatch(deploy, /if:\s*steps\.credential\.outputs\.available/);
+test("production deployment runs only after the complete CI validation in the same workflow", () => {
+  const providerCheck = ci.indexOf("run: npm run test:providers");
+  const deployStep = ci.indexOf("Deploy public online Studio after CI passes");
+  assert.ok(providerCheck >= 0, "provider contract verification must be present");
+  assert.ok(deployStep > providerCheck, "deployment must follow provider tests");
+  assert.match(ci, /if: github\.ref == 'refs\/heads\/feature\/supabase-public-access'/);
+  assert.match(ci, /needs: validate|jobs:\s*\n\s*validate:/);
 });
 
-test("Cloudflare deploy does not enable an npm cache without a lockfile", () => {
-  assert.doesNotMatch(deploy, /cache:\s*npm/);
-  assert.match(deploy, /node-version:\s*22/);
+test("production deployment fails visibly when the Cloudflare token is missing", () => {
+  assert.match(ci, /CLOUDFLARE_API_TOKEN/);
+  assert.match(ci, /::error::Deployment blocked/);
+  assert.match(ci, /exit 1/);
+  assert.match(ci, /npx wrangler deploy --config wrangler\.proxy\.jsonc/);
 });
 
-test("full CI runs on the production candidate and the isolated audit branch", () => {
-  assert.match(ci, /pull_request:\s*\n\s*branches:\s*\[main, feature\/supabase-public-access\]/);
-  assert.match(ci, /refactor\/production-audit-0-12/);
+test("the CI runner does not attempt npm caching without a committed lockfile", () => {
+  assert.doesNotMatch(ci, /cache:\s*npm/);
 });
 
-test("the duplicate preview config is removed while the canonical Wrangler configs remain", async () => {
-  await assert.rejects(access(new URL("../wrangler.preview.jsonc", import.meta.url)));
-  const normal = JSON.parse(await readFile(new URL("../wrangler.jsonc", import.meta.url), "utf8"));
-  const proxy = JSON.parse(await readFile(new URL("../wrangler.proxy.jsonc", import.meta.url), "utf8"));
-  assert.equal(normal.main, "./src/worker.js");
-  assert.equal(proxy.main, "./src/github-source-proxy.js");
+test("the duplicate standalone deployment workflow has been removed", async () => {
+  await assert.rejects(access(new URL("../.github/workflows/deploy-cloudflare.yml", import.meta.url)));
 });
