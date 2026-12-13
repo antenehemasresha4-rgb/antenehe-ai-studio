@@ -170,3 +170,14 @@ test("public Studio branding avoids free-tier messaging and provider implementat
  assert.match(movie,/AI WRITING ENGINE/);
  assert.match(audio,/CLOUD AUDIO ENGINE/);
 });
+
+
+test("home page department totals match the 14 registered production departments", () => {
+ const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+ assert.equal(DEPARTMENTS.length, 14);
+ assert.match(app, /14 የሥራ ክፍሎችን/);
+ assert.match(app, /Connect 14 production departments/);
+ assert.match(app, /14 PRODUCTION DEPARTMENTS/);
+ assert.match(app, /across 14 departments/);
+ assert.doesNotMatch(app, /15 PRODUCTION DEPARTMENTS|Connect 15 studio departments/);
+});
