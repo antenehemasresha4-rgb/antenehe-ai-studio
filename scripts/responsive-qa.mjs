@@ -217,6 +217,38 @@ try {
     assert.deepEqual(routeErrors, [], `View rendering / overflow at ${width}px`);
   }
 
+  // AI Media Lab: verify high-quality video model selection without spending inference quota.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator('.nav-item[data-view="media"]').evaluate(element => element.click());
+  await page.waitForSelector("#app #cloudMode");
+  await page.locator("#cloudMode").selectOption("video");
+  await page.waitForFunction(() => !document.querySelector("#cloudVideoEngineWrap")?.hidden);
+  results.videoGeneration = await page.evaluate(() => ({
+    defaultEngine: document.querySelector("#cloudVideoEngine")?.value,
+    ltxApiLabel: document.querySelector("#cloudVideoEngineInfo")?.textContent || "",
+    duration: document.querySelector("#cloudDuration")?.value,
+    decoder: document.querySelector("#cloudLtxDecoder")?.value,
+    sourceOptional: document.querySelector("#cloudSourceImage")?.required === false,
+    aspectSelectorVisible: !document.querySelector("#cloudVideoAspectWrap")?.hidden,
+    termsRequired: Boolean(document.querySelector("#cloudLtxTerms")),
+    termsAccepted: document.querySelector("#cloudLtxTerms")?.checked === true
+  }));
+  assert.equal(results.videoGeneration.defaultEngine, "ltx25");
+  assert.equal(results.videoGeneration.duration, "2");
+  assert.equal(results.videoGeneration.decoder, "diffusion");
+  assert.equal(results.videoGeneration.sourceOptional, true);
+  assert.equal(results.videoGeneration.aspectSelectorVisible, true);
+  assert.equal(results.videoGeneration.termsRequired, true);
+  assert.equal(results.videoGeneration.termsAccepted, false);
+  await page.locator("#cloudVideoEngine").selectOption("wan22");
+  results.videoGeneration.wanFallbackRequiresImage = await page.locator("#cloudSourceImage").evaluate(node => node.required);
+  results.videoGeneration.wanFallbackHidesLtxTerms = await page.locator("#cloudLtxTermsWrap").evaluate(node => node.hidden);
+  assert.equal(results.videoGeneration.wanFallbackRequiresImage, true);
+  assert.equal(results.videoGeneration.wanFallbackHidesLtxTerms, true);
+  await page.locator("#cloudVideoEngine").selectOption("ltx25");
+  results.videoGeneration.ltxCanRunWithoutSourceImage = !(await page.locator("#cloudSourceImage").evaluate(node => node.required));
+  assert.equal(results.videoGeneration.ltxCanRunWithoutSourceImage, true);
+
   // Final Video Editor route and initialization smoke test.
   await page.setViewportSize({ width: 390, height: 844 });
   await page.locator('.nav-item[data-view="editor"]').evaluate(element => element.click());
