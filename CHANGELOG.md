@@ -2,6 +2,25 @@
 
 All notable changes to Antenehe AI STUDIO are documented here.
 
+## [0.12.0] - 2026-12-13
+
+### Added
+- Add the main Kaggle Cinema Production notebook using LTX-Video 2B 0.9.8 Distilled, optional reference-image conditioning, multi-scale upscaling and 24 FPS shot rendering.
+- Add checkpointed shot generation, GPU/session budget guards, MP4 validation, silent-master assembly and result ZIP export.
+- Export a Film Bible, Character Bible and Location Bible in the Kaggle Project ZIP.
+- Add Android-friendly Kaggle notebook download/import links and preserve the Final Video Editor entry point.
+
+### Fixed
+- Replace the malformed legacy Kaggle Media Lab notebook with a safe redirect to the main production notebook.
+- Patch LTX 2B inference dtype selection for Kaggle T4/P100 FP16 and BF16-capable GPUs without replacing Kaggle's CUDA/PyTorch build.
+- Preserve resumed clips whose MP4 was written before the checkpoint JSON could be saved.
+- Refresh PWA cache to v20 so installed devices load the new Kaggle workflow.
+
+### Notes
+- LTX-Video 2B weights are subject to the LTX-Video Open Weights License 0.X and its Attachment A restrictions.
+- The first Kaggle run is deliberately limited to two shots and 45 minutes. Actual GPU inference must be accepted on the user's Kaggle account; CI validates notebook syntax and package contracts only.
+- Kaggle AI Benchmark dollar balances are separate from notebook GPU usage.
+
 ## [0.11.0] - 2026-12-13
 
 ### Added
