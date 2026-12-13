@@ -129,6 +129,7 @@ try {
   singlePage.on("console", message => { if (message.type() === "error") singleErrors.push({ text: message.text(), location: message.location() }); });
   singlePage.on("pageerror", error => singleErrors.push(error.stack || error.message));
   singlePage.on("requestfailed", request => singleErrors.push({ requestFailed: request.url(), error: request.failure()?.errorText || "unknown" }));
+  singlePage.on("response", response => { if (response.status() >= 400) singleErrors.push({ httpStatus: response.status(), url: response.url() }); });
   await singlePage.route("https://**/*", route => {
     externalRequests.push(route.request().url());
     return route.abort();
