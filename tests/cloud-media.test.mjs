@@ -37,6 +37,20 @@ test("Gradio connections use the verified direct Space host, not Hub metadata lo
   assert.throws(() => connectGradioProvider(mockClient, { host: "http://unsafe.example" }), /verified HTTPS/);
 });
 
+test("provider connection verification checks the real generation endpoint contract", () => {
+  const provider = getProvider("image");
+  const valid = { named_endpoints: { "/infer": { parameters: Array(6).fill({}) } } };
+  assert.equal(validateGradioApiContract(valid, provider, "image").parameters.length, 6);
+  assert.throws(
+    () => validateGradioApiContract({ named_endpoints: {} }, provider, "image"),
+    /generation endpoint.*unavailable/i
+  );
+  assert.throws(
+    () => validateGradioApiContract({ named_endpoints: { "/infer": { parameters: Array(5).fill({}) } } }, provider, "image"),
+    /incompatible input contract/i
+  );
+});
+
 test("cloud prompt validation trims whitespace and enforces a size cap", () => {
   assert.match(validateCloudPrompt("  "), /required/i);
   assert.equal(validateCloudPrompt("  cinematic scene  "), "");
