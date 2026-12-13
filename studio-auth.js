@@ -7,6 +7,7 @@ export const STUDIO_QUOTA_URL = STUDIO_SUPABASE_URL + "/functions/v1/studio-quot
 
 let clientPromise;
 let authSubscription;
+let ownerEntryRequired = false;
 let accountState = {
   ready: false,
   connected: false,
@@ -22,6 +23,8 @@ const copy = {
     signIn: "መግቢያ",
     account: "መለያ",
     owner: "Owner / ባለቤት",
+    ownerEntry: "የባለቤት መግቢያ",
+    ownerOnly: "ይህ መለያ የOwner ፈቃድ የለውም። Visitor መግቢያን ተጠቀም ወይም የOwner መለያ ግባ።",
     member: "Registered member",
     guest: "Public guest",
     signedOut: "እንግዳ ተጠቃሚ ሆነህ Local Editor እና የፕሮጀክት መሳሪያዎችን ተጠቀም። እያንዳንዱ AI tool የዕለት የGuest ገደብ አለው፤ Account ፍጠርና Sign in በማድረግ ከፍተኛ የአጠቃቀም መብት አግኝ።",
@@ -48,6 +51,8 @@ const copy = {
     signIn: "Sign in",
     account: "Account",
     owner: "Owner",
+    ownerEntry: "Owner sign in",
+    ownerOnly: "This account does not have Owner access. Enter as a Visitor or use an Owner account.",
     member: "Registered member",
     guest: "Public guest",
     signedOut: "As a public guest, local editing and project tools are available. Each AI tool has a daily guest allowance; sign in for higher daily usage limits.",
@@ -198,7 +203,12 @@ async function refreshAccount() {
   return accountState;
 }
 
-function openAccountDialog() {
+function openAccountDialog(options = {}) {
+  ownerEntryRequired = Boolean(options.ownerOnly);
+  const title = $("#accountDialogTitle");
+  if (title) title.textContent = ownerEntryRequired ? t("ownerEntry") : t("account");
+  const signUp = $("#accountSignUp");
+  if (signUp) signUp.hidden = ownerEntryRequired;
   const overlay = $("#accountOverlay");
   if (!overlay) return;
   overlay.hidden = false;
@@ -208,6 +218,11 @@ function openAccountDialog() {
 }
 
 function closeAccountDialog() {
+  ownerEntryRequired = false;
+  const title = $("#accountDialogTitle");
+  if (title) title.textContent = t("account");
+  const signUp = $("#accountSignUp");
+  if (signUp) signUp.hidden = false;
   const overlay = $("#accountOverlay");
   if (!overlay) return;
   overlay.hidden = true;
@@ -252,6 +267,14 @@ export async function initStudioAuth() {
       const { error } = await client.auth.signInWithPassword({ email, password });
       if (error) throw error;
       await refreshAccount();
+      if (ownerEntryRequired && accountState.role !== "owner") {
+        setNotice(t("ownerOnly"), "danger");
+        return;
+      }
+      if (ownerEntryRequired) {
+        window.dispatchEvent(new Event("studio-owner-authorized"));
+        closeAccountDialog();
+      }
       setNotice(t("signedIn"), "good");
       if ($("#accountPassword")) $("#accountPassword").value = "";
     } catch (error) {
@@ -302,6 +325,7 @@ export async function initStudioAuth() {
       const { error } = await client.auth.signOut();
       if (error) throw error;
       await refreshAccount();
+      window.dispatchEvent(new Event("studio-auth-signed-out"));
       setNotice(t("signedOut"), "info");
     } catch (error) {
       showAuthError(error);
@@ -326,8 +350,8 @@ export async function initStudioAuth() {
   return accountState;
 }
 
-export function openStudioAccountDialog() {
-  openAccountDialog();
+export function openStudioAccountDialog(options = {}) {
+  openAccountDialog(options);
 }
 
 export function setStudioAuthLanguage(nextLanguage = "am") {
