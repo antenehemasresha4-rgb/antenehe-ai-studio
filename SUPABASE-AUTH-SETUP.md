@@ -53,5 +53,5 @@ For image/video/voice/sound calls that currently run directly from the browser t
 
 ## Text generation completeness
 - The Gemma 4 Space accepts up to 4,000 generated tokens, but the Studio previously sent a smaller per-task cap. The current Edge Function uses larger task-aware caps.
-- A response must include the server-requested completion marker before the Studio accepts it as a successful draft. If the marker is missing, the function returns the partial text for copy/download only and restores the daily text quota.
-- The hosted Space currently reports a generic completion reason, so the marker contract is used to detect likely output cutoffs. Generation can still fail when the public Space queue or its GPU time limit is reached.
+- A response must include the server-requested completion marker before the Studio accepts it as a successful draft. If the first response is incomplete, the function makes one bounded continuation request using the partial response as context. If the marker is still missing after that continuation, the function discards the partial output, returns an incomplete-generation error, and attempts to restore the daily text quota.
+- The hosted Space currently reports a generic completion reason, so the marker contract is used to detect likely output cutoffs. Generation can still fail when the hosted inference queue or execution time limit is reached.
