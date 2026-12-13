@@ -410,6 +410,6 @@ function wireChrome(){
 }
 async function boot(){
  project=await loadProject();wireChrome();render();
- if("serviceWorker" in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js?v=20261213-pwa-v18",{updateViaCache:"none"}).catch(()=>{});
+ if("serviceWorker" in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js?v=20261213-pwa-v19",{updateViaCache:"none"}).catch(()=>{});
 }
 boot();
