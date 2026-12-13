@@ -81,7 +81,17 @@ try {
   const response = await page.goto(baseUrl, { waitUntil: "domcontentloaded" });
   results.http = response?.status();
   assert.equal(results.http, 200, "Studio shell should return HTTP 200");
-  await page.waitForSelector("#app .page-head h1", { timeout: 15000 });
+  await page.waitForSelector("#entryGate #enterOwner");
+  const entryChoices = await page.locator("#entryGate .entry-choice").count();
+  assert.equal(entryChoices, 2, "The launch screen should offer exactly Owner and Visitor choices");
+  results.entry = { choiceCount: entryChoices, ownerLocked: await page.locator("#enterOwner .entry-lock").innerText(), visitorOpen: await page.locator("#enterVisitor .entry-open").innerText() };
+  await page.locator("#enterOwner").click();
+  await page.locator("#accountOverlay").waitFor({ state: "visible", timeout: 15000 });
+  results.entry.ownerOpensProtectedSignIn = true;
+  assert.equal(await page.locator("#accountSignUp").isVisible(), false, "Owner entry must not expose public sign-up");
+  await page.locator("#accountClose").click();
+  await page.locator("#enterVisitor").click();
+  await page.waitForSelector("#app .studio-home-hero h1", { timeout: 15000 });
 
   const pwa = await page.evaluate(async () => {
     const manifestResponse = await fetch("./manifest.json");
@@ -122,6 +132,8 @@ try {
   assert.ok(pwa.iconChecks.some(icon => icon.sizes === "192x192"));
   assert.ok(pwa.iconChecks.some(icon => icon.sizes === "512x512" && icon.purpose === "maskable"));
 
+  // Install and optional tools are kept inside the collapsed advanced section.
+  await page.locator("#app .studio-advanced-tools > summary").click();
   // Install UI supports the real browser event and a manual browser-menu fallback.
   const installButton = page.locator("#app [data-install-app]").first();
   results.pwa.installCardVisible = await installButton.count() === 1;
@@ -156,22 +168,25 @@ try {
   assert.equal(results.account.guestLimitExplained, true, "Public guest AI limits should be explained");
 
   // The homepage's primary action must open the actual AI text-generation workspace.
-  await page.locator('#app .page-head [data-go="movie"]').first().click();
+  await page.locator('#app .studio-tool-card[data-go="movie"]').click();
   await page.waitForSelector("#app #movieGenerate", { timeout: 5000 });
   results.navigation.primaryActionOpensMovieCreator = true;
   await page.locator('[data-mobile-go="overview"]').click();
-  await page.waitForSelector("#app .page-head h1");
+  await page.waitForSelector("#app .studio-home-hero h1");
 
   // Sample project loading, local persistence, and safe overwrite confirmation.
+  await page.locator("#app .studio-advanced-tools > summary").click();
   await page.locator('[data-action="load-sample"]').first().click();
   await page.getByText("የተመለሰው ቁልፍ", { exact: false }).first().waitFor();
   await page.waitForFunction(() => /Saved|ተቀምጧል/.test(document.querySelector("#saveStatus")?.textContent || ""), null, { timeout: 8000 });
   results.sample.loaded = await page.locator("#app").innerText().then(text => text.includes("የተመለሰው ቁልፍ"));
   await page.reload({ waitUntil: "domcontentloaded" });
-  await page.waitForSelector("#app .page-head h1");
+  await page.locator("#enterVisitor").click();
+  await page.waitForSelector("#app .studio-home-hero h1");
   results.sample.survivesReload = await page.locator("#app").innerText().then(text => text.includes("የተመለሰው ቁልፍ"));
   assert.equal(results.sample.loaded, true);
   assert.equal(results.sample.survivesReload, true, "Sample should persist in IndexedDB after reload");
+  await page.locator("#app .studio-advanced-tools > summary").click();
   await page.locator('[data-action="load-sample"]').first().click();
   results.sample.overwriteDialog = await page.locator('[role="alertdialog"]').count() === 1;
   assert.equal(results.sample.overwriteDialog, true, "Replacing an existing project must ask first");
@@ -180,6 +195,8 @@ try {
     && (await page.locator("#app").innerText()).includes("የተመለሰው ቁልፍ");
   assert.equal(results.sample.escapeCancels, true);
 
+  // Expand advanced routes; the sidebar still retains every department.
+  await page.locator("#sidebar .nav-advanced-nav").evaluate(node => { node.open = true; });
   // Exercise all primary routes at phone, tablet and desktop breakpoints.
   for (const width of viewports) {
     await page.setViewportSize({ width, height: width > 780 ? 900 : 844 });
@@ -196,7 +213,7 @@ try {
     for (const view of views) {
       try {
         await page.locator(`.nav-item[data-view="${view}"]`).evaluate(element => element.click());
-        await page.waitForSelector("#app .page-head h1", { timeout: 3000 });
+        await page.waitForSelector("#app .studio-home-hero h1, #app .page-head h1", { timeout: 3000 });
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1
           || document.body.scrollWidth > window.innerWidth + 1);
         if (overflow) routeErrors.push(view + ":horizontal-overflow");
@@ -312,7 +329,8 @@ try {
   // The cached application shell and local IndexedDB project should reopen without a network.
   await context.setOffline(true);
   await page.reload({ waitUntil: "domcontentloaded" });
-  await page.waitForSelector("#app .page-head h1", { timeout: 10000 });
+  await page.locator("#enterVisitor").click();
+  await page.waitForSelector("#app .studio-home-hero h1", { timeout: 10000 });
   results.pwa.offlineReloadWorks = true;
   results.pwa.offlineBannerVisible = await page.locator("#offlineBanner").isVisible();
   assert.equal(results.pwa.offlineBannerVisible, true, "Offline status should be visible");
