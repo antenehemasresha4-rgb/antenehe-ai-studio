@@ -130,6 +130,8 @@ function renderAccount() {
   const quota = $("#accountQuota");
   if (signedOut) signedOut.hidden = Boolean(accountState.user);
   if (signedIn) signedIn.hidden = !accountState.user;
+  const signUp = $("#accountSignUp");
+  if (signUp) signUp.hidden = ownerEntryRequired;
 
   if (identity && accountState.user) {
     const role = accountState.role === "owner" ? t("owner") : t("member");
