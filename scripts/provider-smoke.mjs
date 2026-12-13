@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import { Client } from "@gradio/client";
 
 const GRADIO_SPACES = [
-  { name: "Image generation", space: "AhmedAbdelrazik/FLUX.1-schnell", endpoint: "/infer", minInputs: 6 },
-  { name: "High-quality video generation", space: "Lightricks/LTX-2.5", endpoint: "/run", minInputs: 10, minOutputs: 4 },
-  { name: "Video fallback", space: "petrovic111/wanvideo-studio", endpoint: "/generate_user_video", minInputs: 6 },
-  { name: "Amharic voice generation", space: "Professor/epfl-light-tts-comparison", endpoint: "/generate", minInputs: 5 },
-  { name: "Sound-effect generation", space: "OpenMOSS-Team/MOSS-SoundEffect-v2.0", endpoint: "/run_inference", minInputs: 6 },
+  { name: "Image generation", space: "AhmedAbdelrazik/FLUX.1-schnell", host: "https://ahmedabdelrazik-flux-1-schnell.hf.space", endpoint: "/infer", minInputs: 6 },
+  { name: "High-quality video generation", space: "Lightricks/LTX-2.5", host: "https://lightricks-ltx-2-5.hf.space", endpoint: "/run", minInputs: 10, minOutputs: 4 },
+  { name: "Video fallback", space: "petrovic111/wanvideo-studio", host: "https://petrovic111-wanvideo-studio.hf.space", endpoint: "/generate_user_video", minInputs: 6 },
+  { name: "Amharic voice generation", space: "Professor/epfl-light-tts-comparison", host: "https://professor-epfl-light-tts-comparison.hf.space", endpoint: "/generate", minInputs: 5 },
+  { name: "Sound-effect generation", space: "OpenMOSS-Team/MOSS-SoundEffect-v2.0", host: "https://openmoss-team-moss-soundeffect-v2-0.hf.space", endpoint: "/run_inference", minInputs: 6 },
 ];
 
 const timeout = (ms, label) => new Promise((_, reject) => {
@@ -17,7 +17,7 @@ const timeout = (ms, label) => new Promise((_, reject) => {
 async function connectAndInspect(item) {
   const started = Date.now();
   const client = await Promise.race([
-    Client.connect(item.space),
+    Client.connect(item.host),
     timeout(30000, item.name + " Space connection"),
   ]);
   const api = await Promise.race([
@@ -36,6 +36,7 @@ async function connectAndInspect(item) {
   return {
     name: item.name,
     space: item.space,
+    host: item.host,
     endpoint: item.endpoint,
     inputs: inputCount,
     outputs: outputCount,
