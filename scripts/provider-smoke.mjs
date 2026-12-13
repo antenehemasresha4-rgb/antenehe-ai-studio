@@ -3,7 +3,8 @@ import { Client } from "@gradio/client";
 
 const GRADIO_SPACES = [
   { name: "Image generation", space: "AhmedAbdelrazik/FLUX.1-schnell", endpoint: "/infer", minInputs: 6 },
-  { name: "Video generation", space: "petrovic111/wanvideo-studio", endpoint: "/generate_user_video", minInputs: 6 },
+  { name: "High-quality video generation", space: "Lightricks/LTX-2.5", endpoint: "/run", minInputs: 10, minOutputs: 4 },
+  { name: "Video fallback", space: "petrovic111/wanvideo-studio", endpoint: "/generate_user_video", minInputs: 6 },
   { name: "Amharic voice generation", space: "Professor/epfl-light-tts-comparison", endpoint: "/generate", minInputs: 5 },
   { name: "Sound-effect generation", space: "OpenMOSS-Team/MOSS-SoundEffect-v2.0", endpoint: "/run_inference", minInputs: 6 },
 ];
@@ -29,12 +30,15 @@ async function connectAndInspect(item) {
   const inputCount = Array.isArray(endpoint.parameters) ? endpoint.parameters.length : 0;
   assert.ok(inputCount >= item.minInputs,
     item.name + " input contract changed: expected at least " + item.minInputs + ", got " + inputCount);
+  const outputCount = Array.isArray(endpoint.returns) ? endpoint.returns.length : 0;
+  if (item.minOutputs) assert.ok(outputCount >= item.minOutputs,
+    item.name + " output contract changed: expected at least " + item.minOutputs + ", got " + outputCount);
   return {
     name: item.name,
     space: item.space,
     endpoint: item.endpoint,
     inputs: inputCount,
-    outputs: Array.isArray(endpoint.returns) ? endpoint.returns.length : 0,
+    outputs: outputCount,
     connectedMs: Date.now() - started,
   };
 }
