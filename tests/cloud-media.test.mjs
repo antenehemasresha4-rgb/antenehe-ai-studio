@@ -5,6 +5,7 @@ import {
   getLtxDimensions,
   validateCloudPrompt,
   findMediaFile,
+  resolveGradioFileUrl,
   renderCloudMediaLab
 } from "../cloud-media-lab.js";
 
@@ -60,4 +61,13 @@ test("LTX-2.5 output dimensions preserve source aspect ratio on the model's 64px
 
 test("video output discovery identifies MP4 from path when Gradio omits MIME metadata", () => {
   assert.equal(findMediaFile({ path: "/tmp/gradio/result.mp4" }).mediaType, "video");
+});
+
+
+test("Gradio file URLs preserve absolute paths and resolve against the Space host", () => {
+  const host = "https://lightricks-ltx-2-5.hf.space";
+  assert.equal(resolveGradioFileUrl("https://cdn.example/output.mp4", host), "https://cdn.example/output.mp4");
+  assert.equal(resolveGradioFileUrl("/gradio_api/file=/tmp/output.mp4", host), "https://lightricks-ltx-2-5.hf.space/gradio_api/file=/tmp/output.mp4");
+  assert.equal(resolveGradioFileUrl("/tmp/output.mp4", host), "https://lightricks-ltx-2-5.hf.space/gradio_api/file=/tmp/output.mp4");
+  assert.equal(resolveGradioFileUrl("tmp/output.mp4", host), "https://lightricks-ltx-2-5.hf.space/gradio_api/file=/tmp/output.mp4");
 });
