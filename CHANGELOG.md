@@ -2,6 +2,17 @@
 
 All notable changes to Antenehe AI STUDIO are documented here.
 
+## [0.13.0] - 2026-12-13
+
+### Added
+- Add a minimal Owner / Visitor entry screen. Owner sign-in is accepted only when Supabase reports the authenticated account role as owner; Visitor access remains open with existing guest usage limits.
+- Bake an unobtrusive "Antenehe AI" watermark into every MP4 rendered by the Final Video Editor.
+
+### Changed
+- Simplify the default studio home to three primary workflows and place advanced departments behind expandable navigation and details.
+- Move backup and restore actions into Settings and rotate the PWA shell cache to v22.
+
+
 ## [0.12.1] - 2026-12-13
 
 ### Changed
