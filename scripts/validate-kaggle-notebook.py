@@ -33,7 +33,10 @@ for marker in (
     "Lightricks/LTX-Video", "ltxv-2b-0.9.8-distilled.safetensors",
     "ltxv-spatial-upscaler-0.9.8.safetensors", "ACCEPT_LTX_LICENSE",
     "antenehe-cinema-result.zip", "conditioning_media_paths",
-    "KAGGLE_REMAINING_GPU_HOURS", "MODEL_DTYPE"
+    "KAGGLE_REMAINING_GPU_HOURS", "MODEL_DTYPE",
+    "HF_CACHE_MIN_GB = 32.0", "negative_prompt=NEGATIVE_PROMPT",
+    "transformers==4.51.3", "diffusers==0.32.2",
+    "huggingface-hub==0.30.2", "base_visual_prompt"
 ):
     assert marker in cinema_text, f"Cinema production notebook missing pipeline marker: {marker}"
 
