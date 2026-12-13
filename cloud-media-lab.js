@@ -146,17 +146,17 @@ export function renderCloudMediaLab(lang = "am", project = {}) {
       ${am ? "የምታስገባው prompt እና የምትጭነው ምስል ለማመንጨት ወደ ተዋቀረው የርቀት አገልግሎት ይላካሉ። የፊልም ፕሮጀክትህ ዳታቤዝ አይላክም።" : "Your prompt and any uploaded image are sent to the configured remote generation service. Your studio project database is not uploaded."}
     </div>
     <details class="panel cloud-auth">
-      <summary class="panel-head" style="cursor:pointer;list-style:none"><h2>Advanced connection (optional)</h2><span id="cloudConnectionBadge" class="tag warn">${am ? "አልተገናኘም" : "Not connected"}</span></summary>
-      <div class="field"><label for="cloudToken">${am ? "Provider access token (advanced, optional)" : "Provider access token (advanced, optional)"}</label>
+      <summary class="panel-head" style="cursor:pointer;list-style:none"><h2>Advanced connection</h2><span id="cloudConnectionBadge" class="tag warn">${am ? "አልተገናኘም" : "Not connected"}</span></summary>
+      <div class="field"><label for="cloudToken">${am ? "Hugging Face access token (read-only)" : "Hugging Face access token (read-only)"}</label>
         <input id="cloudToken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="hf_••••••••••••••••">
-        <small>${am ? "በዚህ የBrowser ክፍለ ጊዜ memory ብቻ ይቆያል፤ localStorage ወይም Studio server ላይ አይቀመጥም። Read-only token ብቻ ተጠቀም።" : "Held in browser memory for this session only; never persisted or sent to the Studio backend. Use a read-only token."}</small>
+        <small>${am ? "በBrowser memory ብቻ ይቆያል፤ localStorage ወይም Studio server ላይ አይቀመጥም። LTX-2.5 ለመጠቀም read-only token ያስፈልጋል፤ Image/Wan ግን ያለ token ሊሞከሩ ይችላሉ።" : "Held in browser memory only; never persisted or sent to the Studio backend. LTX-2.5 requires a read-only token; Image/Wan can be tried without one."}</small>
       </div>
       <div class="row">
         <button class="button" id="cloudConnect">${am ? "ግንኙነት ፈትሽ" : "Connect & verify"}</button>
         <a class="button button-ghost" href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener noreferrer">${am ? "Token አስተዳድር" : "Manage token"} ↗</a>
         <button class="button button-ghost" id="cloudForgetToken">${am ? "Token አጥፋ" : "Clear token"}</button>
       </div>
-      <p id="cloudConnectionInfo" class="muted">${am ? "Token ካልገባህም መሞከር ትችላለህ፤ የአገልግሎቱ የአጠቃቀም ገደቦች ሊተገበሩ ይችላሉ።" : "You can continue without a token; provider-side capacity limits may apply."}</p>
+      <p id="cloudConnectionInfo" class="muted">${am ? "LTX-2.5 የራስህን HF quota ለመጠቀም read-only token ይፈልጋል፤ ለFLUX/Wan ግን አማራጭ ነው።" : "LTX-2.5 needs a read-only token to use your account quota; it remains optional for FLUX/Wan."}</p>
     </details>
     <div class="grid grid-2 cloud-model-grid">
       <section class="panel">
