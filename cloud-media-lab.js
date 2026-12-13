@@ -183,13 +183,15 @@ export function renderCloudMediaLab(lang = "am", project = {}) {
         <div id="cloudLtxControlsWrap" hidden>
           <div class="field">
             <label for="cloudLtxDecoder">${am ? "የVideo Decoder" : "Video decoder"}</label>
-            <select id="cloudLtxDecoder"><option value="diffusion" selected>${am ? "Diffusion · ከፍተኛ ዝርዝር" : "Diffusion · highest detail"}</option><option value="conv">${am ? "Convolution · ፈጣን" : "Convolution · faster"}</option></select>
-            <small>${am ? "Diffusion decoder የበለጠ ጥራት ይሰጣል፤ ተጨማሪ GPU quota ይጠቀማል።" : "The diffusion decoder follows the high-detail path and consumes more GPU quota."}</small>
+            <select id="cloudLtxDecoder"><option value="diffusion" selected>${am ? "Diffusion · የሞዴሉ ዋና decoder" : "Diffusion · native detail decoder"}</option><option value="conv">${am ? "Convolution · ፈጣን" : "Convolution · faster"}</option></select>
+            <small>${am ? "Diffusion decoder የበለጠ ጥራት ይሰጣል፤ ተጨማሪ GPU quota ይጠቀማል።" : "The native LTX-2.5 diffusion decoder costs more GPU quota than the convolutional fallback."}</small>
           </div>
           <label class="check-row"><input id="cloudLtxEnhance" type="checkbox"><span>${am ? "Prompt በተጨማሪ AI አሻሽል" : "Enhance prompt with the auxiliary AI model"}<small>${am ? "ተጨማሪ model call እና quota ይጠቀማል።" : "Uses an additional model call and provider quota."}</small></span></label>
           <div class="notice info" id="cloudLtxTermsWrap">
             <label class="check-row"><input id="cloudLtxTerms" type="checkbox"><span>${am ? "የLTX-2.x Community License መመሪያዎችን አንብቤ እቀበላለሁ።" : "I have reviewed and agree to comply with the LTX-2.x Community License."}</span></label>
-            <a href="https://github.com/Lightricks/LTX-2/blob/main/LICENSE-2_x" target="_blank" rel="noopener noreferrer">LTX-2.x License ↗</a>
+            <p class="tiny">${am ? "የከፍተኛ ጥራት ሞዴሉ የHugging Face ዕለታዊ quota ይጠቀማል፤ የራስህን read-only token በAdvanced connection አስገባ።" : "High-quality generation uses your Hugging Face daily quota. Add your read-only token in Advanced connection."}</p>
+            <a id="cloudLtxTokenLink" href="#cloudToken">${am ? "የHugging Face read token አስገባ" : "Add Hugging Face read token"}</a>
+            <div class="tiny" style="margin-top:7px"><a href="https://github.com/Lightricks/LTX-2/blob/main/LICENSE-2_x" target="_blank" rel="noopener noreferrer">LTX-2.x License ↗</a></div>
             <small>${am ? "የድርጅት ዓመታዊ ገቢ 10 ሚሊዮን USD ወይም ከዚያ በላይ ከሆነ ለcommercial production የተለየ ፈቃድ ሊያስፈልግ ይችላል።" : "Commercial entities at or above US$10M annual revenue need a separate commercial agreement for commercial/production use."}</small>
           </div>
         </div>
@@ -305,6 +307,13 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
   };
   mode.addEventListener("change", syncMode);
   videoEngine.addEventListener("change", syncVideoEngine);
+  $("#cloudLtxTokenLink").addEventListener("click", event => {
+    event.preventDefault();
+    const advanced = token.closest("details");
+    if (advanced) advanced.open = true;
+    token.focus();
+    token.scrollIntoView({ behavior: "smooth", block: "center" });
+  });
   connect.addEventListener("click", async () => {
     connect.disabled = true;
     try {
@@ -345,6 +354,15 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
     const source = sourceInput.files[0];
     if (selectedMode === "video" && selectedEngine === "wan22" && !source) {
       setStatus(am ? "Wan2.2 ለመጠቀም መነሻ ምስል ጫን።" : "Upload a source image for Wan2.2.", "danger");
+      return;
+    }
+    if (isLtxVideo && !token.value.trim()) {
+      const advanced = token.closest("details");
+      if (advanced) advanced.open = true;
+      token.focus();
+      setStatus(am
+        ? "LTX-2.5 ለመጠቀም የHugging Face read-only token አስገባ። ቶከኑ በዚህ ገጽ ብቻ ይቆያል።"
+        : "LTX-2.5 requires a Hugging Face read-only token. It remains in this page's memory only.", "danger");
       return;
     }
     if (isLtxVideo && !$("#cloudLtxTerms").checked) {
