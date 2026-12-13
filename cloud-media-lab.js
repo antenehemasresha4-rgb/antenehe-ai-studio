@@ -91,6 +91,16 @@ export function findMediaFile(value, depth = 0) {
   return null;
 }
 
+
+export function resolveGradioFileUrl(path, host) {
+  const raw = String(path ?? "");
+  if (!raw) throw new Error("The model returned an empty file path.");
+  if (/^https?:\/\//i.test(raw)) return raw;
+  if (raw.startsWith("/gradio_api/file=")) return new URL(raw, host).href;
+  const filePath = raw.startsWith("/") ? raw : "/" + raw;
+  return new URL("/gradio_api/file=" + filePath, host).href;
+}
+
 function html(value) {
   return String(value ?? "").replace(/[&<>"']/g, c => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -365,7 +375,7 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
       }
       setStatus(am ? "Space ጋር በመገናኘት ላይ..." : "Connecting to the model Space...");
       const client = await connectClient(selectedMode);
-      const value = Math.max(0, Math.min(2147483647, Number(seed.value) || 42));
+      const parsedSeed = seed.value.trim() === "" ? 42 : Number(seed.value);\n      const value = Number.isFinite(parsedSeed) ? Math.max(0, Math.min(2147483647, parsedSeed)) : 42;
       let inputs;
       if (selectedMode === "image") {
         const size = Number($("#cloudImageSize").value) || 1024;
@@ -446,15 +456,7 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
         throw new Error(typeof errorText === "string" ? errorText.slice(0, 500) : "The Space returned no downloadable media file.");
       }
       const rawUrl = file.url || file.path;
-      if (!rawUrl) throw new Error("The model returned a file record without a download URL.");
-      let fileUrl;
-      if (/^https?:\/\//i.test(rawUrl)) {
-        fileUrl = rawUrl;
-      } else if (rawUrl.startsWith("/gradio_api/file=")) {
-        fileUrl = new URL(rawUrl, provider.host).href;
-      } else {
-        fileUrl = new URL("/gradio_api/file=" + rawUrl.replace(/^\/+/, ""), provider.host).href;
-      }
+      const fileUrl = resolveGradioFileUrl(rawUrl, provider.host);
       output.innerHTML = "";
       if (file.mediaType === "video") {
         const video = document.createElement("video");
