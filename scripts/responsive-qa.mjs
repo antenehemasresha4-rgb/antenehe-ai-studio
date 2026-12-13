@@ -126,6 +126,14 @@ try {
   const singlePage = await singleContext.newPage();
   const singleErrors = [];
   const externalRequests = [];
+  const requestInitiators = [];
+  const singleCdp = await singleContext.newCDPSession(singlePage);
+  await singleCdp.send("Network.enable");
+  singleCdp.on("Network.requestWillBeSent", event => {
+    if (event.request.url.includes("Te") || event.request.url.includes("te")) {
+      requestInitiators.push({ url: event.request.url, type: event.type, initiator: event.initiator });
+    }
+  });
   singlePage.on("console", message => { if (message.type() === "error") singleErrors.push({ text: message.text(), location: message.location() }); });
   singlePage.on("pageerror", error => singleErrors.push(error.stack || error.message));
   singlePage.on("requestfailed", request => singleErrors.push({ requestFailed: request.url(), error: request.failure()?.errorText || "unknown" }));
@@ -147,7 +155,7 @@ try {
   }));
   if (!singleInitial.appHtml.includes("page-head")) {
     console.error("SINGLE_FILE_DIAGNOSTIC", JSON.stringify({
-      ...singleInitial, singleErrors, externalRequests,
+      ...singleInitial, singleErrors, externalRequests, requestInitiators,
       htmlResponse: await singleResponse.text().then(text => ({ length: text.length, hasInlineApp: text.includes("const DB_NAME") || text.includes("antenehe-ai-studio"), start: text.slice(0, 500) }))
     }));
   }
