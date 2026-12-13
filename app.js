@@ -99,12 +99,14 @@ async function generatedMediaDuration(blob, kind) {
 }
 async function addGeneratedMediaToEditor(blob, filename, kindHint) {
  if(!(blob instanceof Blob)||!blob.size)throw new Error("No generated media bytes were received.");
- const mime=String(blob.type||"");
- const kind=kindHint==="audio"||mime.startsWith("audio/")?"audio":kindHint==="video"||mime.startsWith("video/")?"video":kindHint==="image"||mime.startsWith("image/")?"image":"";
+ const sourceMime=String(blob.type||"").toLowerCase();
+ const kind=kindHint==="audio"||sourceMime.startsWith("audio/")?"audio":kindHint==="video"||sourceMime.startsWith("video/")?"video":kindHint==="image"||sourceMime.startsWith("image/")?"image":"";
  if(!kind)throw new Error("Unsupported generated media type.");
+ const mime=sourceMime&&sourceMime!=="application/octet-stream"?sourceMime:({video:"video/mp4",image:"image/png",audio:"audio/wav"}[kind]);
+ const mediaBlob=blob.type===mime?blob:new Blob([blob],{type:mime});
  if(blob.size>350*1048576)throw new Error("Media exceeds the editor's 350 MB per-file limit.");
  if(kind==="video"&&!/\.(mp4|m4v)$/i.test(filename||""))throw new Error("The editor accepts H.264 MP4/M4V video files only.");
- const duration=await generatedMediaDuration(blob,kind);
+ const duration=await generatedMediaDuration(mediaBlob,kind);
  const id="ai_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,8);
  const edit=project.videoEdit??={version:1,settings:{width:1280,height:720,fps:24,bitrate:2600000},assets:[]};
  edit.settings??={width:1280,height:720,fps:24,bitrate:2600000};
@@ -116,7 +118,7 @@ async function addGeneratedMediaToEditor(blob, filename, kindHint) {
  try{
   await new Promise((resolve,reject)=>{
    const tx=db.transaction(DB_MEDIA_STORE,"readwrite");
-   tx.objectStore(DB_MEDIA_STORE).put(blob,project.id+":"+id);
+   tx.objectStore(DB_MEDIA_STORE).put(mediaBlob,project.id+":"+id);
    tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error("Media storage transaction aborted."));
   });
  }finally{db.close();}
