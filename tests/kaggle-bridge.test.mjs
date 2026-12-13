@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildStoryboardCsv, buildVoiceLinesCsv, makeKaggleManifest } from "../kaggle-bridge.js";
+import { buildStoryboardCsv, buildVoiceLinesCsv, buildCharacterBibleCsv, buildLocationBibleCsv, buildFilmBibleJson, makeKaggleManifest, renderKaggleBridge } from "../kaggle-bridge.js";
 
 const project = {
   id: "project_test",
@@ -11,6 +11,8 @@ const project = {
   scenes: [{id:"scene_1",number:1,name:"መጀመሪያ",location:"Addis Ababa",time:"Night",summary:"አንድ ሰው በጨለማ ጎዳና ይሄዳል።"}],
   records: {
     storyboards: [{id:"board_1",sceneId:"scene_1",frame:1,visual:"ጨለማ ጎዳና",prompt:"A cinematic night street in Addis Ababa",camera:"35mm",lighting:"Street lamps",continuity:"Black coat"}],
+    characters: [{name:"ANTENEH",role:"Lead",appearance:"Fictional Ethiopian man, medium-brown skin.",wardrobe:"Black hoodie, dark jeans.",personality:"Thoughtful.",arc:"Learns to act."}],
+    locations: [{name:"Addis tea house",district:"Addis Ababa",kind:"Interior",time:"Night",art:"Wood tables",props:"Tea glasses",notes:"Warm practical lights."}],
     soundCues: [
       {type:"Dialogue",sceneId:"scene_1",speaker:"ANTENEH",cue:"እኔ እመለሳለሁ።"},
       {type:"Ambience",sceneId:"scene_1",cue:"የከተማ ድምፅ"}
@@ -37,4 +39,29 @@ test("Kaggle manifest is versioned and explicitly marks media as excluded",()=>{
   assert.equal(value.projectId,"project_test");
   assert.equal(value.targetDurationMinutes,30);
   assert.equal(value.containsSourceMedia,false);
+});
+
+
+test("Kaggle package exports character continuity and location bibles as UTF-8 CSV", () => {
+  const characters = buildCharacterBibleCsv(project);
+  const locations = buildLocationBibleCsv(project);
+  assert.match(characters, /ANTENEH/);
+  assert.match(characters, /Black hoodie/);
+  assert.match(locations, /Addis tea house/);
+  assert.match(locations, /Warm practical lights/);
+});
+
+test("Kaggle film bible retains Amharic story data and English visual continuity", () => {
+  const value = JSON.parse(buildFilmBibleJson(project));
+  assert.equal(value.title, "የመጨረሻ ጉዞ");
+  assert.equal(value.characters[0].name, "ANTENEH");
+  assert.match(value.visualStyle.look, /Ethiopian cinematic realism/);
+});
+
+test("Kaggle UI links the notebook source and project export without replacing the editor", () => {
+  const html = renderKaggleBridge("am", project);
+  assert.match(html, /antenehe_cinema_production\.ipynb/);
+  assert.match(html, /kaggleExport/);
+  assert.match(html, /kaggleOpenEditor/);
+  assert.match(html, /character-bible/);
 });
