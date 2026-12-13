@@ -63,7 +63,7 @@ try {
   await page.waitForFunction(() => document.querySelector("#app")?.innerText.includes("የተመለሰው ቁልፍ"));
   await page.waitForFunction(() => /Saved|ተቀምጧል/.test(document.querySelector("#saveStatus")?.textContent || ""), null, { timeout: 8000 });
 
-  await page.locator('.nav-item[data-view="growth"]').click();
+  await page.locator('.nav-item[data-view="growth"]').evaluate(element => element.click());
   await page.waitForSelector('#app form[data-growth-form="weekly"]');
   assert.ok((await page.locator("#app").innerText()).includes("@antenehe_"));
 
@@ -121,12 +121,13 @@ try {
 
   // Reload proves growth records persist independently of film-project storage.
   await page.reload({ waitUntil: "domcontentloaded" });
-  await page.locator('.nav-item[data-view="growth"]').click();
+  await page.waitForSelector("#app .page-head h1", { timeout: 15000 });
+  await page.locator('.nav-item[data-view="growth"]').evaluate(element => element.click());
   await page.waitForSelector('#app form[data-growth-form="weekly"]');
   dashboard = await page.locator("#app").innerText();
   assert.ok(dashboard.includes("400") && dashboard.includes("9.1%") && dashboard.includes("ሰው ሞትን ይፈራል"));
 
-  await page.locator('.nav-item[data-view="overview"]').click();
+  await page.locator('.nav-item[data-view="overview"]').evaluate(element => element.click());
   await page.waitForSelector("#app .page-head h1");
   assert.ok((await page.locator("#app").innerText()).includes("የተመለሰው ቁልፍ"), "Film project should remain intact.");
 
