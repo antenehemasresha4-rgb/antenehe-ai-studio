@@ -4,7 +4,7 @@ const REQUIRED_ASSETS = [
   "./",
   "./index.html",
   "./styles.css?v=20261213-pwa-v21",
-  "./app.js?v=20261213-pwa-v20",
+  "./app.js?v=20261213-pwa-v21",
   "./manifest.json",
   "./studio-auth.js",
   "./core.js",
