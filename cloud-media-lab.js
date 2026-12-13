@@ -341,7 +341,7 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
       setStatus(am ? "LTX-2.x License መመሪያዎችን አንብበህ መቀበል አለብህ።" : "Review and accept the LTX-2.x Community License before using this model.", "danger");
       return;
     }
-    if (source && !/^image\\/(jpeg|png|webp)$/i.test(source.type)) {
+    if (source && !/^image\/(jpeg|png|webp)$/i.test(source.type)) {
       setStatus(am ? "JPG፣ PNG ወይም WebP ምስል ብቻ ተጠቀም።" : "Use a JPG, PNG or WebP source image.", "danger");
       return;
     }
@@ -448,12 +448,12 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
       const rawUrl = file.url || file.path;
       if (!rawUrl) throw new Error("The model returned a file record without a download URL.");
       let fileUrl;
-      if (/^https?:\\/\\//i.test(rawUrl)) {
+      if (/^https?:\/\//i.test(rawUrl)) {
         fileUrl = rawUrl;
       } else if (rawUrl.startsWith("/gradio_api/file=")) {
         fileUrl = new URL(rawUrl, provider.host).href;
       } else {
-        fileUrl = new URL("/gradio_api/file=" + rawUrl.replace(/^\\/+/, ""), provider.host).href;
+        fileUrl = new URL("/gradio_api/file=" + rawUrl.replace(/^\/+/, ""), provider.host).href;
       }
       output.innerHTML = "";
       if (file.mediaType === "video") {
