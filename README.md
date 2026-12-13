@@ -164,3 +164,17 @@ The Command Center offers an original sample project titled **የተመለሰው
 On an empty project, the Command Center displays the sample offer. On a project containing user data, choosing **Load sample film** opens an in-page replacement confirmation; Cancel or Escape leaves the current project unchanged. Export a JSON Backup before intentionally replacing a project.
 
 The Kaggle Project ZIP exports the project's target duration (eight minutes for this sample), along with `storyboard-prompts.csv`, `voice-lines.csv`, shots and subtitles. The Kaggle Media Lab notebook is an experimental batch workflow, not a live in-app generator; the first run must use a small shot count and real Kaggle GPU compatibility is still to be measured.
+
+## TikTok Growth Command Center — local-first
+
+The Studio includes a separate creator-operations workspace for **@antenehe_**.
+
+- Record weekly TikTok/Metricool KPI snapshots and compare the latest two reporting weeks.
+- Keep video-level metrics, including views, likes, comments, shares, and a calculated interaction-per-view rate.
+- Plan content by date, pillar, format, hook, CTA and editorial status. These statuses are internal planning labels only.
+- Export a complete JSON backup or export/import video rows as CSV. CSV import requires date, caption and views; optional columns are url, duration, likes, comments, shares and followersGained.
+- Growth data is stored separately in browser localStorage under the key antenehe-tiktok-growth-v1; it does not modify film-project IndexedDB data.
+
+**Connection and publishing boundary:** this workspace does not call TikTok or Metricool APIs and does not publish, schedule, approve, edit or delete posts. It makes no network requests for growth data. Enter or import analytics manually from TikTok/Metricool. The connected Metricool MCP can be used in ChatGPT on supported plans, including Free; Metricool's direct API is restricted to Advanced and Custom plans. Keep weekly reporting periods consistent when entering snapshots.
+
+The interaction-per-view calculation is (likes + comments + shares) / views. It is not TikTok's official reach-based engagement rate. A zero-view video has no calculated rate. Browser-local data is not encrypted; use JSON export for a backup and avoid entering confidential information on a shared device.
