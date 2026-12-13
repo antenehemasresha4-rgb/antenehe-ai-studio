@@ -64,5 +64,5 @@ test("Kaggle UI links the notebook source and project export without replacing t
   assert.match(html, /antenehe_cinema_production\.ipynb/);
   assert.match(html, /kaggleExport/);
   assert.match(html, /kaggleOpenEditor/);
-  assert.match(html, /character\/location bibles/);
+  assert.match(html, /character\/location bible/);
 });
