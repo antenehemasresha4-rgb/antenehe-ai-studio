@@ -3,6 +3,7 @@ import {renderMovieStudio,bindMovieStudio} from "./movie-studio.js";
 import {renderVideoEditor,bindVideoEditor,destroyVideoEditor} from "./video-editor.js";
 import {renderKaggleBridge,bindKaggleBridge} from "./kaggle-bridge.js";
 import {createSampleFilmProject,isProjectEmpty} from "./sample-film.js";
+import {renderTikTokGrowth,bindTikTokGrowth} from "./tiktok-growth.js";
 import {
   APP_VERSION,DEPARTMENTS,FIELDS,QUALITY_RUBRIC,MODEL_CATALOG,
   createProject,migrateProject,createRecord,deleteRecord,createScene,
@@ -26,7 +27,7 @@ const titleForView={
  production:["Production Manager","Production Manager"],sound:["Sound Department","Sound Department"],
  post:["Post-production","Post-production"],vfx:["VFX & Motion Graphics","VFX & Motion Graphics"],
  localization:["Localization & Subtitles","Localization & Subtitles"],quality:["የፊልም ጥራት ቁጥጥር","Film Quality Control"],
- marketing:["Marketing & Distribution","Marketing & Distribution"],finance:["Budget & Finance","Budget & Finance"],
+ marketing:["Marketing & Distribution","Marketing & Distribution"],growth:["TikTok Growth Command Center","TikTok Growth Command Center"],finance:["Budget & Finance","Budget & Finance"],
  editor:["የመጨረሻ ፊልም ኤዲተር","Final Video Editor"],
  settings:["ቅንብሮች","Settings"]
 };
@@ -107,7 +108,7 @@ function render(){
  $("#viewTitle").textContent=title[language==="am"?0:1];
  document.querySelectorAll(".nav-item[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
  document.querySelectorAll("[data-mobile-go]").forEach(b=>b.classList.toggle("active",b.dataset.mobileGo===view));
- const pages={overview:renderOverview,media:()=>renderCloudMediaLab(language,project),director:renderDirector,movie:()=>renderMovieStudio(language,project),writers:renderWriters,screenplay:renderScreenplay,characters:renderCharacters,storyboard:renderStoryboard,cinematography:renderCinematography,locations:renderLocations,production:renderProduction,sound:renderSound,post:renderPost,vfx:renderVfx,localization:renderLocalization,quality:renderQuality,marketing:renderMarketing,finance:renderFinance,editor:()=>renderVideoEditor(language,project),settings:renderSettings};
+ const pages={overview:renderOverview,media:()=>renderCloudMediaLab(language,project),director:renderDirector,movie:()=>renderMovieStudio(language,project),writers:renderWriters,screenplay:renderScreenplay,characters:renderCharacters,storyboard:renderStoryboard,cinematography:renderCinematography,locations:renderLocations,production:renderProduction,sound:renderSound,post:renderPost,vfx:renderVfx,localization:renderLocalization,quality:renderQuality,marketing:renderMarketing,growth:()=>renderTikTokGrowth(language),finance:renderFinance,editor:()=>renderVideoEditor(language,project),settings:renderSettings};
  app.innerHTML=(pages[view]||renderOverview)();
  bindPage();
  if(view==="settings"||view==="media"){
@@ -117,6 +118,7 @@ function render(){
  if(view==="media")bindCloudMediaLab(app,{language,toast,project,onChange:scheduleSave});
  if(view==="movie")bindMovieStudio(app,{language,project,onChange:scheduleSave,onNavigate:go,toast});
  if(view==="editor")bindVideoEditor(app,{language,project,onChange:scheduleSave,toast,dbOpen:openDb}).catch(err=>toast(err.message));
+ if(view==="growth")bindTikTokGrowth(app,{language,toast});
 }
 function renderOverview(){
  const r=getReadiness(project),q=qualitySummary(project.qualityEvidence),b=budgetSummary(project);
