@@ -23,7 +23,7 @@ test("service worker never uses index.html as a fallback for a failed CSS or Jav
 
 
 test("service worker keeps canonical navigation entries for offline fallback", () => {
-  assert.match(source, /const REQUIRED_ASSETS = \["\.\/", "\.\/index\.html",/);
+  assert.match(source, /const REQUIRED_ASSETS = \[\s*"\.\/",\s*"\.\/index\.html",/);
 });
 
 
