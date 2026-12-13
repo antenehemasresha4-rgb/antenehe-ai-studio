@@ -47,6 +47,27 @@ export function findGeneratedMedia(result) {
   return findMediaFile(firstOutput) || findMediaFile(result?.data);
 }
 
+export function resolveCloudFileUrl(file, provider) {
+  const raw = String(file?.url || file?.path || "").trim();
+  if (!raw) throw new Error("The Space did not return a media URL.");
+  let url;
+  if (/^https?:\/\//i.test(raw)) {
+    url = new URL(raw);
+  } else {
+    const route = raw.startsWith("/gradio_api/") || raw.startsWith("/file=")
+      ? raw
+      : "/gradio_api/file=" + encodeURIComponent(raw);
+    url = new URL(route, provider.host);
+  }
+  const host = url.hostname.toLowerCase();
+  const trustedHost = host === "hf.space" || host.endsWith(".hf.space") ||
+    host === "huggingface.co" || host.endsWith(".huggingface.co");
+  if (url.protocol !== "https:" || !trustedHost) {
+    throw new Error("The Space returned a media URL outside the trusted HTTPS Hugging Face hosts.");
+  }
+  return url.href;
+}
+
 export function findMediaFile(value, depth = 0) {
   if (!value || depth > 5) return null;
   if (Array.isArray(value)) {
@@ -312,8 +333,7 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
         const textResult = result?.data?.[0];
         throw new Error(typeof textResult === "string" ? textResult.slice(0, 500) : "The Space returned no downloadable media file.");
       }
-      const rawUrl = file.url || file.path;
-      const fileUrl = rawUrl.startsWith("http://") || rawUrl.startsWith("https://") ? rawUrl : rawUrl.startsWith("/") ? new URL(rawUrl, provider.host).href : new URL("/gradio_api/file=" + rawUrl, provider.host).href;
+      const fileUrl = resolveCloudFileUrl(file, provider);
       output.innerHTML = "";
       if (file.mediaType === "video") {
         const video = document.createElement("video");

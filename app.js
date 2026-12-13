@@ -85,10 +85,11 @@ async function generatedMediaDuration(blob, kind) {
  const element=document.createElement(kind==="video"?"video":"audio");
  const url=URL.createObjectURL(blob);
  try{
-  element.preload="metadata";element.muted=true;element.playsInline=true;element.src=url;
+  element.preload="metadata";element.muted=true;element.playsInline=true;
   const duration=await new Promise((resolve,reject)=>{
    element.onloadedmetadata=()=>resolve(Number(element.duration));
    element.onerror=()=>reject(new Error("The generated media duration could not be read on this device."));
+   element.src=url;
   });
   if(!Number.isFinite(duration)||duration<=0)throw new Error("The generated media duration is invalid.");
   return duration;

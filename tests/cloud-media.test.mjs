@@ -5,6 +5,7 @@ import {
   validateCloudPrompt,
   findMediaFile,
   findGeneratedMedia,
+  resolveCloudFileUrl,
   renderCloudMediaLab
 } from "../cloud-media-lab.js";
 
@@ -21,6 +22,22 @@ test("video generation reads the first Gradio output, not the returned seed", ()
   const result = { data: [{ path: "/tmp/generated.mp4", mime_type: "video/mp4" }, 44] };
   assert.equal(findGeneratedMedia(result).mediaType, "video");
   assert.equal(findGeneratedMedia({ data: [42, "no media"] }), null);
+});
+
+test("media file paths resolve through Gradio's file route on the trusted Space", () => {
+  const provider = getProvider("video");
+  assert.equal(
+    resolveCloudFileUrl({ path: "/tmp/generated.mp4" }, provider),
+    "https://callernode-ai-video.hf.space/gradio_api/file=%2Ftmp%2Fgenerated.mp4"
+  );
+  assert.throws(
+    () => resolveCloudFileUrl({ url: "https://evil.example/file.mp4" }, provider),
+    /trusted HTTPS Hugging Face hosts/i
+  );
+  assert.throws(
+    () => resolveCloudFileUrl({ url: "http://callernode-ai-video.hf.space/file.mp4" }, provider),
+    /trusted HTTPS Hugging Face hosts/i
+  );
 });
 
 test("cloud prompt validation trims whitespace and enforces a size cap", () => {
@@ -43,5 +60,5 @@ test("mobile media page includes token safety notice and cloud modes", () => {
   assert.match(page, /Wan2\.2 TI2V-5B/);
   assert.match(page, /cloudSourceImage/);
   assert.match(page, /cloudVideoRatio/);
-  assert.match(page, /Text-to-Video/);
+  assert.match(page, /text-to-video/i);
 });
