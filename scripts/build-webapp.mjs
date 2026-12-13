@@ -33,7 +33,7 @@ html = html
   .replace(/\s*<link rel="manifest"[^>]*>/, "")
   .replace('<html lang="am">', '<html lang="am" data-single-file="true">')
   .replace(/<link rel="stylesheet"[^>]*>/, "<style>" + css + "</style>")
-  .replace('<script type="module" src="./app.js"></script>', () => "<script>" + js + "</script>");
+  .replace('<script type="module" src="./app.js">', () => "<script>" + js + "</script>");
 if (html.includes('<script type="module" src="./app.js"></script>')) {
   throw new Error("Standalone build left the original module script in place.");
 }
