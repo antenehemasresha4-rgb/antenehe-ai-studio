@@ -56,20 +56,20 @@ test("Final Video Editor is wired into navigation, offline shell and production 
  assert.ok(video.includes("Split at playhead"));assert.ok(video.includes("mediaAssets"));
 });
 
-test("Workers Builds configuration separates private Preview from production",()=>{
- const feature=JSON.parse(readFileSync(new URL("../wrangler.preview.jsonc",import.meta.url),"utf8"));
- const hold=JSON.parse(readFileSync(new URL("../wrangler.hold.jsonc",import.meta.url),"utf8"));
+test("canonical Wrangler configs preserve private preview, public proxy and production hold paths",()=>{
  const current=JSON.parse(readFileSync(new URL("../wrangler.jsonc",import.meta.url),"utf8"));
+ const proxy=JSON.parse(readFileSync(new URL("../wrangler.proxy.jsonc",import.meta.url),"utf8"));
+ const hold=JSON.parse(readFileSync(new URL("../wrangler.hold.jsonc",import.meta.url),"utf8"));
  const holdWorker=readFileSync(new URL("../src/hold-worker.js",import.meta.url),"utf8");
  const pkg=JSON.parse(readFileSync(new URL("../package.json",import.meta.url),"utf8"));
- assert.equal(feature.main,"./src/worker.js");
- assert.deepEqual(feature.previews.vars,{APP_MODE:"private-preview"});
- assert.deepEqual(feature.vars,{APP_MODE:"production-disabled"});
+ assert.equal(current.main,"./src/worker.js");
+ assert.deepEqual(current.previews.vars,{APP_MODE:"private-preview"});
+ assert.deepEqual(current.vars,{APP_MODE:"production-disabled"});
+ assert.equal(proxy.main,"./src/github-source-proxy.js");
  assert.equal(hold.main,"./src/hold-worker.js");
- assert.ok([feature.main,hold.main].includes(current.main));
  assert.ok(holdWorker.includes('url.pathname.startsWith("/api/")'));
  assert.equal(pkg.devDependencies.wrangler,"4.173.1");
-});
+});;
 
 
 test("Kaggle panel is available in Settings and Media Lab, and the app is branded as an Amharic movie studio", () => {
