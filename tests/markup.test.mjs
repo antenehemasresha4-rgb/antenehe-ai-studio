@@ -69,7 +69,7 @@ test("canonical Wrangler configs preserve private preview, public proxy and prod
  assert.equal(hold.main,"./src/hold-worker.js");
  assert.ok(holdWorker.includes('url.pathname.startsWith("/api/")'));
  assert.equal(pkg.devDependencies.wrangler,"4.173.1");
-});;
+});
 
 
 test("Kaggle panel is available in Settings and Media Lab, and the app is branded as an Amharic movie studio", () => {
@@ -180,4 +180,19 @@ test("home page department totals match the 14 registered production departments
  assert.match(app, /14 PRODUCTION DEPARTMENTS/);
  assert.match(app, /across 14 departments/);
  assert.doesNotMatch(app, /15 PRODUCTION DEPARTMENTS|Connect 15 studio departments/);
+});
+
+
+test("optional ComfyUI templates remain source-only and are excluded from the cloud PWA",()=>{
+ const build=readFileSync(new URL("../scripts/build.mjs",import.meta.url),"utf8");
+ const sw=readFileSync(new URL("../sw.js",import.meta.url),"utf8");
+ const proxy=readFileSync(new URL("../src/github-source-proxy.js",import.meta.url),"utf8");
+ const media=readFileSync(new URL("../cloud-media-lab.js",import.meta.url),"utf8");
+ assert.ok(existsSync(new URL("../workflows/z-image-turbo-api.json",import.meta.url)));
+ assert.ok(existsSync(new URL("../workflows/wan2.2-ti2v-5b-api.json",import.meta.url)));
+ assert.doesNotMatch(build, /["']workflows["']/);
+ assert.doesNotMatch(sw, /workflows\\//);
+ assert.doesNotMatch(proxy, /\\/workflows\\//);
+ assert.match(media, /feature\\/supabase-public-access\\/workflows/);
+ assert.doesNotMatch(media, /feature\\/platinum-film-studio-v1\\/workflows/);
 });
