@@ -191,8 +191,8 @@ test("optional ComfyUI templates remain source-only and are excluded from the cl
  assert.ok(existsSync(new URL("../workflows/z-image-turbo-api.json",import.meta.url)));
  assert.ok(existsSync(new URL("../workflows/wan2.2-ti2v-5b-api.json",import.meta.url)));
  assert.doesNotMatch(build, /["']workflows["']/);
- assert.doesNotMatch(sw, /workflows\\//);
- assert.doesNotMatch(proxy, /\\/workflows\\//);
- assert.match(media, /feature\\/supabase-public-access\\/workflows/);
- assert.doesNotMatch(media, /feature\\/platinum-film-studio-v1\\/workflows/);
+ assert.equal(sw.includes("/workflows/"), false);
+ assert.equal(proxy.includes('"/workflows/'), false);
+ assert.ok(media.includes("feature/supabase-public-access/workflows"));
+ assert.equal(media.includes("feature/platinum-film-studio-v1/workflows"), false);
 });
