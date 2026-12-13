@@ -36,6 +36,7 @@ test("Kaggle voice CSV exports only dialogue and ADR type records",()=>{
 test("Kaggle manifest is versioned and explicitly marks media as excluded",()=>{
   const value=makeKaggleManifest(project);
   assert.equal(value.packageFormat,"antenehe-kaggle-film-project");
+  assert.equal(value.packageVersion,2);
   assert.equal(value.projectId,"project_test");
   assert.equal(value.targetDurationMinutes,30);
   assert.equal(value.containsSourceMedia,false);
@@ -63,5 +64,5 @@ test("Kaggle UI links the notebook source and project export without replacing t
   assert.match(html, /antenehe_cinema_production\.ipynb/);
   assert.match(html, /kaggleExport/);
   assert.match(html, /kaggleOpenEditor/);
-  assert.match(html, /character-bible/);
+  assert.match(html, /character\/location bibles/);
 });
