@@ -1,10 +1,10 @@
-const CACHE_NAME = "antenehe-studio-shell-v20";
+const CACHE_NAME = "antenehe-studio-shell-v21";
 const CACHE_PREFIX = "antenehe-studio-shell-";
 const REQUIRED_ASSETS = [
   "./",
   "./index.html",
-  "./styles.css?v=20261213-pwa-v20",
-  "./app.js?v=20261213-pwa-v20",
+  "./styles.css?v=20261213-pwa-v21",
+  "./app.js?v=20261213-pwa-v21",
   "./manifest.json",
   "./studio-auth.js",
   "./core.js",
@@ -19,11 +19,6 @@ const REQUIRED_ASSETS = [
   "./assets/app-icon-512.png",
   "./assets/apple-touch-icon.png"
 ];
-const OPTIONAL_ASSETS = [
-  "./workflows/z-image-turbo-api.json",
-  "./workflows/wan2.2-ti2v-5b-api.json"
-];
-
 function hasExpectedContentType(url, response) {
   const path = url.pathname.toLowerCase();
   const type = (response.headers.get("content-type") || "").toLowerCase();
@@ -39,7 +34,6 @@ self.addEventListener("install", event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
     await cache.addAll(REQUIRED_ASSETS);
-    await Promise.allSettled(OPTIONAL_ASSETS.map(asset => cache.add(asset)));
     await self.skipWaiting();
   })());
 });

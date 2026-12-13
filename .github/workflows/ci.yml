@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [main, feature/supabase-public-access]
   push:
-    branches: [feature/media-lab-v04, feature/platinum-film-studio-v1, feature/supabase-public-access, cloudflare-production-hold, refactor/production-audit-0-12]
+    branches: [feature/media-lab-v04, feature/platinum-film-studio-v1, feature/supabase-public-access, cloudflare-production-hold, refactor/production-audit-0-12, refactor/pwa-production-cleanup-v0-12-1]
   workflow_dispatch:
 permissions:
   contents: read
@@ -62,6 +62,7 @@ jobs:
           test -s dist/audio-studio.js
           test -s dist/video-editor.js
           test -s dist/kaggle-bridge.js
+          test ! -e dist/workflows
           test -s functions/api/movie-ai.js
           test -s src/worker.js
           test -s src/github-source-proxy.js

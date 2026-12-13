@@ -2,6 +2,17 @@
 
 All notable changes to Antenehe AI STUDIO are documented here.
 
+## [0.12.1] - 2026-12-13
+
+### Changed
+- Keep optional ComfyUI workflow JSON in the source repository but exclude it from the cloud PWA bundle, Worker allowlist and offline cache.
+- Update the ComfyUI source link to the current production branch.
+- Rotate the installed PWA cache to v21 and align the package, app-core and displayed release version at 0.12.1.
+- Consolidate Cloudflare deployment after the full CI suite; missing deployment credentials now produce an explicit blocked status.
+
+### Preserved
+- Kaggle Cinema Production notebooks, Video Editor, film project data schema, local ComfyUI source bridge, Supabase functions and alternate hosting adapters remain intact.
+
 ## [0.12.0] - 2026-12-13
 
 ### Added
