@@ -58,7 +58,7 @@ test("Android browsers can invoke the native install prompt with a manual fallba
 
 test("offline banner is explicit that AI generation still requires connectivity", () => {
   assert.match(app, /function syncConnectionStatus\(/);
-  assert.match(app, /AI generation requires an internet connection/);
+  assert.match(app, /AI generation requires internet/);
   assert.match(app, /የርቀት ሞዴሎች Internet ይፈልጋሉ/);
 });
 
