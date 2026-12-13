@@ -30,7 +30,7 @@ const copy = {
     invalid: "ኢሜይል ወይም password ትክክል አይደለም።",
     password: "Password ቢያንስ 8 ቁምፊዎች ይኑሩት።",
     needsLogin: "AI generation ለመጠቀም መጀመሪያ Sign in አድርግ።",
-    ownerQuota: "Owner access: no Studio-level usage cap. External AI services may still apply capacity and availability limits.",
+    ownerQuota: "በStudio ውስጥ የAI አጠቃቀም የቀን ገደብ የለም። የውጭ AI አገልግሎቶች ግን የአቅምና የተገኝነት ገደቦች ሊኖሯቸው ይችላሉ።",
     quota: "የዛሬ የAI አጠቃቀም ገደቦች",
     close: "ዝጋ",
     signOut: "ውጣ",
@@ -145,9 +145,9 @@ function renderAccount() {
 
   const status = $("#accountPublicNote");
   if (status) {
-    status.textContent = accountState.user
-      ? (accountState.role === "owner" ? t("ownerQuota") : t("signedIn"))
-      : t("signedOut");
+    // Keep the account status distinct from the quota panel below it.
+    // Owner privileges are explained once, in #accountQuota.
+    status.textContent = accountState.user ? t("signedIn") : t("signedOut");
   }
 }
 
