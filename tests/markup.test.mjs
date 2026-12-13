@@ -150,10 +150,14 @@ test("mobile navigation has keyboard dismissal and accessible expanded state",()
 });
 
 
-test("home screen routes the primary action to real AI Movie Creator and labels cloud/local AI accurately", () => {
- assert.match(app, /data-go="movie">✦ '\+\$t\("AI Movie Creator","AI Movie Creator"\)/);
- assert.match(app, /Cloud AI · daily usage limits/);
+test("home screen shows three clear primary workflows and keeps advanced departments collapsed", () => {
+ assert.match(app, /class="studio-primary-tools"/);
+ assert.match(app, /data-go="movie".*Film Creator/s);
+ assert.match(app, /data-go="media".*Media Studio/s);
+ assert.match(app, /data-go="editor".*Video Editor/s);
+ assert.match(app, /Cloud AI has daily usage limits/);
  assert.match(app, /Local models are optional/);
+ assert.match(app, /class="studio-advanced-tools"/);
  assert.doesNotMatch(app, /AI engines require local setup/);
 });
 
@@ -172,14 +176,15 @@ test("public Studio branding avoids free-tier messaging and provider implementat
 });
 
 
-test("home page department totals match the 14 registered production departments", () => {
+test("all fourteen registered departments remain available inside advanced production tools", () => {
  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+ const shell = readFileSync(new URL("../index.html", import.meta.url), "utf8");
  assert.equal(DEPARTMENTS.length, 14);
- assert.match(app, /14 የሥራ ክፍሎችን/);
- assert.match(app, /Connect 14 production departments/);
+ assert.match(app, /DEPARTMENTS\.map\(d=>/);
+ assert.match(app, /class="studio-advanced-tools"/);
  assert.match(app, /14 PRODUCTION DEPARTMENTS/);
- assert.match(app, /across 14 departments/);
- assert.doesNotMatch(app, /15 PRODUCTION DEPARTMENTS|Connect 15 studio departments/);
+ assert.match(shell, /class="nav-advanced-nav"/);
+ assert.doesNotMatch(app, /15 PRODUCTION DEPARTMENTS/);
 });
 
 
