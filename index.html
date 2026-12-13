@@ -15,9 +15,30 @@
   <link rel="icon" type="image/svg+xml" href="./assets/app-icon.svg">
   <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png">
   <link rel="manifest" href="./manifest.json">
-  <link rel="stylesheet" href="./styles.css?v=20261213-pwa-v21">
+  <link rel="stylesheet" href="./styles.css?v=20261213-pwa-v22">
 </head>
 <body>
+<section class="entry-gate" id="entryGate" aria-label="Choose how to enter Antenehe AI Studio">
+  <div class="entry-gate-inner">
+    <div class="entry-brand-mark" aria-hidden="true">A<span>+</span></div>
+    <div class="entry-eyebrow">FILMMAKING · CREATIVE PRODUCTION</div>
+    <h1>ANTENEHE <span>AI</span></h1>
+    <p class="entry-intro" data-am="የፊልም ሀሳብህን ወደ ምስል፣ ድምፅና ቪዲዮ የምትቀይርበት ቀላል ስቱዲዮ።" data-en="A simple studio to turn your film ideas into images, sound and video.">የፊልም ሀሳብህን ወደ ምስል፣ ድምፅና ቪዲዮ የምትቀይርበት ቀላል ስቱዲዮ።</p>
+    <div class="entry-choice-list">
+      <button class="entry-choice entry-choice-owner" id="enterOwner" type="button">
+        <span class="entry-choice-icon" aria-hidden="true">▣</span>
+        <span class="entry-choice-copy"><strong>Owner</strong><small data-am="የባለቤት የተጠበቀ መግቢያ" data-en="Protected owner access">የባለቤት የተጠበቀ መግቢያ</small></span>
+        <span class="entry-lock" aria-label="Locked">LOCKED</span>
+      </button>
+      <button class="entry-choice entry-choice-visitor" id="enterVisitor" type="button">
+        <span class="entry-choice-icon" aria-hidden="true">↗</span>
+        <span class="entry-choice-copy"><strong>Visitor</strong><small data-am="ያለ ምዝገባ ወደ ስቱዲዮ ግባ" data-en="Enter the studio without an account">ያለ ምዝገባ ወደ ስቱዲዮ ግባ</small></span>
+        <span class="entry-open" data-am="ክፍት" data-en="OPEN">ክፍት</span>
+      </button>
+    </div>
+    <p class="entry-footnote" data-am="የጎብኚ AI አጠቃቀም የቀን ገደብ አለው። የፕሮጀክትህ ውሂብ በዚህ Browser ላይ ይቀመጣል።" data-en="Visitor AI use has daily limits. Your project data stays in this browser.">የጎብኚ AI አጠቃቀም የቀን ገደብ አለው። የፕሮጀክትህ ውሂብ በዚህ Browser ላይ ይቀመጣል።</p>
+  </div>
+</section>
 <div class="app-shell">
   <aside class="sidebar" id="sidebar">
     <a class="brand" href="#" aria-label="Antenehe AI STUDIO home">
@@ -26,26 +47,32 @@
     </a>
     <div class="workspace-label">AMHARIC MOVIE STUDIO</div>
     <nav class="nav-list" aria-label="Film departments">
-      <button class="nav-item active" data-view="overview"><span>◫</span><span data-am="ዋና ማዕከል" data-en="Command Center">ዋና ማዕከል</span></button>
-      <button class="nav-item director-link" data-view="media"><span>✦</span><span data-am="AI Media Lab" data-en="AI Media Lab">AI Media Lab</span></button>
-      <button class="nav-item director-link" data-view="director"><span>✧</span><span data-am="AI Film Director" data-en="AI Film Director">AI Film Director</span></button>
-      <button class="nav-item director-link" data-view="movie"><span>🎬</span><span data-am="AI Movie Creator" data-en="AI Movie Creator">AI Movie Creator</span></button>
-      <div class="nav-caption">PRODUCTION DEPARTMENTS</div>
-      <button class="nav-item" data-view="writers"><span>✎</span><span data-am="AI Writers' Room" data-en="AI Writers' Room">AI Writers' Room</span></button>
-      <button class="nav-item" data-view="screenplay"><span>▤</span><span data-am="Screenplay" data-en="Screenplay">Screenplay</span></button>
-      <button class="nav-item" data-view="characters"><span>◉</span><span data-am="Character Bible" data-en="Character Bible">Character Bible</span></button>
-      <button class="nav-item" data-view="storyboard"><span>▧</span><span data-am="Storyboard & Previs" data-en="Storyboard & Previs">Storyboard & Previs</span></button>
-      <button class="nav-item" data-view="cinematography"><span>◈</span><span data-am="Cinematography" data-en="Cinematography">Cinematography</span></button>
-      <button class="nav-item" data-view="locations"><span>⌖</span><span data-am="Locations & Set" data-en="Locations & Set">Locations & Set</span></button>
-      <button class="nav-item" data-view="production"><span>▦</span><span data-am="Production Manager" data-en="Production Manager">Production Manager</span></button>
-      <button class="nav-item" data-view="sound"><span>♫</span><span data-am="Sound Department" data-en="Sound Department">Sound Department</span></button>
-      <button class="nav-item" data-view="post"><span>◩</span><span data-am="Post-production" data-en="Post-production">Post-production</span></button>
-      <button class="nav-item director-link" data-view="editor"><span>🎞</span><span data-am="የመጨረሻ ፊልም ኤዲተር" data-en="Final Video Editor">የመጨረሻ ፊልም ኤዲተር</span></button>
-      <button class="nav-item" data-view="vfx"><span>✧</span><span data-am="VFX & Motion" data-en="VFX & Motion">VFX & Motion</span></button>
-      <button class="nav-item" data-view="localization"><span>文</span><span data-am="Localization & Subtitles" data-en="Localization & Subtitles">Localization & Subtitles</span></button>
-      <button class="nav-item" data-view="quality"><span>✓</span><span data-am="Film Quality Control" data-en="Film Quality Control">Film Quality Control</span></button>
-      <button class="nav-item" data-view="marketing"><span>◎</span><span data-am="Marketing & Distribution" data-en="Marketing & Distribution">Marketing & Distribution</span></button>
-      <button class="nav-item" data-view="finance"><span>₿</span><span data-am="Budget & Finance" data-en="Budget & Finance">Budget & Finance</span></button>
+      <button class="nav-item active" data-view="overview"><span>⌂</span><span data-am="ዋና ገጽ" data-en="Home">ዋና ገጽ</span></button>
+      <button class="nav-item director-link" data-view="movie"><span>✦</span><span data-am="የፊልም ፈጠራ" data-en="Film Creator">የፊልም ፈጠራ</span></button>
+      <button class="nav-item director-link" data-view="media"><span>▧</span><span data-am="ሚዲያ ስቱዲዮ" data-en="Media Studio">ሚዲያ ስቱዲዮ</span></button>
+      <button class="nav-item director-link" data-view="editor"><span>▣</span><span data-am="ቪዲዮ ኤዲተር" data-en="Video Editor">ቪዲዮ ኤዲተር</span></button>
+      <details class="nav-advanced-nav">
+        <summary class="nav-advanced-summary"><span data-am="የላቁ የፕሮዳክሽን መሣሪያዎች" data-en="Advanced production tools">የላቁ የፕሮዳክሽን መሣሪያዎች</span></summary>
+        <div class="nav-advanced-list">
+          <button class="nav-item director-link" data-view="director"><span>✧</span><span data-am="AI Film Director" data-en="AI Film Director">AI Film Director</span></button>
+          <div class="nav-caption">STORY & SCRIPT</div>
+          <button class="nav-item" data-view="writers"><span>✎</span><span data-am="AI Writers' Room" data-en="AI Writers' Room">AI Writers' Room</span></button>
+          <button class="nav-item" data-view="screenplay"><span>▤</span><span data-am="Screenplay" data-en="Screenplay">Screenplay</span></button>
+          <button class="nav-item" data-view="characters"><span>◉</span><span data-am="Character Bible" data-en="Character Bible">Character Bible</span></button>
+          <div class="nav-caption">PRODUCTION DEPARTMENTS</div>
+          <button class="nav-item" data-view="storyboard"><span>▧</span><span data-am="Storyboard & Previs" data-en="Storyboard & Previs">Storyboard & Previs</span></button>
+          <button class="nav-item" data-view="cinematography"><span>◈</span><span data-am="Cinematography" data-en="Cinematography">Cinematography</span></button>
+          <button class="nav-item" data-view="locations"><span>⌖</span><span data-am="Locations & Set" data-en="Locations & Set">Locations & Set</span></button>
+          <button class="nav-item" data-view="production"><span>▦</span><span data-am="Production Manager" data-en="Production Manager">Production Manager</span></button>
+          <button class="nav-item" data-view="sound"><span>♫</span><span data-am="Sound Department" data-en="Sound Department">Sound Department</span></button>
+          <button class="nav-item" data-view="post"><span>◩</span><span data-am="Post-production" data-en="Post-production">Post-production</span></button>
+          <button class="nav-item" data-view="vfx"><span>✧</span><span data-am="VFX & Motion" data-en="VFX & Motion">VFX & Motion</span></button>
+          <button class="nav-item" data-view="localization"><span>文</span><span data-am="Localization & Subtitles" data-en="Localization & Subtitles">Localization & Subtitles</span></button>
+          <button class="nav-item" data-view="quality"><span>✓</span><span data-am="Film Quality Control" data-en="Film Quality Control">Film Quality Control</span></button>
+          <button class="nav-item" data-view="marketing"><span>◎</span><span data-am="Marketing & Distribution" data-en="Marketing & Distribution">Marketing & Distribution</span></button>
+          <button class="nav-item" data-view="finance"><span>₿</span><span data-am="Budget & Finance" data-en="Budget & Finance">Budget & Finance</span></button>
+        </div>
+      </details>
     </nav>
     <div class="sidebar-bottom">
       <div class="local-status"><i></i><span data-am="Online Studio · ፕሮጀክትህ በዚህ browser ውስጥ ይቀመጣል" data-en="Local-first · your data stays here">Local-first · ውሂብህ በመሳሪያህ ላይ</span></div>
@@ -67,7 +94,7 @@
     </header>
     <div class="offline-banner" id="offlineBanner" role="status" aria-live="polite" hidden></div>
     <section class="content" id="app" aria-live="polite"></section>
-    <footer class="footer"><span>ANTENEHE AI STUDIO · AMHARIC MOVIE MAKING STUDIO</span><span>ANDROID READY · KAGGLE WORKFLOW · OPEN MODELS</span><span>v0.12.1</span></footer>
+    <footer class="footer"><span>ANTENEHE AI STUDIO · AMHARIC MOVIE MAKING STUDIO</span><span>ANDROID READY · KAGGLE WORKFLOW · OPEN MODELS</span><span>v0.13.0</span></footer>
   </main>
 </div>
 <nav class="mobile-dock" id="mobileDock" aria-label="Quick navigation">
@@ -103,6 +130,6 @@
 </section>
 <input type="file" id="restoreFile" accept="application/json,.json" hidden>
 <input type="file" id="mediaFile" accept="video/*,image/*,audio/*" hidden>
-<script type="module" src="./app.js?v=20261213-pwa-v21"></script>
+<script type="module" src="./app.js?v=20261213-pwa-v22"></script>
 </body>
 </html>
