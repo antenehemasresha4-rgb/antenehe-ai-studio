@@ -261,8 +261,8 @@ export function compareWeeklyReports(current, previous) {
   const metrics = ["views", "likes", "comments", "shares", "profileViews", "netFollowers", "videos"];
   const output = {};
   for (const key of metrics) {
-    const a = safeNumber(current[key]);
-    const b = safeNumber(previous[key]);
+    const a = key === "netFollowers" ? Number(current[key]) || 0 : safeNumber(current[key]);
+    const b = key === "netFollowers" ? Number(previous[key]) || 0 : safeNumber(previous[key]);
     output[key] = { current: a, previous: b, delta: a - b, percent: b ? ((a - b) / b) * 100 : null };
   }
   const interactionsNow = safeNumber(current.likes) + safeNumber(current.comments) + safeNumber(current.shares);
@@ -310,7 +310,7 @@ export function parseVideoCsv(text) {
     caption: ["caption", "hook", "title", "text"],
     url: ["url", "videourl", "link"],
     duration: ["duration", "durationseconds", "seconds"],
-    views: ["views", "video views"],
+    views: ["views", "videoviews"],
     likes: ["likes"],
     comments: ["comments"],
     shares: ["shares"],
