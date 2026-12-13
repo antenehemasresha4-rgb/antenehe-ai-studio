@@ -392,17 +392,11 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
     connect.disabled = true;
     output.textContent = "";
     setProgress(5);
-    setStatus(am ? "የAccount እና የዕለት quota በማረጋገጥ ላይ..." : "Checking account and daily usage...");
+    setStatus(am ? "Space ጋር በመገናኘት ላይ..." : "Connecting to the model Space...");
     const quotaFeature = selectedMode === "video" ? "video" : "image";
     try {
-      const quota = await reserveStudioUsage(quotaFeature);
-      if (!quota?.allowed) {
-        if (quota?.reason === "signin") {
-          throw new Error(am ? "AI ለመጠቀም ከላይ Account ፍጠር ወይም Sign in አድርግ።" : "Create an account or sign in before generating AI media.");
-        }
-        throw new Error(am ? "የዛሬ የAI አጠቃቀም ገደብህ ደርሷል። ነገ እንደገና ሞክር ወይም Account ፍጠር።" : "Your daily AI usage allowance has been reached. Try again tomorrow or sign in for a higher allowance.");
-      }
-      setStatus(am ? "Space ጋር በመገናኘት ላይ..." : "Connecting to the model Space...");
+      // Verify the provider connection before reserving daily usage. A metadata,
+      // network or sleeping-Space failure must not consume the user's allowance.
       const client = await connectClient(selectedMode);
       const parsedSeed = seed.value.trim() === "" ? 42 : Number(seed.value);
       const value = Number.isFinite(parsedSeed) ? Math.max(0, Math.min(2147483647, parsedSeed)) : 42;
@@ -455,6 +449,14 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
             true
           ];
         }
+      }
+      setStatus(am ? "የAccount እና የዕለት quota በማረጋገጥ ላይ..." : "Checking account and daily usage...");
+      const quota = await reserveStudioUsage(quotaFeature);
+      if (!quota?.allowed) {
+        if (quota?.reason === "signin") {
+          throw new Error(am ? "AI ለመጠቀም ከላይ Account ፍጠር ወይም Sign in አድርግ።" : "Create an account or sign in before generating AI media.");
+        }
+        throw new Error(am ? "የዛሬ የAI አጠቃቀም ገደብህ ደርሷል። ነገ እንደገና ሞክር ወይም Account ፍጠር።" : "Your daily AI usage allowance has been reached. Try again tomorrow or sign in for a higher allowance.");
       }
       setProgress(12);
       setStatus(am ? "GPU queue ላይ ተልኳል። እባክህ ጠብቅ..." : "Submitted to the GPU queue. Please wait...");
