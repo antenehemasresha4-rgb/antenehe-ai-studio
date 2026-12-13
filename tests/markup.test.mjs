@@ -152,7 +152,7 @@ test("mobile navigation has keyboard dismissal and accessible expanded state",()
 
 test("home screen routes the primary action to real AI Movie Creator and labels cloud/local AI accurately", () => {
  assert.match(app, /data-go="movie">✦ '\+\$t\("AI Movie Creator","AI Movie Creator"\)/);
- assert.match(app, /Cloud AI · shared daily limits/);
+ assert.match(app, /Cloud AI · daily usage limits/);
  assert.match(app, /Local models are optional/);
  assert.doesNotMatch(app, /AI engines require local setup/);
 });
