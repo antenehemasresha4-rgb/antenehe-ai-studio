@@ -294,3 +294,41 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .account-dialog>small{display:block;line-height:1.65;margin-top:12px}
 body.account-open{overflow:hidden}
 @media(max-width:780px){.topbar{padding-left:12px;padding-right:12px}.top-actions{gap:5px}.account-button{min-height:32px;padding:6px 8px;font-size:10px}.autosave{display:none}.account-dialog{padding:18px}}
+
+/* Installable PWA experience */
+.install-panel{border-color:#725d3e;background:radial-gradient(circle at 92% 10%,#d3aa6c20,transparent 34%),linear-gradient(135deg,#172638,#111925)}
+.install-panel-main{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:15px;align-items:center}
+.install-mark{width:54px;height:54px;border-radius:16px;display:grid;place-items:center;position:relative;background:linear-gradient(145deg,#efd19b,#9d7440);color:#19150f;font-weight:900;font-size:24px;box-shadow:0 8px 24px #d3aa6c30}
+.install-mark span{font-size:10px;position:absolute;top:9px;right:11px}
+.install-copy{min-width:0}
+.install-copy h2{font-size:16px;margin:6px 0 5px;line-height:1.45}
+.install-copy p{margin:0 0 10px;line-height:1.7}
+.install-action{min-height:48px;white-space:nowrap}
+.install-help{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+.install-help summary{cursor:pointer;color:var(--gold2);font-weight:700;font-size:12px;padding:6px 2px}
+.install-help summary:focus-visible{outline:2px solid var(--focus-ring);outline-offset:3px;border-radius:5px}
+.install-help-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
+.install-help-grid>section{min-width:0;border:1px solid var(--line);background:#0e1724;border-radius:10px;padding:12px}
+.install-help-grid h3{font-size:11px;margin:0 0 7px;color:var(--gold2)}
+.install-help-grid ol{margin:0;padding-left:18px;color:var(--muted);font-size:11px;line-height:1.7}
+.install-help-grid li+li{margin-top:4px}
+.install-footnote{margin:12px 0 0;color:var(--muted2);font-size:10px;line-height:1.65}
+.offline-banner{padding:10px 16px;border-bottom:1px solid #876b3f;background:#3e2c17;color:#f4d9a7;font-size:12px;line-height:1.6}
+.offline-banner[hidden]{display:none!important}
+@media(max-width:780px){
+ .install-panel{padding:15px}
+ .install-panel-main{grid-template-columns:auto minmax(0,1fr);gap:11px}
+ .install-mark{width:46px;height:46px;font-size:21px}
+ .install-copy h2{font-size:15px}
+ .install-copy p{font-size:12px}
+ .install-action{grid-column:1/-1;width:100%;min-height:48px}
+ .install-help-grid{grid-template-columns:minmax(0,1fr)}
+ .install-help-grid>section{padding:13px}
+ .install-help-grid ol{font-size:12px}
+}
+@media(prefers-color-scheme:light){
+ .install-panel{background:linear-gradient(135deg,#fffaf2,#edf3f8);border-color:#ddcba9}
+ .install-help-grid>section{background:#f7f9fc;border-color:var(--line)}
+ .install-help summary{color:#684719}
+ .offline-banner{background:#fff4df;color:#694714;border-color:#dec18c}
+}
