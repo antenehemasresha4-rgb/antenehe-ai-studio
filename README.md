@@ -2,7 +2,7 @@
 
 # Antenehe AI STUDIO — Professional AI Amharic Movie Making Studio
 
-**Amharic-first · Cross-device · Free-first · Open-source models**
+**Amharic-first · Cross-device · Installable PWA · Open-source models**
 
 A responsive browser-based production management workspace for Ethiopian filmmakers. The interface adapts to phones, tablets, laptops and desktop screens, with Amharic and English UI, keyboard-accessible navigation, light/dark system themes and an installable PWA shell. It connects a film's development path from story and screenplay through camera planning, production, sound, post-production, localization, quality review, campaign planning and ETB budgeting.
 
@@ -66,12 +66,19 @@ The AI Media Lab and Audio Studio offer phone-first cloud generation through ins
 
 ## Android browser and online deployment
 
-- The app is a responsive installable PWA and is built as a static dist/ bundle by npm run build.
-- `npm run build` produces the tested static bundle. The current public endpoint is hosted on Cloudflare Workers; Netlify remains a secondary configuration, not the current release host.
+- Antenehe AI STUDIO is an installable Progressive Web App (PWA). It is served over HTTPS and has a web app manifest, Android launcher icons, Apple touch icon and an app-scoped standalone display mode.
+- On Android Chrome, open the live Studio, go to **Command Center → Install Antenehe AI STUDIO**, then tap **Install app** when the browser makes the native prompt available. If the native prompt is not shown, open Chrome's **⋮** menu and choose **Install app** or **Add to Home screen**.
+- On iPhone/iPad, open the Studio in Safari, tap **Share → Add to Home Screen**, enable **Open as Web App**, then tap **Add**.
+- On desktop Chrome/Edge, use the Install icon in the address bar or the browser menu's install action.
+- The installed PWA opens in its own app window. It is not an Android APK and does not require a Play Store listing; installation is handled by the browser and operating system.
+- The v0.10.0 Service Worker precaches the app shell, first-party JavaScript modules, manifest and launch icons. After the first successful online load, the shell and local IndexedDB project can reopen offline. AI generation, Supabase account features, remote model inference and first-time remote SDK downloads still require internet.
+- Project and media data remain in this browser's IndexedDB/localStorage. Installing the PWA does not create a cloud backup or move data to another phone. Export a JSON Backup before clearing browser data, uninstalling or changing devices.
+- The current public endpoint is hosted on Cloudflare Workers; Netlify remains a secondary configuration, not the current release host.
 - Public access is provided by the Cloudflare `workers.dev` endpoint. The deployed Worker serves an allowlisted, immutable GitHub commit and caches version-pinned assets at the edge. A direct Cloudflare Static Assets upload remains a future hosting optimization.
-- The browser can generate without a local PC/GPU when the selected Hugging Face Space is running and the account has quota. A free Hugging Face account is documented with about 5 minutes/day of ZeroGPU time; anonymous use is about 2 minutes/day. Limits and Space availability can change. Inference Providers are pay-as-you-go and are not assumed to be free.
+- The browser can generate without a local PC/GPU when the selected Hugging Face Space is running and the account has quota. Hugging Face Spaces/ZeroGPU availability and limits may change; hosted inference is not represented as unlimited.
 - The token field is memory-only and cleared when the page is reloaded or the user taps Clear token. Use a read-only Hugging Face token, never a write token.
 - The app does not upload the complete studio database to Hugging Face. Each feature sends only its necessary context: the selected film-writing context to Gemma, prompt + source image to Media Lab, and narration text/reference audio or SFX prompt to Audio Studio.
+
 ## Current technical limits
 
 - AI Movie Creator uses the Supabase `studio-generate` Edge Function for authenticated text generation and server-side quota enforcement. Its public Gemma Space endpoint is verified by CI at the API-contract level; actual GPU inference remains subject to Space queue/availability. Audio Studio sends Amharic voice-over text to an OmniVoice Amharic specialist and ambience/Foley prompts to MOSS-SoundEffect v2.0. Both audio Space workflows were source-inspected and are currently reported as RUNNING/ZeroGPU, but live end-to-end Android generation and pronunciation/audio quality are not yet accepted. The remote model can queue, sleep or time out; Amharic spelling, cultural accuracy and dialogue quality require human review. The Space was inspected in source but not yet proven end-to-end through the user's protected Netlify deploy. AI Media Lab uses FLUX.1 Schnell for text-to-image and Wan2.2 TI2V-5B for image-to-video; the selected generation Spaces still require owner-side Android acceptance testing.
@@ -111,7 +118,7 @@ The Antenehe AI STUDIO application code is MIT licensed. Third-party models, dat
 
 
 
-## Final Video Editor — v0.9.0
+## Final Video Editor — v0.10.0
 
 - Built into Post-production as a separate Final Video Editor view.
 - Uses [WebAV 1.2.8](https://github.com/WebAV-Tech/WebAV), MIT-licensed and based on browser WebCodecs. Its pinned modules load from esm.sh on first use; internet access is needed to load the SDK.
@@ -123,7 +130,7 @@ The Antenehe AI STUDIO application code is MIT licensed. Third-party models, dat
 - Advanced colour grading, multicam, keyframe automation, proxies and professional VFX remain outside this lightweight browser editor.
 
 
-## Kaggle AI Film Factory — v0.9.0
+## Kaggle AI Film Factory — v0.10.0
 
 The Kaggle workflow moves GPU inference off the Android phone and into the user's own Kaggle Notebook session.
 
