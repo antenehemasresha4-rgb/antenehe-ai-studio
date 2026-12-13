@@ -186,7 +186,7 @@ export function renderCloudMediaLab(lang = "am", project = {}) {
             <select id="cloudLtxDecoder"><option value="diffusion" selected>${am ? "Diffusion · የሞዴሉ ዋና decoder" : "Diffusion · native detail decoder"}</option><option value="conv">${am ? "Convolution · ፈጣን" : "Convolution · faster"}</option></select>
             <small>${am ? "Diffusion decoder የበለጠ ጥራት ይሰጣል፤ ተጨማሪ GPU quota ይጠቀማል።" : "The native LTX-2.5 diffusion decoder costs more GPU quota than the convolutional fallback."}</small>
           </div>
-          <label class="check-row"><input id="cloudLtxEnhance" type="checkbox"><span>${am ? "Prompt በተጨማሪ AI አሻሽል" : "Enhance prompt with the auxiliary AI model"}<small>${am ? "ተጨማሪ model call እና quota ይጠቀማል።" : "Uses an additional model call and provider quota."}</small></span></label>
+          <label class="check-row"><input id="cloudLtxEnhance" type="checkbox" checked><span>${am ? "Prompt በተጨማሪ AI አሻሽል" : "Enhance prompt with the auxiliary AI model"}<small>${am ? "Prompt-ን ያሻሽላል፤ ተጨማሪ queue ሊኖር ይችላል። ካልተሳካ የጻፍከውን ይጠቀማል።" : "Expands the prompt; may add a separate queue wait. If unavailable, your original prompt is used."}</small></span></label>
           <div class="notice info" id="cloudLtxTermsWrap">
             <label class="check-row"><input id="cloudLtxTerms" type="checkbox"><span>${am ? "የLTX-2.x Community License መመሪያዎችን አንብቤ እቀበላለሁ።" : "I have reviewed and agree to comply with the LTX-2.x Community License."}</span></label>
             <p class="tiny">${am ? "የከፍተኛ ጥራት ሞዴሉ የHugging Face ዕለታዊ quota ይጠቀማል፤ የራስህን read-only token በAdvanced connection አስገባ።" : "High-quality generation uses your Hugging Face daily quota. Add your read-only token in Advanced connection."}</p>
