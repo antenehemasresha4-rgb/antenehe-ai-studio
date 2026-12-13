@@ -15,9 +15,9 @@ test("edge proxy has an explicit allowlist for every public application asset", 
     "/movie-studio.js", "/audio-studio.js", "/cloud-media-lab.js",
     "/video-editor.js", "/studio-auth.js", "/manifest.json", "/sw.js",
     "/assets/app-icon.svg", "/assets/app-icon-192.png", "/assets/app-icon-512.png",
-    "/assets/apple-touch-icon.png",
-    "/workflows/wan2.2-ti2v-5b-api.json", "/workflows/z-image-turbo-api.json"
+    "/assets/apple-touch-icon.png"
   ]) assert.ok(source.includes(JSON.stringify(asset)), "missing allowed path: " + asset);
+  assert.doesNotMatch(source, /\/workflows\/(?:wan2\.2-ti2v-5b-api|z-image-turbo-api)\.json/);
   assert.match(source, /if \(!ALLOWED\.has\(path\)\)/);
   assert.match(source, /status:404/);
 });
