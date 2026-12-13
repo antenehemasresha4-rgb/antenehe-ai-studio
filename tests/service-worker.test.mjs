@@ -10,7 +10,7 @@ test("service worker rotates the app-shell cache and versions mandatory browser 
 });
 
 test("source-only ComfyUI workflows are not precached by the cloud PWA", () => {
-  assert.doesNotMatch(source, /workflows\\//);
+  assert.equal(source.includes("/workflows/"), false);
   assert.doesNotMatch(source, /OPTIONAL_ASSETS/);
 });
 
