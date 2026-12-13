@@ -375,7 +375,8 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
       }
       setStatus(am ? "Space ጋር በመገናኘት ላይ..." : "Connecting to the model Space...");
       const client = await connectClient(selectedMode);
-      const parsedSeed = seed.value.trim() === "" ? 42 : Number(seed.value);\n      const value = Number.isFinite(parsedSeed) ? Math.max(0, Math.min(2147483647, parsedSeed)) : 42;
+      const parsedSeed = seed.value.trim() === "" ? 42 : Number(seed.value);
+      const value = Number.isFinite(parsedSeed) ? Math.max(0, Math.min(2147483647, parsedSeed)) : 42;
       let inputs;
       if (selectedMode === "image") {
         const size = Number($("#cloudImageSize").value) || 1024;
