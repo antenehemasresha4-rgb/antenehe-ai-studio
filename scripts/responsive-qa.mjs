@@ -254,6 +254,10 @@ try {
   await page.locator("#cloudVideoEngine").selectOption("ltx25");
   results.videoGeneration.ltxCanRunWithoutSourceImage = !(await page.locator("#cloudSourceImage").evaluate(node => node.required));
   assert.equal(results.videoGeneration.ltxCanRunWithoutSourceImage, true);
+  // Browser-side Gradio connection verifies public Space CORS/config access; it does not submit inference.
+  await page.locator("#cloudConnect").click();
+  await page.waitForFunction(() => document.querySelector("#cloudConnectionBadge")?.classList.contains("good"), null, { timeout: 35000 });
+  results.videoGeneration.browserSpaceConnect = true;
 
   // Final Video Editor route and initialization smoke test.
   await page.setViewportSize({ width: 390, height: 844 });
