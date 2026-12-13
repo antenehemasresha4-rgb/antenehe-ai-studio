@@ -127,7 +127,7 @@ try {
   const singleErrors = [];
   const externalRequests = [];
   singlePage.on("console", message => { if (message.type() === "error") singleErrors.push(message.text()); });
-  singlePage.on("pageerror", error => singleErrors.push(error.message));
+  singlePage.on("pageerror", error => singleErrors.push(error.stack || error.message));
   await singlePage.route("https://**/*", route => {
     externalRequests.push(route.request().url());
     return route.abort();
