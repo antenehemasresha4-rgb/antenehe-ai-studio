@@ -78,3 +78,13 @@ test("release version is consistent across app core and package metadata", () =>
   assert.match(core, /APP_VERSION = "0\.10\.0"/);
   assert.equal(JSON.parse(pkg).version, "0.10.0");
 });
+
+
+test("release ZIP name and uploaded artifact follow the package version", async () => {
+  const workflow = await readFile(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8");
+  assert.match(workflow, /id: release[\s\S]*?STUDIO_VERSION: \$\{\{ steps\.release\.outputs\.version \}\}/);
+  assert.match(workflow, /Antenehe-AI-STUDIO-v\$STUDIO_VERSION-FULL\.zip/);
+  assert.match(workflow, /name: Antenehe-AI-STUDIO-v\$\{\{ steps\.release\.outputs\.version \}\}-FULL/);
+  assert.match(workflow, /path: artifacts\/Antenehe-AI-STUDIO-v\$\{\{ steps\.release\.outputs\.version \}\}-FULL\.zip/);
+  assert.doesNotMatch(workflow, /v0\.9\.0-FULL/);
+});
