@@ -1,7 +1,11 @@
-const CACHE_NAME = "antenehe-studio-shell-v17";
+const CACHE_NAME = "antenehe-studio-shell-v18";
 const CACHE_PREFIX = "antenehe-studio-shell-";
-const REQUIRED_ASSETS = ["./", "./index.html", "./styles.css?v=20261213-professional-v17", "./app.js?v=20261213-professional-v17"];
-const OPTIONAL_ASSETS = [
+const REQUIRED_ASSETS = [
+  "./",
+  "./index.html",
+  "./styles.css?v=20261213-pwa-v18",
+  "./app.js?v=20261213-pwa-v18",
+  "./manifest.json",
   "./studio-auth.js",
   "./core.js",
   "./cloud-media-lab.js",
@@ -10,13 +14,14 @@ const OPTIONAL_ASSETS = [
   "./video-editor.js",
   "./kaggle-bridge.js",
   "./sample-film.js",
-  "./workflows/z-image-turbo-api.json",
-  "./workflows/wan2.2-ti2v-5b-api.json",
-  "./manifest.json",
   "./assets/app-icon.svg",
   "./assets/app-icon-192.png",
   "./assets/app-icon-512.png",
   "./assets/apple-touch-icon.png"
+];
+const OPTIONAL_ASSETS = [
+  "./workflows/z-image-turbo-api.json",
+  "./workflows/wan2.2-ti2v-5b-api.json"
 ];
 
 function hasExpectedContentType(url, response) {
