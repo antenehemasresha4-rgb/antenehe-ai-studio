@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   getProvider,
   getLtxDimensions,
+  resolveGradioFileUrl,
   validateCloudPrompt,
   findMediaFile,
   resolveGradioFileUrl,
@@ -70,4 +71,12 @@ test("Gradio file URLs preserve absolute paths and resolve against the Space hos
   assert.equal(resolveGradioFileUrl("/gradio_api/file=/tmp/output.mp4", host), "https://lightricks-ltx-2-5.hf.space/gradio_api/file=/tmp/output.mp4");
   assert.equal(resolveGradioFileUrl("/tmp/output.mp4", host), "https://lightricks-ltx-2-5.hf.space/gradio_api/file=/tmp/output.mp4");
   assert.equal(resolveGradioFileUrl("tmp/output.mp4", host), "https://lightricks-ltx-2-5.hf.space/gradio_api/file=/tmp/output.mp4");
+});
+
+
+test("LTX-2.5 media generation requires an authenticated read token and explicit model license acceptance", () => {
+  const page = renderCloudMediaLab("en");
+  assert.match(page, /cloudLtxTokenLink/);
+  assert.match(page, /read-only token/i);
+  assert.match(page, /I have reviewed and agree to comply with the LTX-2.x Community License/);
 });
