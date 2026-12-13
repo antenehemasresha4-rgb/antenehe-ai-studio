@@ -1,6 +1,7 @@
 // Builds dist-webapp/studio.html: a self-contained single-file Studio.
 import { build } from "esbuild";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { Script } from "node:vm";
 
 const patchRemoteImports = {
   name: "patch-remote-imports",
@@ -24,6 +25,8 @@ const result = await build({
   define: { "process.env.NODE_ENV": '"production"' }
 });
 const js = result.outputFiles[0].text.replace(/<\/script/gi, "<\\/script");
+// Parse the exact inline bundle before embedding it into HTML so startup syntax errors fail during build.
+new Script(js, { filename: "dist-webapp/studio.inline.js" });
 let html = readFileSync("index.html", "utf8");
 const css = readFileSync("styles.css", "utf8");
 html = html
