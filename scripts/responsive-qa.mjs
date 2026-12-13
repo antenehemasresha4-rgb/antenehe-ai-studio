@@ -108,7 +108,7 @@ try {
   await page.locator("#accountButton").click();
   await page.locator("#accountOverlay").waitFor({ state: "visible" });
   results.account.dialogOpens = true;
-  results.account.guestLimitExplained = /one free daily attempt|1 ነፃ|በቀን 1/i.test(
+  results.account.guestLimitExplained = /daily guest allowance|የዕለት የGuest ገደብ|higher daily usage limits/i.test(
     await page.locator("#accountPublicNote").innerText()
   );
   await page.locator("#accountClose").click();
