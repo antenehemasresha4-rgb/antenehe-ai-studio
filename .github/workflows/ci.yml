@@ -82,6 +82,8 @@ jobs:
           test -s assets/app-icon-512.png
           test -s assets/apple-touch-icon.png
           test -s kaggle/antenehe_media_lab.ipynb
+          test -s kaggle/antenehe_film_factory.ipynb
+          test -s kaggle/antenehe_cinema_production.ipynb
           echo "Static app assets verified."
 
       - name: Verify Cloudflare Worker configurations and safe hold build
