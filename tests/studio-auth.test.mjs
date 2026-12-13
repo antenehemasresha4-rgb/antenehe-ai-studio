@@ -79,3 +79,9 @@ test("owner account shows one localized quota explanation and a distinct signed-
   assert.match(authSource, /status\.textContent = accountState\.user \? t\("signedIn"\) : t\("signedOut"\)/);
   assert.doesNotMatch(authSource, /accountState\.role === "owner" \? t\("ownerQuota"\) : t\("signedIn"\)/);
 });
+
+test("Owner entry requires the server-reported owner role",()=>{
+  assert.match(authSource,/ownerEntryRequired && accountState\.role !== "owner"/);
+  assert.match(authSource,/studio-owner-authorized/);
+  assert.match(authSource,/function openAccountDialog\(options = \{\}\)/);
+});
