@@ -193,15 +193,18 @@ function audioUrl(payload, host) {
   return new URL("/gradio_api/file=" + encoded, host).href;
 }
 
-async function getClient(space, token) {
+async function getClient(space, host, token) {
   if (token !== lastToken) {
     clients.clear();
     lastToken = token;
   }
-  const key = space;
+  const key = host;
   if (clients.has(key)) return clients.get(key);
+  if (typeof host !== "string" || !/^https:\/\//i.test(host)) {
+    throw new Error("A verified HTTPS Hugging Face Space host is required.");
+  }
   const { Client } = await loadGradioClient();
-  const client = await Client.connect(space, token ? { token } : {});
+  const client = await Client.connect(host, token ? { token } : {});
   clients.set(key, client);
   return client;
 }
@@ -286,7 +289,7 @@ export function bindAudioStudio(root, { language = "am", project = {}, toast = (
     connectButton.disabled = true;
     try {
       const currentToken = getToken();
-      await Promise.all([getClient(VOICE_SPACE, currentToken), getClient(SFX_SPACE, currentToken)]);
+      await Promise.all([getClient(VOICE_SPACE, VOICE_HOST, currentToken), getClient(SFX_SPACE, SFX_HOST, currentToken)]);
       connectionBadge.textContent = am ? "ሁለቱም Spaces ተገናኝተዋል" : "Both Spaces connected";
       connectionBadge.className = "tag good";
       toast(am ? "ግንኙነት ተሳክቷል።" : "Connected to both Spaces.");
@@ -348,7 +351,7 @@ export function bindAudioStudio(root, { language = "am", project = {}, toast = (
       }
       setStatus(voiceStatus, am ? "OmniVoice Space ጋር በመገናኘት ላይ..." : "Connecting to the OmniVoice Space...");
       const currentToken = getToken();
-      const client = await getClient(VOICE_SPACE, currentToken);
+      const client = await getClient(VOICE_SPACE, VOICE_HOST, currentToken);
       const { handle_file } = await loadGradioClient();
       const referenceFile = reference ? await handle_file(reference) : null;
       setStatus(voiceStatus, am ? "የአማርኛ voice በGPU queue ላይ ተልኳል..." : "Amharic voice request submitted to the GPU queue...");
@@ -388,7 +391,7 @@ export function bindAudioStudio(root, { language = "am", project = {}, toast = (
       }
       setStatus(sfxStatus, am ? "MOSS SoundEffect Space ጋር በመገናኘት ላይ..." : "Connecting to MOSS SoundEffect...");
       const currentToken = getToken();
-      const client = await getClient(SFX_SPACE, currentToken);
+      const client = await getClient(SFX_SPACE, SFX_HOST, currentToken);
       const seed = Math.max(0, Math.min(2147483647, Math.trunc(Number($("#sfxSeed").value) || 0)));
       setStatus(sfxStatus, am ? "Sound FX ወደ GPU queue ተልኳል..." : "Sound effect request submitted to the GPU queue...");
       const job = client.submit("/run_inference", [sfxPrompt.value.trim(), seconds, 50, 4.0, 5.0, seed]);
