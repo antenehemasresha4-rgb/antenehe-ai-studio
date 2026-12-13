@@ -188,7 +188,9 @@ function safeId() {
 
 function validDate(value) {
   const s = safeString(value, 10);
-  return /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s + "T00:00:00Z")) ? s : "";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return "";
+  const parsed = new Date(s + "T00:00:00.000Z");
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === s ? s : "";
 }
 
 function cleanWeekly(item) {
