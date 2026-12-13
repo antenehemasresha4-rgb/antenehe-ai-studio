@@ -192,7 +192,7 @@ export function renderMovieStudio(language = "am", project = {}) {
   `;
 }
 
-export function bindMovieStudio(root, { language = "am", project, onChange = () => {}, onNavigate = () => {}, toast = () => {} } = {}) {
+export function bindMovieStudio(root, { language = "am", project, onChange = () => {}, onNavigate = () => {}, onAddToEditor = null, toast = () => {} } = {}) {
   const $ = selector => root.querySelector(selector);
   const task = $("#movieTask");
   const lang = $("#movieLanguage");
@@ -342,6 +342,6 @@ export function bindMovieStudio(root, { language = "am", project, onChange = () 
     onNavigate("media");
   });
   $("#movieOpenMedia").addEventListener("click", () => onNavigate("media"));
-  bindAudioStudio(root, { language, project, toast });
+  bindAudioStudio(root, { language, project, toast, onAddToEditor });
   updateHistory();
 }

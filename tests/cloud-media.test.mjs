@@ -4,15 +4,23 @@ import {
   getProvider,
   validateCloudPrompt,
   findMediaFile,
+  findGeneratedMedia,
   renderCloudMediaLab
 } from "../cloud-media-lab.js";
 
 test("cloud providers point to the inspected public Hugging Face Spaces", () => {
   assert.equal(getProvider("image").id, "AhmedAbdelrazik/FLUX.1-schnell");
   assert.equal(getProvider("image").api, "/infer");
-  assert.equal(getProvider("video").id, "petrovic111/wanvideo-studio");
-  assert.equal(getProvider("video").api, "/generate_user_video");
+  assert.equal(getProvider("video").id, "callernode/ai_video");
+  assert.equal(getProvider("video").api, "/generate_video");
+  assert.equal(getProvider("video").host, "https://callernode-ai-video.hf.space");
   assert.equal(getProvider("unknown"), null);
+});
+
+test("video generation reads the first Gradio output, not the returned seed", () => {
+  const result = { data: [{ path: "/tmp/generated.mp4", mime_type: "video/mp4" }, 44] };
+  assert.equal(findGeneratedMedia(result).mediaType, "video");
+  assert.equal(findGeneratedMedia({ data: [42, "no media"] }), null);
 });
 
 test("cloud prompt validation trims whitespace and enforces a size cap", () => {
@@ -34,4 +42,6 @@ test("mobile media page includes token safety notice and cloud modes", () => {
   assert.match(page, /FLUX\.1 Schnell/);
   assert.match(page, /Wan2\.2 TI2V-5B/);
   assert.match(page, /cloudSourceImage/);
+  assert.match(page, /cloudVideoRatio/);
+  assert.match(page, /Text-to-Video/);
 });

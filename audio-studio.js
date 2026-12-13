@@ -230,7 +230,7 @@ async function waitForJob(job, statusNode, label, timeoutSeconds = 600) {
   return resultValue;
 }
 
-function showAudio(output, payload, host, filename) {
+function showAudio(output, payload, host, filename, onAddToEditor = null) {
   const previousUrl = outputBlobUrls.get(output);
   if (previousUrl) URL.revokeObjectURL(previousUrl);
   const url = audioUrl(payload, host);
@@ -251,9 +251,42 @@ function showAudio(output, payload, host, filename) {
   link.rel = "noopener noreferrer";
   link.textContent = "↓ Download audio";
   output.append(player, link);
+  if (typeof onAddToEditor === "function") {
+    const addButton = document.createElement("button");
+    addButton.type = "button";
+    addButton.className = "button button-ghost";
+    addButton.textContent = "＋ Send to Final Video Editor";
+    addButton.addEventListener("click", async () => {
+      addButton.disabled = true;
+      try {
+        let blob;
+        if (payload.blob instanceof Blob) blob = payload.blob;
+        else if (payload.samples) blob = wavBlob(payload.sampleRate, payload.samples);
+        else {
+          const response = await fetch(url, { mode: "cors", credentials: "omit" });
+          if (!response.ok) throw new Error("The hosted audio file could not be fetched (" + response.status + ").");
+          blob = await response.blob();
+        }
+        if (!blob.size) throw new Error("The generated audio file is empty.");
+        await onAddToEditor(blob, filename, "audio");
+        addButton.textContent = "✓ Added to editor";
+      } catch (error) {
+        addButton.disabled = false;
+        setStatusForHandoff(error);
+      }
+    });
+    output.append(addButton);
+  }
+  function setStatusForHandoff(error) {
+    const statusNode = output.id === "voiceOutput" ? output.parentElement?.querySelector("#voiceStatus") : output.parentElement?.querySelector("#sfxStatus");
+    if (statusNode) {
+      statusNode.textContent = "Direct editor import failed. Download the audio and import it manually in Final Video Editor. " + error.message;
+      statusNode.className = "notice danger";
+    }
+  }
 }
 
-export function bindAudioStudio(root, { language = "am", project = {}, toast = () => {} } = {}) {
+export function bindAudioStudio(root, { language = "am", project = {}, toast = () => {}, onAddToEditor = null } = {}) {
   const $ = selector => root.querySelector(selector);
   const am = language === "am";
   const token = $("#audioHfToken");
@@ -351,7 +384,7 @@ export function bindAudioStudio(root, { language = "am", project = {}, toast = (
       const result = await waitForJob(job, voiceStatus, am ? "ድምፅ በመፍጠር ላይ · " : "Generating voice · ", 600);
       const payload = findAudioPayload(result?.data?.[0]);
       if (!payload) throw new Error("The TTS Space returned no downloadable audio file.");
-      showAudio(voiceOutput, payload, VOICE_HOST, "antenehe-amharic-voice.wav");
+      showAudio(voiceOutput, payload, VOICE_HOST, "antenehe-amharic-voice.wav", onAddToEditor);
       setStatus(voiceStatus, am ? "የአማርኛ ድምፅ ተፈጥሯል። አውርደህ አስቀምጥ።" : "Voice generated. Download it to keep a copy.", "good");
       toast(am ? "የአማርኛ voice-over ተፈጥሯል።" : "Amharic voice-over generated.");
     } catch (err) {
@@ -377,7 +410,7 @@ export function bindAudioStudio(root, { language = "am", project = {}, toast = (
       const result = await waitForJob(job, sfxStatus, am ? "Sound FX በመፍጠር ላይ · " : "Generating sound effect · ", 600);
       const payload = findAudioPayload(result?.data?.[0]);
       if (!payload) throw new Error("The sound-effect Space returned no downloadable audio file.");
-      showAudio(sfxOutput, payload, SFX_HOST, "antenehe-sound-effect.wav");
+      showAudio(sfxOutput, payload, SFX_HOST, "antenehe-sound-effect.wav", onAddToEditor);
       const returnedStatus = typeof result?.data?.[1] === "string" ? result.data[1] : "";
       setStatus(sfxStatus, returnedStatus || (am ? "Sound FX ተፈጥሯል። አውርደህ አስቀምጥ።" : "Sound effect generated. Download it to keep a copy."), "good");
       toast(am ? "Sound FX ተፈጥሯል።" : "Sound effect generated.");

@@ -80,6 +80,50 @@ function download(content,type,name){
  const a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
 }
 function backup(){download(serializeProject(project),"application/json;charset=utf-8",safeFilename(project.title)+".antenehe.json");}
+async function generatedMediaDuration(blob, kind) {
+ if(kind==="image")return 4;
+ const element=document.createElement(kind==="video"?"video":"audio");
+ const url=URL.createObjectURL(blob);
+ try{
+  element.preload="metadata";element.muted=true;element.playsInline=true;element.src=url;
+  const duration=await new Promise((resolve,reject)=>{
+   element.onloadedmetadata=()=>resolve(Number(element.duration));
+   element.onerror=()=>reject(new Error("The generated media duration could not be read on this device."));
+  });
+  if(!Number.isFinite(duration)||duration<=0)throw new Error("The generated media duration is invalid.");
+  return duration;
+ }finally{
+  element.pause?.();element.removeAttribute("src");element.load();URL.revokeObjectURL(url);
+ }
+}
+async function addGeneratedMediaToEditor(blob, filename, kindHint) {
+ if(!(blob instanceof Blob)||!blob.size)throw new Error("No generated media bytes were received.");
+ const mime=String(blob.type||"");
+ const kind=kindHint==="audio"||mime.startsWith("audio/")?"audio":kindHint==="video"||mime.startsWith("video/")?"video":kindHint==="image"||mime.startsWith("image/")?"image":"";
+ if(!kind)throw new Error("Unsupported generated media type.");
+ if(blob.size>350*1048576)throw new Error("Media exceeds the editor's 350 MB per-file limit.");
+ if(kind==="video"&&!/\.(mp4|m4v)$/i.test(filename||""))throw new Error("The editor accepts H.264 MP4/M4V video files only.");
+ const duration=await generatedMediaDuration(blob,kind);
+ const id="ai_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,8);
+ const edit=project.videoEdit??={version:1,settings:{width:1280,height:720,fps:24,bitrate:2600000},assets:[]};
+ edit.settings??={width:1280,height:720,fps:24,bitrate:2600000};
+ edit.assets=Array.isArray(edit.assets)?edit.assets:[];
+ const offset=kind==="audio"?0:edit.assets.filter(asset=>asset.track!=="audio").reduce((max,asset)=>Math.max(max,(Number(asset.offset)||0)+(Number(asset.duration)||0)),0);
+ const safeName=String(filename||("antenehe-ai-"+kind)).replace(/[\\/]/g,"_").slice(0,180);
+ const mediaAsset={id,blobId:id,name:safeName,kind,mime:mime||({video:"video/mp4",image:"image/png",audio:"audio/wav"}[kind]),size:blob.size,mediaDuration:duration,sourceIn:0,duration,offset,track:kind==="audio"?"audio":"video",volume:1,text:"",fontSize:44};
+ const db=await openDb();
+ try{
+  await new Promise((resolve,reject)=>{
+   const tx=db.transaction(DB_MEDIA_STORE,"readwrite");
+   tx.objectStore(DB_MEDIA_STORE).put(blob,project.id+":"+id);
+   tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||new Error("Media storage transaction aborted."));
+  });
+ }finally{db.close();}
+ edit.assets.push(mediaAsset);
+ scheduleSave();
+ go("editor");
+ toast($t("AI media ወደ Editor ገብቷል።","AI media added to the editor timeline."));
+}
 function exportFile(kind){
  if(kind==="fountain")download(buildFountain(project),"text/plain;charset=utf-8",safeFilename(project.title)+".fountain");
  if(kind==="shots")download(buildShotCsv(project),"text/csv;charset=utf-8",safeFilename(project.title)+"-shots.csv");
@@ -115,8 +159,8 @@ function render(){
   app.insertAdjacentHTML("beforeend",renderKaggleBridge(language,project));
   bindKaggleBridge(app,{language,project,onOpenEditor:()=>go("editor"),toast});
  }
- if(view==="media")bindCloudMediaLab(app,{language,toast,project,onChange:scheduleSave});
- if(view==="movie")bindMovieStudio(app,{language,project,onChange:scheduleSave,onNavigate:go,toast});
+ if(view==="media")bindCloudMediaLab(app,{language,toast,project,onChange:scheduleSave,onAddToEditor:addGeneratedMediaToEditor});
+ if(view==="movie")bindMovieStudio(app,{language,project,onChange:scheduleSave,onNavigate:go,onAddToEditor:addGeneratedMediaToEditor,toast});
  if(view==="editor")bindVideoEditor(app,{language,project,onChange:scheduleSave,toast,dbOpen:openDb}).catch(err=>toast(err.message));
  if(view==="growth")bindTikTokGrowth(app,{language,toast});
 }

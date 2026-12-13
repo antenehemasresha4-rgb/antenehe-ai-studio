@@ -158,7 +158,7 @@ export async function onRequest({ request, env = {} }) {
         ],
         temperature: 0.7,
         top_p: 0.9,
-        max_tokens: 512
+        max_tokens: 2048
       }),
       signal: AbortSignal.timeout(54000)
     });
