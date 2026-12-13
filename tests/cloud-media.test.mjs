@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   getProvider,
+  getLtxDimensions,
   validateCloudPrompt,
   findMediaFile,
   renderCloudMediaLab
@@ -10,8 +11,11 @@ import {
 test("cloud providers point to the inspected public Hugging Face Spaces", () => {
   assert.equal(getProvider("image").id, "AhmedAbdelrazik/FLUX.1-schnell");
   assert.equal(getProvider("image").api, "/infer");
-  assert.equal(getProvider("video").id, "petrovic111/wanvideo-studio");
-  assert.equal(getProvider("video").api, "/generate_user_video");
+  assert.equal(getProvider("video").id, "Lightricks/LTX-2.5");
+  assert.equal(getProvider("video").api, "/run");
+  assert.equal(getProvider("video").host, "https://lightricks-ltx-2-5.hf.space");
+  assert.equal(getProvider("video", "wan22").id, "petrovic111/wanvideo-studio");
+  assert.equal(getProvider("video", "wan22").api, "/generate_user_video");
   assert.equal(getProvider("unknown"), null);
 });
 
@@ -32,9 +36,28 @@ test("mobile media page includes token safety notice and cloud modes", () => {
   assert.match(page, /cloudToken/);
   assert.match(page, /localStorage/);
   assert.match(page, /FLUX\.1 Schnell/);
+  assert.match(page, /LTX-2\.5/);
   assert.match(page, /Wan2\.2 TI2V-5B/);
+  assert.match(page, /cloudVideoEngine/);
+  assert.match(page, /cloudLtxTerms/);
+  assert.match(page, /cloudVideoAspect/);
   assert.match(page, /cloudSourceImage/);
   assert.match(page, /Advanced connection \(optional\)/);
   assert.match(page, /<details class="panel cloud-auth">/);
   assert.doesNotMatch(page, /free quota|free account|ZeroGPU/i);
+});
+
+
+test("LTX-2.5 output dimensions preserve source aspect ratio on the model's 64px grid", () => {
+  assert.deepEqual(getLtxDimensions(1920, 1080, "source"), { height: 832, width: 1472 });
+  assert.deepEqual(getLtxDimensions(1080, 1920, "source"), { height: 1472, width: 832 });
+  assert.deepEqual(getLtxDimensions(100, 100, "landscape"), { height: 832, width: 1472 });
+  assert.deepEqual(getLtxDimensions(100, 100, "portrait"), { height: 1472, width: 832 });
+  const capped = getLtxDimensions(10000, 1000, "source");
+  assert.equal(capped.height, 832);
+  assert.equal(capped.width, 1536);
+});
+
+test("video output discovery identifies MP4 from path when Gradio omits MIME metadata", () => {
+  assert.equal(findMediaFile({ path: "/tmp/gradio/result.mp4" }).mediaType, "video");
 });
