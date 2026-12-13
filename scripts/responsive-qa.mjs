@@ -55,7 +55,7 @@ const viewports = [360, 390, 412, 768, 1024, 1440];
 const views = [
   "overview", "media", "director", "movie", "writers", "screenplay",
   "characters", "storyboard", "cinematography", "locations", "production",
-  "sound", "post", "vfx", "localization", "quality", "marketing", "finance", "settings"
+  "sound", "post", "vfx", "localization", "quality", "marketing", "finance", "growth", "settings"
 ];
 const results = { baseUrl, http: null, pwa: {}, sample: {}, viewports: [], themes: {}, navigation: {}, offline: false };
 
