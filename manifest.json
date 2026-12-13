@@ -1,7 +1,7 @@
 {
-  "name": "Antenehe AI STUDIO — Professional AI Amharic Movie Making Studio",
-  "short_name": "Antenehe Studio",
-  "description": "Cross-device Amharic and English film production studio for phones, tablets and desktop browsers.",
+  "name": "Antenehe AI STUDIO — Professional Amharic Film Production",
+  "short_name": "Antenehe AI",
+  "description": "Installable Amharic-first film production studio for Android, iOS and desktop.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -37,5 +37,12 @@
     "productivity",
     "video",
     "entertainment"
-  ]
+  ],
+  "id": "./",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "any",
+  "prefer_related_applications": false
 }
