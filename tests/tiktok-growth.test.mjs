@@ -61,7 +61,7 @@ test("CSV import rejects missing required columns", () => {
 test("sanitizer fixes account scope and excludes invalid or oversized records", () => {
   const state = sanitizeGrowthState({
     handle: "@someone_else",
-    weeklyReports: [{ weekEnd: "not-a-date", views: 4 }],
+    weeklyReports: [{ weekEnd: "2026-02-31", views: 4 }, { weekEnd: "not-a-date", views: 7 }],
     videos: [{ date: "2026-12-10", caption: "<script>alert(1)</script>", views: -20 }],
     plans: [{ date: "2026-12-10", hook: "hook", pillar: "unknown", format: "unknown", status: "approved" }]
   });
