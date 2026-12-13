@@ -77,5 +77,5 @@ test("LTX-2.5 media generation requires an authenticated read token and explicit
   const page = renderCloudMediaLab("en");
   assert.match(page, /cloudLtxTokenLink/);
   assert.match(page, /read-only token/i);
-  assert.match(page, /I have reviewed and agree to comply with the LTX-2.x Community License/);
+  assert.match(page, /I agree to the full LTX-2.x Community License, including Attachment A and all use restrictions/);
 });
