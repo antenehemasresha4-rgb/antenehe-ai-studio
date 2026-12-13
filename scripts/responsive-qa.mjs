@@ -231,7 +231,8 @@ try {
     sourceOptional: document.querySelector("#cloudSourceImage")?.required === false,
     aspectSelectorVisible: !document.querySelector("#cloudVideoAspectWrap")?.hidden,
     termsRequired: Boolean(document.querySelector("#cloudLtxTerms")),
-    termsAccepted: document.querySelector("#cloudLtxTerms")?.checked === true
+    termsAccepted: document.querySelector("#cloudLtxTerms")?.checked === true,
+    hfTokenLinkVisible: !document.querySelector("#cloudLtxTokenLink")?.hidden
   }));
   assert.equal(results.videoGeneration.defaultEngine, "ltx25");
   assert.equal(results.videoGeneration.duration, "2");
@@ -240,6 +241,10 @@ try {
   assert.equal(results.videoGeneration.aspectSelectorVisible, true);
   assert.equal(results.videoGeneration.termsRequired, true);
   assert.equal(results.videoGeneration.termsAccepted, false);
+  assert.equal(results.videoGeneration.hfTokenLinkVisible, true);
+  await page.locator("#cloudLtxTokenLink").click();
+  results.videoGeneration.advancedTokenPanelOpens = await page.locator("#cloudToken").evaluate(node => node.closest("details")?.open === true);
+  assert.equal(results.videoGeneration.advancedTokenPanelOpens, true, "LTX token link should open Advanced connection");
   await page.locator("#cloudVideoEngine").selectOption("wan22");
   results.videoGeneration.wanFallbackRequiresImage = await page.locator("#cloudSourceImage").evaluate(node => node.required);
   results.videoGeneration.wanFallbackHidesLtxTerms = await page.locator("#cloudLtxTermsWrap").evaluate(node => node.hidden);
