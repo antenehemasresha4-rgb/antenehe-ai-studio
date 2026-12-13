@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   getProvider,
   connectGradioProvider,
+  validateGradioApiContract,
   getLtxDimensions,
   validateCloudPrompt,
   findMediaFile,
