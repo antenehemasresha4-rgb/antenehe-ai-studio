@@ -19,6 +19,7 @@ const DB_STORE="projects";
 const DB_MEDIA_STORE="mediaAssets";
 const PROJECT_KEY="current-project";
 let project=null,language="am",view="overview",editing=null,promptText="",mediaUrl=null,pendingSampleLoad=false;
+let deferredInstallPrompt=null,appInstallCompleted=false;
 const titleForView={
  overview:["ዋና ማዕከል","Command Center"],media:["AI Media Lab","AI Media Lab"],director:["AI Film Director","AI Film Director"],movie:["AI Movie Creator","AI Movie Creator"],
  writers:["AI Writers' Room","AI Writers' Room"],screenplay:["Screenplay","Screenplay"],
@@ -75,6 +76,69 @@ function scheduleSave(){
 function toast(message){
  const el=document.createElement("div");el.className="toast";el.textContent=message;document.body.append(el);setTimeout(()=>el.remove(),2600);
 }
+function isStandaloneApp(){
+ return Boolean(window.matchMedia?.("(display-mode: standalone)")?.matches || window.navigator.standalone === true || appInstallCompleted);
+}
+function installStatusCopy(){
+ if(isStandaloneApp())return [$t("በስልክህ ላይ ተጭኗል","Installed on this device"),"good"];
+ if(deferredInstallPrompt)return [$t("ለመጫን ዝግጁ ነው","Ready to install"),"good"];
+ return [$t("የBrowser መጫኛ መመሪያ አለ","Browser install instructions available"),"info"];
+}
+function syncInstallControls(){
+ const [status,statusKind]=installStatusCopy();
+ document.querySelectorAll("[data-install-status]").forEach(node=>{
+  node.textContent=status;node.className="tag "+statusKind;
+ });
+ document.querySelectorAll("[data-install-app]").forEach(button=>{
+  const installed=isStandaloneApp();
+  button.disabled=installed;
+  button.textContent=installed?$t("ተጭኗል","Installed"):deferredInstallPrompt?$t("መተግበሪያውን ጫን","Install app"):$t("የመጫን ደረጃዎች","Show install steps");
+  button.setAttribute("aria-label",button.textContent);
+  button.dataset.installMode=installed?"installed":deferredInstallPrompt?"prompt":"guide";
+ });
+}
+function renderInstallPanel(){
+ const [status,statusKind]=installStatusCopy();
+ const installed=isStandaloneApp();
+ return '<section class="panel install-panel" aria-labelledby="installPanelTitle">'+
+  '<div class="install-panel-main"><div class="install-mark" aria-hidden="true">A<span>+</span></div>'+
+  '<div class="install-copy"><div class="eyebrow">YOUR STUDIO · YOUR DEVICE</div>'+
+   '<h2 id="installPanelTitle">'+$t("Antenehe AI STUDIO በስልክህ ላይ ጫን","Install Antenehe AI STUDIO on your device")+'</h2>'+
+   '<p>'+$t("እንደ App በHome Screen ላይ አስቀምጠው። በራሱ መስኮት ይከፈታል፤ የProject ውሂብህም በዚህ Browser ውስጥ ይቆያል።","Add it to your Home Screen and open it in its own app window. Your film project remains stored in this browser on this device.")+'</p>'+
+   '<span class="tag '+statusKind+'" data-install-status>'+status+'</span></div>'+
+  '<button class="button install-action" type="button" data-install-app '+(installed?"disabled":"")+'>'+(installed?$t("ተጭኗል","Installed"):deferredInstallPrompt?$t("መተግበሪያውን ጫን","Install app"):$t("የመጫን ደረጃዎች","Show install steps"))+'</button></div>'+
+  '<details class="install-help"><summary>'+$t("በእጅ የመጫኛ መመሪያ","Manual installation instructions")+'</summary>'+
+   '<div class="install-help-grid">'+
+    '<section><h3>Android · Chrome</h3><ol><li>'+$t("በChrome የላይኛውን ⋮ Menu ክፈት።","Open the ⋮ menu in Chrome.")+'</li><li>'+$t("'Install app' ወይም 'Add to Home screen' ምረጥ።","Choose Install app or Add to Home screen.")+'</li><li>'+$t("'Install' አረጋግጥ፤ አዶው በስልክህ ላይ ይታያል።","Confirm Install. The Studio icon appears on your phone.")+'</li></ol></section>'+
+    '<section><h3>iPhone / iPad · Safari</h3><ol><li>'+$t("በSafari ክፈትና Share ጫን።","Open in Safari and tap Share.")+'</li><li>'+$t("'Add to Home Screen' ምረጥ።","Choose Add to Home Screen.")+'</li><li>'+$t("'Open as Web App' አብራና 'Add' ጫን።","Enable Open as Web App, then tap Add.")+'</li></ol></section>'+
+    '<section><h3>Desktop · Chrome / Edge</h3><ol><li>'+$t("በAddress bar ያለውን Install አዶ ጫን።","Select the Install icon in the address bar.")+'</li><li>'+$t("ወይም Browser Menu ክፈትና 'Install Antenehe AI STUDIO' ምረጥ።","Or open the browser menu and choose Install Antenehe AI STUDIO.")+'</li><li>'+$t("በኮምፒውተርህ Apps ውስጥ ይታያል።","It will appear in your computer's apps.")+'</li></ol></section>'+
+   '</div>'+
+   '<p class="install-footnote">'+$t("Offline ሲሆን የተቀመጠው App shell እና local project መስራት ይችላሉ፤ AI generation እና የርቀት ሞዴሎች Internet ይፈልጋሉ።","The cached app shell and local projects can open offline. AI generation and remote models still require an internet connection.")+'</p>'+
+  '</details></section>';
+}
+async function requestAppInstall(button){
+ if(isStandaloneApp()){toast($t("Studio በዚህ መሣሪያ ላይ ተጭኗል።","The Studio is already installed on this device."));return;}
+ if(!deferredInstallPrompt){
+  const guide=button.closest(".install-panel")?.querySelector(".install-help");
+  if(guide){guide.open=true;guide.scrollIntoView({behavior:"smooth",block:"nearest"});}
+  toast($t("የBrowser የመጫኛ ደረጃዎችን ተከተል።","Follow the browser installation steps."));
+  return;
+ }
+ const installEvent=deferredInstallPrompt;deferredInstallPrompt=null;syncInstallControls();
+ try{
+  await installEvent.prompt();
+  const choice=await installEvent.userChoice;
+  toast(choice?.outcome==="accepted"?$t("የመጫኛ ማረጋገጫ ተቀብሏል።","Install confirmation accepted."):$t("መጫኑ ተሰርዟል፤ በBrowser Menu እንደገና ሞክር።","Installation was dismissed. You can retry from the browser menu."));
+ }catch{
+  const guide=button.closest(".install-panel")?.querySelector(".install-help");if(guide)guide.open=true;
+  toast($t("የBrowser መጫኛ መመሪያውን ተጠቀም።","Use the manual browser installation instructions."));
+ }finally{syncInstallControls();}
+}
+function syncConnectionStatus(){
+ const banner=$("#offlineBanner");if(!banner)return;
+ banner.hidden=Boolean(navigator.onLine);
+ banner.textContent=navigator.onLine?"":$t("Offline ነህ። Local project እና የተቀመጠው App shell ይሰራሉ፤ AI generation ግን Internet ይፈልጋል።","You are offline. Local projects and the cached app shell remain available; AI generation requires internet.");
+}
 function download(content,type,name){
  const url=URL.createObjectURL(new Blob([content],{type}));
  const a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
@@ -111,6 +175,7 @@ function render(){
  const pages={overview:renderOverview,media:()=>renderCloudMediaLab(language,project),director:renderDirector,movie:()=>renderMovieStudio(language,project),writers:renderWriters,screenplay:renderScreenplay,characters:renderCharacters,storyboard:renderStoryboard,cinematography:renderCinematography,locations:renderLocations,production:renderProduction,sound:renderSound,post:renderPost,vfx:renderVfx,localization:renderLocalization,quality:renderQuality,marketing:renderMarketing,finance:renderFinance,editor:()=>renderVideoEditor(language,project),settings:renderSettings};
  app.innerHTML=(pages[view]||renderOverview)();
  bindPage();
+ syncInstallControls();
  if(view==="settings"||view==="media"){
   app.insertAdjacentHTML("beforeend",renderKaggleBridge(language,project));
   bindKaggleBridge(app,{language,project,onOpenEditor:()=>go("editor"),toast});
@@ -127,6 +192,7 @@ function renderOverview(){
  const departments=DEPARTMENTS.map(d=>'<button class="module-card" data-go="'+d.id+'"><span class="module-icon">'+d.icon+'</span><b>'+(language==="am"?d.am:d.name)+'</b><small>'+d.desc+'</small><div class="tag '+((d.collection?(project.records[d.collection]||[]).length:project.screenplay?1:0)?"good":"")+'" style="margin-top:8px">'+(d.collection?(project.records[d.collection]||[]).length:project.screenplay?1:0)+' '+$t("መዝገቦች","records")+'</div></button>').join("");
  return pageHead("PROFESSIONAL AI AMHARIC MOVIE MAKING STUDIO",esc(project.title),$t("የፊልም ፕሮጀክትህን ከታሪክ እስከ የመጨረሻ ጥራት ቁጥጥር በአንድ ማዕከል አስተዳድር።","Manage the complete film workflow from story development to final quality review."),'<button class="button" data-go="movie">✦ '+$t("AI Movie Creator","AI Movie Creator")+'</button>'+sampleButton)+
  '<div class="panel hero-panel"><div class="eyebrow">ETHIOPIAN CINEMA · AMHARIC FIRST · PROFESSIONAL WORKFLOW</div><h2>'+$t("የኢትዮጵያ ታሪኮች። በሙያዊ የፊልም ምርት ሂደት።","Ethiopian stories. Professional film production workflow.")+'</h2><p>'+$t("15 የሥራ ክፍሎችን፣ AI Movie Creator፣ AI Film Director እና የፕሮጀክት ቀጣይነትን ያገናኝ። የፕሮጀክትህ ውሂብ በመሳሪያህ ላይ ይቆያል።","Connect 15 studio departments, AI Movie Creator, AI Film Director and project continuity. Your project data stays on your device.")+'</p><div class="pill-row"><span class="tag good">● IndexedDB local storage</span><span class="tag info">Amharic / English</span><span class="tag info">'+$t("Cloud AI አለ · የአጠቃቀም ገደቦች","Cloud AI · daily usage limits")+'</span><span class="tag warn">'+$t("Local Models አማራጭ ናቸው","Local models are optional")+'</span></div></div>'+
+ renderInstallPanel()+
  '<div class="grid grid-4" style="margin-top:14px">'+stat($t("የምርት ዝግጁነት","Pipeline readiness"),r.percent+"%",r.done+" / "+r.total+" "+$t("የሂደት ደረጃዎች","milestones"),"gold")+stat($t("ትዕይንቶች","Scenes"),project.scenes.length,$t("የተመዘገቡ","registered"))+stat($t("የሥራ መዝገቦች","Production records"),DEPARTMENTS.reduce((n,d)=>n+(d.collection?(project.records[d.collection]||[]).length:0),0),$t("በ14 ክፍሎች","across 14 departments"))+stat($t("QC ነጥብ","QC score"),q.score+"/100",q.checked+"/"+q.count+" "+$t("የተፈተሹ መስፈርቶች","checks evidenced"))+'</div>'+
  '<div class="grid grid-2" style="margin-top:14px">'+panel($t("የፕሮጀክት መለያ","Project identity"),'<div class="field-grid"><div class="field"><label>'+$t("የፊልም ስም","Film title")+'</label><input data-project="title" value="'+esc(project.title)+'"></div><div class="field"><label>'+$t("ዘውግ","Genre")+'</label><select data-project="genre">'+["ድራማ","ኮሜዲ","ስለላ / Thriller","Romance","Documentary","Historical","Action","Other"].map(x=>'<option '+(project.genre===x?"selected":"")+'>'+x+'</option>').join("")+'</select></div><div class="field"><label>Format</label><select data-project="format">'+["Short film","Feature film","Series","Documentary","Commercial"].map(x=>'<option '+(project.format===x?"selected":"")+'>'+x+'</option>').join("")+'</select></div><div class="field"><label>Language</label><select data-project="language"><option value="am" '+(project.language==="am"?"selected":"")+'>Amharic</option><option value="en" '+(project.language==="en"?"selected":"")+'>English</option><option value="multi" '+(project.language==="multi"?"selected":"")+'>Multilingual</option></select></div></div><div class="field"><label>Logline</label><textarea data-project="logline">'+esc(project.logline)+'</textarea></div><div class="field"><label>Synopsis / የታሪኩ ማጠቃለያ</label><textarea data-project="synopsis">'+esc(project.synopsis)+'</textarea></div><div class="form-actions">'+button($t("ወደ Story Lab","Open Story Lab"),"go:writers","button button-ghost")+'</div>')+panel($t("የምርት ሂደት","Production pipeline"),'<div class="metric-bar"><span style="width:'+r.percent+'%"></span></div><div class="list" style="margin-top:12px">'+r.items.map(([id,name,done])=>'<div class="list-row"><div><strong>'+name+'</strong><small>'+id+'</small></div><span class="tag '+(done?"good":"warn")+'">'+(done?"Ready":"Pending")+'</span></div>').join("")+'</div>')+'</div>'+
  '<section class="panel workflow-panel"><div class="panel-head"><div><div class="eyebrow">YOUR PRODUCTION WORKFLOW</div><h2>'+$t("ከሀሳብ እስከ የመጨረሻ ቪዲዮ","From idea to finished video")+'</h2><p>'+$t("በዚህ ቅደም ተከተል ሥራህን አንድ በአንድ አጠናቅቅ።","Follow the sequence to move your film forward one clear step at a time.")+'</p></div></div><div class="workflow-steps"><button class="workflow-step" data-go="movie"><span class="workflow-step-number">01</span><strong>'+$t("ታሪክን በAI ጀምር","Start with AI Movie Creator")+'</strong><small>'+$t("Concept፣ outline፣ screenplay እና ገጸ ባህሪያት።","Concept, outline, screenplay and characters.")+'</small></button><button class="workflow-step" data-go="storyboard"><span class="workflow-step-number">02</span><strong>'+$t("ትዕይንቶችን አቅድ","Plan the visuals")+'</strong><small>'+$t("Storyboard፣ shots እና camera plan።","Storyboard, shot list and camera plan.")+'</small></button><button class="workflow-step" data-go="media"><span class="workflow-step-number">03</span><strong>'+$t("ምስልና ድምፅ ፍጠር","Create media")+'</strong><small>'+$t("AI Media Lab፦ ምስል/ቪዲዮ፤ Audio Studio፦ ድምፅ።","AI Media Lab: images/video; Audio Studio: voice/sound FX.")+'</small></button><button class="workflow-step" data-go="editor"><span class="workflow-step-number">04</span><strong>'+$t("አርትዕ እና አውጣ","Edit and export")+'</strong><small>'+$t("Device ፈትሽ፣ clips አስገባ፣ አጭር MP4 ሞክር።","Check device, import clips and test a short MP4.")+'</small></button></div></section>'+
@@ -179,7 +245,7 @@ function renderFinance(){
  '<div class="notice info">'+$t("የተጠቀሱ ዋጋዎችን በደረሰኝና በተረጋገጠ የገበያ ዋጋ አረጋግጥ። ይህ ራስ-ሰር የክፍያ ወይም የባንክ ስርዓት አይደለም።","Verify estimates with quotes and receipts. This is not a payment or banking system.")+'</div>';
 }
 function renderSettings(){return pageHead("WORKSPACE SETTINGS","Settings & Project Data",$t("Backup፣ restore፣ local storage፣ ነባር ፕሮጀክት ማስገባትና የደህንነት መረጃ።","Backup, restore, local storage, import an existing project and review privacy."))+
- '<div class="grid grid-2">'+panel($t("Project","ፕሮጀክት"),'<p><b>'+esc(project.title)+'</b></p><p class="tiny">Schema v'+project.schemaVersion+' · '+esc(project.updatedAt)+'</p><div class="form-actions"><button class="button" data-export="json">↓ Export JSON</button><button class="button button-ghost" data-action="import">↑ Restore JSON</button></div>')+panel($t("Privacy and data","ግላዊነትና ውሂብ"),'<div class="notice info">'+$t("ውሂብ በIndexedDB ወይም fallback localStorage ይቀመጣል። ወደ server አይላክም። በየጊዜው JSON backup አውርድ።","Data stays in IndexedDB or fallback localStorage. It is not uploaded to a server. Export a JSON backup regularly.")+'</div>')+'</div>'+
+ renderInstallPanel()+'<div class="grid grid-2">'+panel($t("Project","ፕሮጀክት"),'<p><b>'+esc(project.title)+'</b></p><p class="tiny">Schema v'+project.schemaVersion+' · '+esc(project.updatedAt)+'</p><div class="form-actions"><button class="button" data-export="json">↓ Export JSON</button><button class="button button-ghost" data-action="import">↑ Restore JSON</button></div>')+panel($t("Privacy and data","ግላዊነትና ውሂብ"),'<div class="notice info">'+$t("ውሂብ በIndexedDB ወይም fallback localStorage ይቀመጣል። ወደ server አይላክም። በየጊዜው JSON backup አውርድ።","Data stays in IndexedDB or fallback localStorage. It is not uploaded to a server. Export a JSON backup regularly.")+'</div>')+'</div>'+
  panel($t("Legacy project import","ነባር ፕሮጀክት ማስገባት"),'<p class="muted">'+$t("የቀድሞው Antenehe AI STUDIO JSON backup ወደ አዲሱ schema ይቀየራል።","The previous Antenehe AI STUDIO JSON backup is migrated into the new project schema.")+'</p><button class="button button-ghost" data-action="import">Choose JSON backup</button>')+
  panel($t("Reset local project","የፕሮጀክት መረጃ ማጥፋት"),'<div class="notice danger">'+$t("ይህ በዚህ browser ያለውን ፕሮጀክት ይተካል። ከመቀጠልህ በፊት backup አድርግ።","This replaces the project in this browser. Back up before continuing.")+'</div><button class="button button-danger" data-action="new-project">Create new project</button>');
 }
@@ -299,6 +365,22 @@ function setNavOpen(open){
 function go(next){if(view==="editor"&&next!=="editor")destroyVideoEditor();view=next;editing=null;render();setNavOpen(false);window.scrollTo(0,0)}
 function wireChrome(){
  void initStudioAuth().catch(error=>console.error("Supabase account initialization failed:",error));
+ window.addEventListener("beforeinstallprompt",event=>{
+  event.preventDefault();deferredInstallPrompt=event;syncInstallControls();
+ });
+ window.addEventListener("appinstalled",()=>{
+  appInstallCompleted=true;deferredInstallPrompt=null;syncInstallControls();
+  toast($t("Antenehe AI STUDIO በስልክህ ላይ ተጭኗል።","Antenehe AI STUDIO was installed on this device."));
+ });
+ window.addEventListener("online",()=>{
+  syncConnectionStatus();toast($t("Internet ተመልሷል።","Internet connection restored."));
+ });
+ window.addEventListener("offline",syncConnectionStatus);
+ app.addEventListener("click",event=>{
+  const button=event.target.closest("[data-install-app]");
+  if(button){event.preventDefault();void requestAppInstall(button);}
+ });
+ syncConnectionStatus();
  document.addEventListener("keydown",event=>{
   if(event.key!=="Escape")return;
   if(pendingSampleLoad){pendingSampleLoad=false;render();app.querySelector('[data-action="load-sample"]')?.focus();return;}
@@ -328,6 +410,6 @@ function wireChrome(){
 }
 async function boot(){
  project=await loadProject();wireChrome();render();
- if("serviceWorker" in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js?v=20261213-cspfix2",{updateViaCache:"none"}).catch(()=>{});
+ if("serviceWorker" in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js?v=20261213-pwa-v18",{updateViaCache:"none"}).catch(()=>{});
 }
 boot();
