@@ -37,7 +37,7 @@ html = html
 if (html.includes('<script type="module" src="./app.js"></script>')) {
   throw new Error("Standalone build left the original module script in place.");
 }
-const scriptCount = (html.match(/<script\\b/gi) || []).length;
+const scriptCount = html.split("<script").length - 1;
 if (scriptCount !== 1) {
   throw new Error("Standalone build must contain exactly one inline script; found " + scriptCount + ".");
 }
