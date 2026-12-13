@@ -364,7 +364,7 @@ function setNavOpen(open){
 }
 function go(next){if(view==="editor"&&next!=="editor")destroyVideoEditor();view=next;editing=null;render();setNavOpen(false);window.scrollTo(0,0)}
 function wireChrome(){
- void initStudioAuth().catch(error=>console.error("Supabase account initialization failed:",error));
+ void initStudioAuth().catch(error=>{if(navigator.onLine)console.error("Supabase account initialization failed:",error);});
  window.addEventListener("beforeinstallprompt",event=>{
   event.preventDefault();deferredInstallPrompt=event;syncInstallControls();
  });
