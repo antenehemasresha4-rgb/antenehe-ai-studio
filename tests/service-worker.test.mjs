@@ -5,8 +5,8 @@ import { readFile } from "node:fs/promises";
 const source = await readFile(new URL("../sw.js", import.meta.url), "utf8");
 
 test("service worker rotates the app-shell cache and versions mandatory browser assets", () => {
-  assert.match(source, /antenehe-studio-shell-v17/);
-  assert.match(source, /20261213-professional-v17/);
+  assert.match(source, /antenehe-studio-shell-v18/);
+  assert.match(source, /20261213-pwa-v18/);
 });
 
 test("service worker revalidates resources and checks CSS and JavaScript MIME types", () => {
@@ -24,4 +24,14 @@ test("service worker never uses index.html as a fallback for a failed CSS or Jav
 
 test("service worker keeps canonical navigation entries for offline fallback", () => {
   assert.match(source, /const REQUIRED_ASSETS = \["\.\/", "\.\/index\.html",/);
+});
+
+
+test("offline app shell precaches first-party modules and install icons", () => {
+  for (const asset of [
+    "./manifest.json", "./studio-auth.js", "./core.js", "./cloud-media-lab.js",
+    "./movie-studio.js", "./audio-studio.js", "./video-editor.js",
+    "./kaggle-bridge.js", "./sample-film.js", "./assets/app-icon-192.png",
+    "./assets/app-icon-512.png", "./assets/apple-touch-icon.png"
+  ]) assert.ok(source.includes(JSON.stringify(asset)), "missing offline asset: " + asset);
 });
