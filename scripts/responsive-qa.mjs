@@ -238,6 +238,7 @@ try {
   assert.equal(results.videoGeneration.defaultEngine, "ltx25");
   assert.equal(results.videoGeneration.duration, "2");
   assert.equal(results.videoGeneration.decoder, "diffusion");
+  assert.equal(results.videoGeneration.promptEnhancerDefault, true);
   assert.equal(results.videoGeneration.sourceOptional, true);
   assert.equal(results.videoGeneration.aspectSelectorVisible, true);
   assert.equal(results.videoGeneration.termsRequired, true);
