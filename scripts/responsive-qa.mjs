@@ -63,7 +63,19 @@ try {
   browser = await chromium.launch({ headless: true });
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const page = await context.newPage();
-  page.on("console", message => { if (message.type() === "error") browserErrors.push(message.text()); });
+  const browserWarnings = [];
+  page.on("console", message => {
+    if (message.type() !== "error") return;
+    const location = message.location();
+    const entry = { text: message.text(), source: location.url || "", line: location.lineNumber || 0 };
+    // Chromium blocks deprecated unload handlers by default. WebAV may trigger
+    // this non-fatal policy warning; keep it visible but do not count it as an app error.
+    if (entry.text === "Permissions policy violation: unload is not allowed in this document.") {
+      browserWarnings.push(entry);
+    } else {
+      browserErrors.push(entry);
+    }
+  });
   page.on("pageerror", error => pageErrors.push(error.stack || error.message));
 
   const response = await page.goto(baseUrl, { waitUntil: "domcontentloaded" });
@@ -268,7 +280,9 @@ try {
   assert.deepEqual(browserErrors, [], "No browser console errors expected");
   assert.deepEqual(pageErrors, [], "No uncaught page errors expected");
   results.consoleErrors = browserErrors;
+  results.consoleWarnings = browserWarnings;
   results.pageErrors = pageErrors;
+  assert.ok(browserWarnings.every(item => item.text === "Permissions policy violation: unload is not allowed in this document."), "Only the known Chromium unload-policy warning may be emitted.");
   console.log(JSON.stringify(results, null, 2));
 } finally {
   if (browser) await browser.close();
