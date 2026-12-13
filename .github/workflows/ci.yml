@@ -93,16 +93,21 @@ jobs:
           ! grep -q "app.js" dist/index.html
           npx wrangler deploy --config wrangler.hold.jsonc --dry-run --outdir .wrangler-hold-check
           npm run build
+      - name: Read Studio release version
+        id: release
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
       - name: Package complete Studio source and built app
+        env:
+          STUDIO_VERSION: ${{ steps.release.outputs.version }}
         run: |
           mkdir -p artifacts release
           git archive --format=tar HEAD | tar --exclude="source-project.*.b64" -xf - -C release
           cp -a dist release/dist
-          (cd release && zip -qr "$GITHUB_WORKSPACE/artifacts/Antenehe-AI-STUDIO-v0.9.0-FULL.zip" .)
+          (cd release && zip -qr "$GITHUB_WORKSPACE/artifacts/Antenehe-AI-STUDIO-v$STUDIO_VERSION-FULL.zip" .)
           rm -rf release
       - uses: actions/upload-artifact@v4
         with:
-          name: Antenehe-AI-STUDIO-v0.9.0-FULL
-          path: artifacts/Antenehe-AI-STUDIO-v0.9.0-FULL.zip
+          name: Antenehe-AI-STUDIO-v${{ steps.release.outputs.version }}-FULL
+          path: artifacts/Antenehe-AI-STUDIO-v${{ steps.release.outputs.version }}-FULL.zip
           if-no-files-found: error
           retention-days: 30
