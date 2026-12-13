@@ -30,6 +30,8 @@ jobs:
           node --check scripts/build-webapp.mjs
           node scripts/build-webapp.mjs
           test -s dist-webapp/studio.html
+      - name: Verify TikTok Growth Center browser workflows
+        run: npm run test:growth
       - name: Upload standalone bundle for browser diagnostics
         if: always()
         uses: actions/upload-artifact@v4
