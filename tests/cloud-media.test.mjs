@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   getProvider,
+  connectGradioProvider,
   getLtxDimensions,
   validateCloudPrompt,
   findMediaFile,
@@ -18,6 +19,22 @@ test("cloud providers point to the inspected public Hugging Face Spaces", () => 
   assert.equal(getProvider("video", "wan22").id, "petrovic111/wanvideo-studio");
   assert.equal(getProvider("video", "wan22").api, "/generate_user_video");
   assert.equal(getProvider("unknown"), null);
+});
+
+test("Gradio connections use the verified direct Space host, not Hub metadata lookup", async () => {
+  const provider = getProvider("image");
+  let called = null;
+  const mockClient = {
+    connect: async (source, options) => {
+      called = { source, options };
+      return { connected: true };
+    }
+  };
+  const client = await connectGradioProvider(mockClient, provider, {});
+  assert.deepEqual(client, { connected: true });
+  assert.equal(called.source, "https://ahmedabdelrazik-flux-1-schnell.hf.space");
+  assert.deepEqual(called.options, {});
+  assert.throws(() => connectGradioProvider(mockClient, { host: "http://unsafe.example" }), /verified HTTPS/);
 });
 
 test("cloud prompt validation trims whitespace and enforces a size cap", () => {
