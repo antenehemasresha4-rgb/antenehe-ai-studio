@@ -88,6 +88,9 @@ try {
     return {
       display: manifest.display,
       scope: manifest.scope,
+      id: manifest.id,
+      shortName: manifest.short_name,
+      displayOverride: manifest.display_override,
       activeServiceWorker: Boolean(registration.active),
       cacheName: name,
       cachedShell: keys.includes(new URL("./index.html", location.href).pathname),
@@ -97,12 +100,38 @@ try {
   });
   results.pwa = pwa;
   assert.equal(pwa.display, "standalone");
+  assert.equal(pwa.id, "./");
+  assert.equal(pwa.shortName, "Antenehe AI");
+  assert.deepEqual(pwa.displayOverride, ["standalone", "minimal-ui"]);
   assert.equal(pwa.activeServiceWorker, true, "Service worker should be active");
   assert.equal(pwa.cachedShell, true, "Offline shell should be cached");
   assert.equal(pwa.canonicalOfflineIndex, true, "Canonical index fallback should be cached for offline navigation");
   assert.ok(pwa.iconChecks.every(icon => icon.status === 200), "All declared PWA icons should return 200");
   assert.ok(pwa.iconChecks.some(icon => icon.sizes === "192x192"));
   assert.ok(pwa.iconChecks.some(icon => icon.sizes === "512x512" && icon.purpose === "maskable"));
+
+  // Install UI supports the real browser event and a manual browser-menu fallback.
+  const installButton = page.locator("#app [data-install-app]").first();
+  results.pwa.installCardVisible = await installButton.count() === 1;
+  assert.equal(results.pwa.installCardVisible, true, "Home should expose the install action");
+  await installButton.click();
+  results.pwa.manualGuideOpens = await page.locator("#app .install-help").first().evaluate(node => node.open);
+  assert.equal(results.pwa.manualGuideOpens, true, "Manual installation steps should open when no native prompt is available");
+  results.pwa.syntheticInstallEventPrevented = await page.evaluate(() => {
+    window.__studioInstallPromptCalls = 0;
+    const event = new Event("beforeinstallprompt", { cancelable: true });
+    event.prompt = async () => { window.__studioInstallPromptCalls += 1; };
+    event.userChoice = Promise.resolve({ outcome: "accepted", platform: "web" });
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+  });
+  assert.equal(results.pwa.syntheticInstallEventPrevented, true, "The install event should be deferred for the in-app button");
+  await installButton.click();
+  await page.waitForFunction(() => window.__studioInstallPromptCalls === 1);
+  results.pwa.nativePromptInvoked = true;
+  await page.evaluate(() => window.dispatchEvent(new Event("appinstalled")));
+  await page.waitForFunction(() => document.querySelector("#app [data-install-app]")?.disabled === true);
+  results.pwa.installedStateShown = true;
 
   // Public account dialog: guest tools remain available without forced offline mode.
   await page.locator("#accountButton").click();
@@ -199,6 +228,17 @@ try {
   await page.screenshot({ path: resolve(screenshots, "mobile-390.png"), fullPage: true });
   await page.setViewportSize({ width: 1440, height: 960 });
   await page.screenshot({ path: resolve(screenshots, "desktop-1440.png"), fullPage: true });
+
+  // The cached application shell and local IndexedDB project should reopen without a network.
+  await context.setOffline(true);
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.waitForSelector("#app .page-head h1", { timeout: 10000 });
+  results.pwa.offlineReloadWorks = true;
+  results.pwa.offlineBannerVisible = await page.locator("#offlineBanner").isVisible();
+  assert.equal(results.pwa.offlineBannerVisible, true, "Offline status should be visible");
+  results.sample.survivesOffline = (await page.locator("#app").innerText()).includes("የተመለሰው ቁልፍ");
+  assert.equal(results.sample.survivesOffline, true, "Local film project should survive offline reload");
+  await context.setOffline(false);
 
   assert.deepEqual(browserErrors, [], "No browser console errors expected");
   assert.deepEqual(pageErrors, [], "No uncaught page errors expected");
