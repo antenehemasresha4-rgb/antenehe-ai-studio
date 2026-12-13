@@ -398,3 +398,6 @@ body:not(.studio-entered) .mobile-dock{visibility:hidden;pointer-events:none}
 .studio-advanced-tools[open]>summary::after{content:"−"}
 .studio-advanced-tools .module-grid{padding:0 0 15px}
 @media(max-width:760px){.studio-home-hero{align-items:flex-start;flex-direction:column;padding:18px}.studio-primary-tools{grid-template-columns:1fr}.studio-tool-card{min-height:unset;padding:15px}.studio-project-strip{align-items:flex-start;flex-direction:column}.studio-home-actions{width:100%}.studio-home-actions .button{flex:1}}
+
+/* Author button display styles must not override the native hidden attribute. */
+#accountSignUp[hidden]{display:none!important}
