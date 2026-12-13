@@ -59,7 +59,7 @@ export function renderVideoEditor(language,project) {
   '<div class="grid grid-2 ve-main-grid"><section class="panel"><div class="panel-head"><h2>2. Preview monitor</h2><span class="tag info" id="vePreviewState">Ready</span></div><div class="ve-preview" id="vePreview"><div class="ve-preview-placeholder">Preview appears after the editor loads.</div></div><div class="ve-transport"><button class="button" id="vePlay">▶ Play</button><button class="button button-ghost" id="vePause">Ⅱ Pause</button><button class="button button-ghost" id="veStart">↤ Start</button><span id="veTime">00:00.0</span></div><label class="ve-scrub">Playhead <input id="vePlayhead" type="range" min="0" max="1" step=".1" value="0"><span id="veDuration">0.0s</span></label></section>'+
   '<section class="panel"><div class="panel-head"><h2>3. Add media</h2><span class="tag good">Local only</span></div><div class="field"><label for="veFiles">Video / image / audio files</label><input id="veFiles" type="file" multiple accept="video/mp4,.mp4,.m4v,image/*,audio/*"></div><p class="tiny">Best compatibility: MP4 H.264/AAC, JPG/PNG/WebP, MP3/M4A/WAV. File limit: 350 MB each.</p><div class="divider"></div><div class="field"><label for="veText">Amharic title / subtitle</label><textarea id="veText" rows="3" maxlength="4000" placeholder="ሰላም ኢትዮጵያ"></textarea></div><div class="field-grid"><div class="field"><label for="veTextDuration">Duration (s)</label><input id="veTextDuration" type="number" min=".5" max="120" value="4"></div><div class="field"><label for="veFont">Font size</label><select id="veFont"><option>36</option><option selected>44</option><option>54</option><option>64</option></select></div></div><button class="button button-ghost" id="veAddText">＋ Add title / subtitle</button><div class="divider"></div><div class="field-grid"><div class="field"><label for="veCanvas">Canvas</label><select id="veCanvas"><option value="landscape" '+(s.settings.width===1280?"selected":"")+'>16:9 · 720p</option><option value="portrait" '+(s.settings.width===720?"selected":"")+'>9:16 · 720×1280</option></select></div><div class="field"><label for="veFps">Frame rate</label><select id="veFps"><option value="24" '+(s.settings.fps===24?"selected":"")+'>24 FPS</option><option value="25" '+(s.settings.fps===25?"selected":"")+'>25 FPS</option><option value="30" '+(s.settings.fps===30?"selected":"")+'>30 FPS</option></select></div></div><button class="button button-ghost" id="veApply">Apply canvas</button></section></div>'+
   '<section class="panel"><div class="panel-head"><h2>4. Timeline & tracks</h2><span class="tag info" id="veClipCount">'+s.assets.length+' clips</span></div><p class="tiny">Change Start, Source IN, Duration or Volume. Reorder clips with ↑ / ↓. Set playhead, then Split at playhead.</p><div id="veTimeline" class="ve-timeline">'+(clips||'<div class="empty">No clips yet. Add media above.</div>')+'</div><div class="ve-summary"><span>Total duration</span><strong id="veTotal">'+getTimelineDuration(s.assets).toFixed(1)+' s</strong></div></section>'+
-  '<section class="panel"><div class="panel-head"><h2>5. Final MP4 export</h2><span class="tag good">H.264/AAC</span></div><div class="notice warn">Start with a 5–15 second test. Feature-length exports may exceed Android RAM, thermal or encoder limits. Keep the screen open and the device cool.</div><div class="ve-export-row"><div><small>Approximate output size</small><strong id="veEstimate">0 MB</strong></div><button class="button" id="veExport">Export MP4</button></div><div class="ve-progress" id="veProgressWrap" hidden><div id="veProgress"></div></div><p class="tiny" id="veExportStatus">MP4 is encoded on this device. Availability depends on its H.264/AAC WebCodecs support.</p><div class="form-actions"><button class="button button-ghost" id="veSrt">Download subtitle SRT</button><button class="button button-ghost" id="veClear">Clear timeline</button></div></section>'+
+  '<section class="panel"><div class="panel-head"><h2>5. Final MP4 export</h2><span class="tag good">H.264/AAC</span><span class="tag info">Antenehe AI watermark</span></div><p class="tiny">Antenehe AI branding is baked into every MP4 export.</p><div class="notice warn">Start with a 5–15 second test. Feature-length exports may exceed Android RAM, thermal or encoder limits. Keep the screen open and the device cool.</div><div class="ve-export-row"><div><small>Approximate output size</small><strong id="veEstimate">0 MB</strong></div><button class="button" id="veExport">Export MP4</button></div><div class="ve-progress" id="veProgressWrap" hidden><div id="veProgress"></div></div><p class="tiny" id="veExportStatus">MP4 is encoded on this device. Availability depends on its H.264/AAC WebCodecs support.</p><div class="form-actions"><button class="button button-ghost" id="veSrt">Download subtitle SRT</button><button class="button button-ghost" id="veClear">Clear timeline</button></div></section>'+
   '<section class="panel"><h2>Privacy & limitations</h2><p class="tiny">Media files are stored locally in IndexedDB; export uses browser OPFS where available. Project JSON backups include timeline metadata but not source media bytes. This is a lightweight editor, not a full desktop NLE; advanced colour grading, multicam, keyframe automation and professional VFX are not included.</p></section>';
 }
 function ensureState(project){project.videoEdit=normalizeVideoEdit(project.videoEdit);return project.videoEdit;}
@@ -117,6 +117,48 @@ async function metadata(file,kind){
     return {duration:media.duration,width:media.videoWidth||0,height:media.videoHeight||0};
   }finally{media.pause?.();media.removeAttribute("src");media.load();URL.revokeObjectURL(url);}
 }
+async function drawBrandWatermark(){
+  const width=editor.settings.width,height=editor.settings.height;
+  const canvas=document.createElement("canvas");
+  canvas.width=width;canvas.height=height;
+  const ctx=canvas.getContext("2d");
+  if(!ctx)throw new Error("Watermark rendering is unavailable.");
+  const font=Math.max(18,Math.round(width*.024));
+  const padX=Math.round(font*.7),padY=Math.round(font*.48),margin=Math.max(18,Math.round(width*.025));
+  const label="Antenehe AI";
+  ctx.font="600 "+font+"px system-ui, Arial, sans-serif";
+  const boxWidth=ctx.measureText(label).width+padX*2,boxHeight=font+padY*2;
+  const left=width-margin-boxWidth,top=height-margin-boxHeight;
+  ctx.fillStyle="rgba(5, 10, 18, 0.68)";
+  ctx.fillRect(left,top,boxWidth,boxHeight);
+  ctx.fillStyle="#f1d39b";
+  ctx.fillRect(left+Math.round(padX*.48),top+Math.round(boxHeight*.28),Math.max(3,Math.round(font*.16)),Math.round(boxHeight*.44));
+  ctx.textAlign="right";ctx.textBaseline="middle";ctx.fillStyle="#ffffff";
+  ctx.shadowColor="rgba(0,0,0,.55)";ctx.shadowBlur=3;
+  ctx.fillText(label,left+boxWidth-padX,top+boxHeight/2);
+  return createImageBitmap(canvas);
+}
+async function syncBrandWatermark(){
+  if(!editor?.canvas)return;
+  if(editor.brandWatermark){
+    editor.canvas.removeSprite(editor.brandWatermark);
+    editor.brandWatermark=null;
+  }
+  const total=getTimelineDuration(ensureState(editor.project).assets);
+  if(!(total>0))return;
+  const a=await loadApi();
+  const clip=new a.ImgClip(await drawBrandWatermark());
+  await clip.ready;
+  const sprite=new a.VisibleSprite(clip);
+  await sprite.ready;
+  sprite.time.offset=0;
+  sprite.time.duration=total*1e6;
+  sprite.zIndex=100;
+  sprite.rect.x=0;sprite.rect.y=0;
+  sprite.rect.w=editor.settings.width;sprite.rect.h=editor.settings.height;
+  await editor.canvas.addSprite(sprite);
+  editor.brandWatermark=sprite;
+}
 function drawTitle(asset){
   const w=editor.settings.width,h=editor.settings.height,c=document.createElement("canvas");c.width=w;c.height=h;
   const x=c.getContext("2d");if(!x)throw new Error("Canvas rendering is unavailable.");
@@ -153,12 +195,14 @@ async function addSprite(asset){
 async function ensureCanvas(force=false){
   if(editor.canvas&&!force)return editor.canvas;
   if(editor.canvas)editor.canvas.destroy();
+  editor.brandWatermark=null;
   const a=await loadApi(),host=editor.root.querySelector("#vePreview");host.innerHTML="";
   editor.canvas=new a.AVCanvas(host,{bgColor:"#05080d",width:editor.settings.width,height:editor.settings.height});
   editor.sprites.clear();editor.canvas.on("timeupdate",us=>setPlayhead(us/1e6));
   for(const asset of ensureState(editor.project).assets){
     try{await addSprite(asset);}catch(e){toast(e.message);}
   }
+  await syncBrandWatermark();
   return editor.canvas;
 }
 function setPlayhead(n){
@@ -189,13 +233,15 @@ async function importFiles(files){
       await dbPut(id,file);state.assets.push(asset);await addSprite(asset);setPlayhead(offset);changed();
     }catch(e){toast("Could not add "+file.name+": "+e.message);}
   }
+  await syncBrandWatermark();
+  changed();
 }
 async function addText(){
   const text=editor.root.querySelector("#veText").value.trim(),duration=Number(editor.root.querySelector("#veTextDuration").value);
   if(!text)throw new Error("Enter Amharic or English text first.");
   if(!Number.isFinite(duration)||duration<.5||duration>120)throw new Error("Text duration must be 0.5–120 seconds.");
   const asset={id:makeId(),blobId:"",name:text.slice(0,55),kind:"title",mime:"image/png",size:0,mediaDuration:duration,sourceIn:0,duration,offset:editor.playhead,track:"text",volume:1,text,fontSize:Number(editor.root.querySelector("#veFont").value)};
-  ensureState(editor.project).assets.push(asset);await addSprite(asset);editor.root.querySelector("#veText").value="";changed();
+  ensureState(editor.project).assets.push(asset);await addSprite(asset);await syncBrandWatermark();editor.root.querySelector("#veText").value="";changed();
 }
 async function updateField(id,field,value){
   const a=ensureState(editor.project).assets.find(x=>x.id===id);if(!a)return;
@@ -207,7 +253,7 @@ async function updateField(id,field,value){
   else throw new Error("Value outside allowed range.");
   if(!["image","title"].includes(a.kind)&&a.sourceIn+a.duration>a.mediaDuration)a.duration=Math.max(.1,a.mediaDuration-a.sourceIn);
   const old=editor.sprites.get(id);if(old){editor.canvas.removeSprite(old);editor.sprites.delete(id);}
-  await addSprite(a);changed();
+  await addSprite(a);await syncBrandWatermark();changed();
 }
 function reorder(id,delta){
   const all=ensureState(editor.project).assets,a=all.find(x=>x.id===id);if(!a)return;
@@ -225,11 +271,13 @@ async function remove(id){
   const assets=ensureState(editor.project).assets,i=assets.findIndex(x=>x.id===id);if(i<0)return;
   const [a]=assets.splice(i,1),sprite=editor.sprites.get(id);if(sprite)editor.canvas.removeSprite(sprite);editor.sprites.delete(id);
   if(a.blobId&&!assets.some(x=>x.blobId===a.blobId))try{await dbDelete(a.blobId);}catch{}
+  await syncBrandWatermark();
   changed();
 }
 async function clearAll(){
   if(!confirm("Remove all timeline clips and stored source files for this project?"))return;
   const s=ensureState(editor.project);for(const sp of editor.sprites.values())editor.canvas.removeSprite(sp);editor.sprites.clear();
+  if(editor.brandWatermark){editor.canvas.removeSprite(editor.brandWatermark);editor.brandWatermark=null;}
   for(const id of new Set(s.assets.map(a=>a.blobId).filter(Boolean)))try{await dbDelete(id);}catch{}
   s.assets=[];setPlayhead(0);changed();
 }
@@ -255,6 +303,7 @@ async function exportMp4(){
   const btn=editor.root.querySelector("#veExport");btn.disabled=true;
   editor.root.querySelector("#veProgressWrap").hidden=false;
   try{
+    await syncBrandWatermark();
     const combo=await editor.canvas.createCombinator({width:editor.settings.width,height:editor.settings.height,fps:editor.settings.fps,bitrate:editor.settings.bitrate,videoCodec:"avc1.42E032",audio:true});
     combo.on("OutputProgress",p=>{editor.root.querySelector("#veProgress").style.width=Math.round(p*100)+"%";editor.root.querySelector("#veExportStatus").textContent="Rendering locally: "+Math.round(p*100)+"%";});
     const stream=combo.output({maxTime:total*1e6});await saveStream(stream,safeName(editor.project.title)+"-final.mp4");
