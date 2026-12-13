@@ -55,6 +55,17 @@ export function getProvider(mode, videoEngine = "ltx25") {
   return PROVIDERS[mode] ?? null;
 }
 
+/**
+ * Connect to the Space's explicit runtime host instead of resolving its Hub ID.
+ * This avoids an extra Hugging Face metadata lookup in browser environments.
+ */
+export function connectGradioProvider(Client, provider, options = {}) {
+  if (!provider || typeof provider.host !== "string" || !/^https:\/\//i.test(provider.host)) {
+    throw new Error("A verified HTTPS Hugging Face Space host is required.");
+  }
+  return Client.connect(provider.host, options);
+}
+
 export function getLtxDimensions(imageWidth = 16, imageHeight = 9, aspect = "source") {
   const minimumSide = 832;
   const maximumSide = 1536;
@@ -268,7 +279,7 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
     const { Client } = await loadGradioClient();
     const options = enteredToken ? { token: enteredToken } : {};
     hfToken = enteredToken;
-    const client = await Client.connect(provider.id, options);
+    const client = await connectGradioProvider(Client, provider, options);
     activeClients.set(key, client);
     $("#cloudConnectionBadge").textContent = am ? "ተገናኝቷል" : "Connected";
     $("#cloudConnectionBadge").className = "tag good";
