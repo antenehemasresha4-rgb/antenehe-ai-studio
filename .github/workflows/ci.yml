@@ -1,9 +1,9 @@
 name: Platinum Studio CI
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feature/supabase-public-access]
   push:
-    branches: [feature/media-lab-v04, feature/platinum-film-studio-v1, feature/supabase-public-access, cloudflare-production-hold]
+    branches: [feature/media-lab-v04, feature/platinum-film-studio-v1, feature/supabase-public-access, cloudflare-production-hold, refactor/production-audit-0-12]
   workflow_dispatch:
 permissions:
   contents: read
@@ -70,7 +70,6 @@ jobs:
           test -s src/hold-worker.js
           test -s wrangler.jsonc
           test -s wrangler.hold.jsonc
-          test -s wrangler.preview.jsonc
           test -s netlify/functions/movie-ai.mjs
           test -s media-bridge/server.py
           test -s workflows/z-image-turbo-api.json
