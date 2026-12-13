@@ -72,3 +72,10 @@ test("public account and quota messages use neutral product language", () => {
   assert.match(authSource, /daily guest allowance/);
   assert.match(quotaSource, /daily guest allowance/);
 });
+
+
+test("owner account shows one localized quota explanation and a distinct signed-in status", () => {
+  assert.match(authSource, /ownerQuota: "በStudio ውስጥ የAI አጠቃቀም/);
+  assert.match(authSource, /status\.textContent = accountState\.user \? t\("signedIn"\) : t\("signedOut"\)/);
+  assert.doesNotMatch(authSource, /accountState\.role === "owner" \? t\("ownerQuota"\) : t\("signedIn"\)/);
+});
