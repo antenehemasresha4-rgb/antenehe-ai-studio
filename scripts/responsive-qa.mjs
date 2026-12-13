@@ -228,6 +228,7 @@ try {
     ltxApiLabel: document.querySelector("#cloudVideoEngineInfo")?.textContent || "",
     duration: document.querySelector("#cloudDuration")?.value,
     decoder: document.querySelector("#cloudLtxDecoder")?.value,
+    promptEnhancerDefault: document.querySelector("#cloudLtxEnhance")?.checked === true,
     sourceOptional: document.querySelector("#cloudSourceImage")?.required === false,
     aspectSelectorVisible: !document.querySelector("#cloudVideoAspectWrap")?.hidden,
     termsRequired: Boolean(document.querySelector("#cloudLtxTerms")),
