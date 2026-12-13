@@ -314,7 +314,7 @@ export function parseVideoCsv(text) {
     likes: ["likes"],
     comments: ["comments"],
     shares: ["shares"],
-    followersGained: ["followersgained", "newfollowers", "followers"]
+    followersGained: ["followersgained", "newfollowers"]
   };
   const index = {};
   for (const [key, options] of Object.entries(aliases)) index[key] = header.findIndex(h => options.includes(h));
