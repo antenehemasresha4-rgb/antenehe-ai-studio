@@ -2,11 +2,12 @@
 
 ## Kaggle Film Factory (recommended free GPU batch path)
 
-- Notebook: [Antenehe AI STUDIO Film Factory](../kaggle/Antenehe_AI_STUDIO_Film_Factory.ipynb)
+- Notebook: [Antenehe AI STUDIO Film Factory](../kaggle/antenehe_film_factory.ipynb)
 - Model: Wan2.1 T2V 1.3B Diffusers, Apache-2.0.
-- Use: export the Studio project ZIP, attach it as a private Kaggle Dataset, run the notebook on a GPU session, then import the generated silent final.mp4 into Final Video Editor.
-- Kaggle is a temporary batch worker, not a persistent production API. GPU availability, queue and weekly quota can change. The notebook starts with one shot and can be increased after a successful test.
-- The Kaggle notebook is a new integration and has not yet been executed against the user's Kaggle account or GPU session. Do not claim a render until the user runs it and confirms the output.
+- Use: export the Studio project ZIP, attach it as a private Kaggle Dataset, run the notebook on a GPU session, then import the generated final.mp4 into Final Video Editor.
+- The notebook supports sequential scene clips, checkpointed outputs, automatic low-memory retry, FFmpeg assembly, optional Amharic OmniVoice narration (disabled by default), and a downloadable result ZIP.
+- Kaggle is a temporary batch worker, not a persistent production API. GPU availability, queue and weekly quota vary. Start with one shot; increase only after a successful test.
+- The notebook is syntax-validated in CI, but it has not yet been executed against the user's Kaggle account or GPU session. Do not claim a render until the user runs it and confirms the output.
 
 ## Optional and legacy local ComfyUI workflows
 
