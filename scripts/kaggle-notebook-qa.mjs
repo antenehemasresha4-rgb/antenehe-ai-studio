@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { spawnSync } from "node:child_process";
 
 const notebookPath = path.join(process.cwd(), "kaggle", "antenehe_film_factory.ipynb");
 const notebook = JSON.parse(fs.readFileSync(notebookPath, "utf8"));
@@ -10,6 +11,19 @@ if (notebook.metadata?.kaggle?.isGpuEnabled !== true || notebook.metadata?.kaggl
   throw new Error("Kaggle notebook metadata must enable GPU and Internet.");
 }
 const source = cell => Array.isArray(cell.source) ? cell.source.join("") : String(cell.source ?? "");
+const pythonSyntax = spawnSync("python3", ["-c", [
+  "import ast, json, sys",
+  "notebook = json.load(sys.stdin)",
+  "for index, cell in enumerate(notebook.get('cells', [])):",
+  "    if cell.get('cell_type') == 'code':",
+  "        source = cell.get('source', '')",
+  "        ast.parse(''.join(source) if isinstance(source, list) else str(source), filename=f'notebook-cell-{index}')",
+  "print('All notebook Python cells parse successfully.')"
+].join("\\n")], { input: JSON.stringify(notebook), encoding: "utf8" });
+if (pythonSyntax.status !== 0) {
+  throw new Error("Notebook Python syntax validation failed: " + (pythonSyntax.stderr || pythonSyntax.stdout));
+}
+
 const code = notebook.cells.filter(cell => cell.cell_type === "code").map(source).join("\n");
 const required = [
   "torch.cuda.is_available()", "Wan-AI/Wan2.1-T2V-1.3B-Diffusers",
