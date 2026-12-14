@@ -69,7 +69,8 @@ test("LTX video input mapping uses the verified Gradio signature and portrait di
   assert.equal(inputs.length, 13);
   assert.equal(inputs[0], "cinematic test");
   assert.equal(inputs[2], "");
-  assert.equal(inputs[4], 704);
+  assert.equal(inputs[4], 896);
+  assert.equal(inputs[5] / inputs[4], 512 / 896); // true 9:16 portrait
   assert.equal(inputs[5], 512);
   assert.equal(inputs[6], "text-to-video");
   assert.equal(inputs[7], 2);
