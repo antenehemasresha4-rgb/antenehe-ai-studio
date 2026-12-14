@@ -167,7 +167,7 @@ export function renderCloudMediaLab(lang = "am", project = {}) {
       <section class="panel">
         <div class="panel-head"><h2>2. Generation mode</h2><span class="tag info">Cloud GPU</span></div>
         <div class="field"><label for="cloudMode">${am ? "የማመንጨት አይነት" : "Generation type"}</label>
-          <select id="cloudMode"><option value="image">Image · FLUX.1 Schnell</option><option value="video">Video · Wan2.2 Text / Image-to-Video</option></select>
+          <select id="cloudMode"><option value="image">Image · FLUX.1 Schnell</option><option value="video">Video · LTX-Video Text / Image-to-Video</option></select>
         </div>
         <p id="cloudModeInfo" class="muted">${providerText("image", lang)}</p>
         <div class="field"><label for="cloudSeed">Seed</label><input id="cloudSeed" type="number" min="0" max="2147483647" value="42"></div>
