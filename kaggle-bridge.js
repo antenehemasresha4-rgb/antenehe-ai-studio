@@ -121,6 +121,7 @@ export function renderKaggleBridge(language, project) {
   const am = language === "am";
   const sceneCount = (project.scenes || []).length;
   const storyboardCount = (project.records?.storyboards || []).length;
+  const targetMinutes = Number(project.targetDurationMinutes) || 30;
   const title = am ? "Kaggle AI Film Pipeline" : "Kaggle AI Film Pipeline";
   const description = am
     ? "የፊልም ፕሮጀክትህን ለKaggle GPU Notebook አዘጋጅ፤ በነፃ Wan2.1 ሞዴል ክሊፖችን አመንጭ፣ final MP4-ን ወደ Final Video Editor መልስ።"
@@ -130,8 +131,8 @@ export function renderKaggleBridge(language, project) {
     '<div class="grid grid-3">' +
     '<div class="stat-card"><div class="stat-label">' + (am ? "ፕሮጀክቱ ትዕይንቶች" : "Scenes") + '</div><div class="stat-value">' + sceneCount + '</div></div>' +
     '<div class="stat-card"><div class="stat-label">' + (am ? "Storyboard frames" : "Storyboard frames") + '</div><div class="stat-value">' + storyboardCount + '</div></div>' +
-    '<div class="stat-card"><div class="stat-label">Target</div><div class="stat-value">30 min</div></div></div>' +
-    '<div class="notice info">' + (am ? "ZIP ውስጥ ፕሮጀክት JSON፣ screenplay፣ scenes፣ storyboard prompts፣ voice lines እና subtitles ይካተታሉ። የስልክህ ውስጥ ያሉ ትላልቅ የሚዲያ ፋይሎች አይጫኑም።" : "The ZIP includes project JSON, screenplay, scenes, storyboard prompts, voice lines and subtitles. Large local media files are intentionally excluded.") + '</div>' +
+    '<div class="stat-card"><div class="stat-label">Target</div><div class="stat-value">' + targetMinutes + ' min</div></div></div>' +
+    '<div class="notice info">' + (am ? "ZIP ውስጥ project JSON፣ screenplay፣ storyboard prompts፣ voice lines እና subtitles ይካተታሉ፤ ትላልቅ source media አይካተትም። Wan2.1 ለተሻለ ውጤት English visual prompts ይፈልጋል። Kaggle GPU quota ውስን ነው፤ በ1 shot ጀምር።" : "The ZIP includes project JSON, screenplay, storyboard prompts, voice lines and subtitles; local source media is excluded. Wan2.1 works best with human-reviewed English visual prompts. Kaggle GPU quota is limited; start with one shot.") + '</div>' +
     '<div class="form-actions"><button class="button" type="button" id="kaggleExport">↓ ' + (am ? "Kaggle Project ZIP አውጣ" : "Export Kaggle Project ZIP") + '</button><button class="button button-ghost" type="button" id="kaggleOpenEditor">↗ ' + (am ? "Final Video Editor ክፈት" : "Open Final Video Editor") + '</button><a class="button button-ghost" href="https://raw.githubusercontent.com/antenehemasresha4-rgb/antenehe-ai-studio/feature/platinum-film-studio-v1/kaggle/antenehe_film_factory.ipynb" target="_blank" rel="noopener noreferrer">↓ Download Kaggle Notebook</a><a class="button button-ghost" href="https://www.kaggle.com/code" target="_blank" rel="noopener noreferrer">Open Kaggle ↗</a></div>' +
     '<p class="tiny" id="kaggleBridgeStatus">' + (am ? "የKaggle ውጤት final.mp4 እንደሚወርድ ካደረግክ በኋላ Final Video Editor → Add media በመጠቀም ወደ Studio አስገባ።" : "After downloading final.mp4 from Kaggle, open Final Video Editor and use Add media to import it.") + '</p></section>';
 }
