@@ -164,6 +164,32 @@ try {
 
   await singlePage.locator('[data-action="load-sample"]').first().click();
   await singlePage.waitForFunction(() => document.querySelector("#app")?.innerText.includes("የተመለሰው ቁልፍ"));
+
+  // Verify the Growth Center also works inside the offline single-file Android build.
+  await singlePage.locator('.nav-item[data-view="growth"]').evaluate(element => element.click());
+  await singlePage.waitForSelector('#app form[data-growth-form="weekly"]');
+  const singleGrowthForm = singlePage.locator('form[data-growth-form="weekly"]');
+  const singleGrowthValues = {
+    weekEnd: "2026-12-14", followers: 101, netFollowers: 2, videos: 1,
+    views: 100, likes: 12, comments: 1, shares: 2, profileViews: 9
+  };
+  for (const [key, value] of Object.entries(singleGrowthValues)) {
+    await singleGrowthForm.locator('[name="' + key + '"]').fill(String(value));
+  }
+  await singleGrowthForm.locator('button[type="submit"]').click();
+  await singlePage.waitForFunction(() => document.querySelector("#app")?.innerText.includes("100"));
+  const singleGrowthStored = await singlePage.evaluate(() =>
+    JSON.parse(localStorage.getItem("antenehe-tiktok-growth-v1") || "{}")
+  );
+  assert.equal(singleGrowthStored.handle, "@antenehe_");
+  assert.equal(singleGrowthStored.weeklyReports?.length, 1);
+  assert.equal(singleGrowthStored.weeklyReports?.[0]?.views, 100);
+  results.singleFile.growthCenter = {
+    account: singleGrowthStored.handle,
+    weeklyReports: singleGrowthStored.weeklyReports.length,
+    views: singleGrowthStored.weeklyReports[0].views
+  };
+
   await singlePage.locator('[data-view="media"]').evaluate(element => element.click());
   await singlePage.locator("#kaggleExport").waitFor();
   const downloadPromise = singlePage.waitForEvent("download", { timeout: 30000 });
