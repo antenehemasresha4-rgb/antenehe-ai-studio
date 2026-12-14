@@ -12,9 +12,9 @@ const PROVIDERS = {
     id: "Shimti/shimti-ltx-video",
     api: "/text_to_video",
     imageApi: "/image_to_video",
-    title: "LTX-Video",
+    title: "LTX-Video · Hosted fallback",
     host: "https://shimti-shimti-ltx-video.hf.space",
-    mode: "Text / Image to Video",
+    mode: "Optional quota-limited fallback",
     license: "Hosted community Space · verify model card terms before commercial use",
     url: "https://huggingface.co/spaces/Shimti/shimti-ltx-video"
   }
@@ -145,7 +145,12 @@ export function renderCloudMediaLab(lang = "am", project = {}) {
     <div class="page-head">
       <div><div class="eyebrow">CLOUD GENERATION · HUGGING FACE · ANDROID READY</div>
       <h1>AI Media Lab</h1>
-      <p>${am ? "በስልክህ ላይ ብቻ ሆነህ ምስልና ቪዲዮ ፍጠር። የPC/GPU ግንኙነት አያስፈልግም።" : "Generate images and videos from your phone. No local PC or GPU connection required."}</p></div>
+      <p>${am ? "በስልክህ ላይ ሆነህ ምስልና ቪዲዮ ፍጠር።" : "Generate images and videos from your phone."}</p></div>
+    </div>
+    <div class="notice info">
+      <strong>${am ? "ዋና የነፃ ቪዲዮ መንገድ፦ Kaggle Film Factory" : "Primary free video path: Kaggle Film Factory"}</strong>
+      <p>${am ? "Wan2.1 ክፍት ሞዴልን በKaggle GPU ለbatch rendering ተጠቀም። Settings → Kaggle AI Film Pipeline ውስጥ Project ZIP አውጣ። ከታች ያለው LTX የውጭ Hosted fallback ብቻ ነው፤ quota ሊያልቅ ይችላል።" : "Use the open Wan2.1 model on Kaggle GPU for batch rendering. Export the Project ZIP from Settings → Kaggle AI Film Pipeline. LTX below is only an external hosted fallback; its free quota can run out."}</p>
+      <a href="https://raw.githubusercontent.com/antenehemasresha4-rgb/antenehe-ai-studio/feature/platinum-film-studio-v1/kaggle/antenehe_film_factory.ipynb" target="_blank" rel="noopener noreferrer">${am ? "Kaggle Notebook አውርድ" : "Download Kaggle Film Factory notebook"} ↗</a>
     </div>
     <div class="notice info"><strong>${am ? "Cloud processing:" : "Cloud processing:"}</strong>
       ${am ? "የምትጭነው ምስልና prompt ወደ Hugging Face Space ይላካሉ። የፊልም ፕሮጀክትህ ውሂብ በዚህ ተግባር አይላክም።" : "Your prompt and any uploaded image are sent to the selected Hugging Face Space. Your studio project database is not uploaded."}
@@ -167,7 +172,7 @@ export function renderCloudMediaLab(lang = "am", project = {}) {
       <section class="panel">
         <div class="panel-head"><h2>2. Generation mode</h2><span class="tag info">Cloud GPU</span></div>
         <div class="field"><label for="cloudMode">${am ? "የማመንጨት አይነት" : "Generation type"}</label>
-          <select id="cloudMode"><option value="image">Image · FLUX.1 Schnell</option><option value="video">Video · LTX-Video Text / Image-to-Video</option></select>
+          <select id="cloudMode"><option value="image">Image · FLUX.1 Schnell</option><option value="video">Video · LTX-Video (quota-limited fallback)</option></select>
         </div>
         <p id="cloudModeInfo" class="muted">${providerText("image", lang)}</p>
         <div class="field"><label for="cloudSeed">Seed</label><input id="cloudSeed" type="number" min="0" max="2147483647" value="42"></div>
