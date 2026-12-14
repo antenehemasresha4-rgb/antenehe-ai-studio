@@ -9,13 +9,13 @@ const PROVIDERS = {
     url: "https://huggingface.co/spaces/AhmedAbdelrazik/FLUX.1-schnell"
   },
   video: {
-    id: "petrovic111/wanvideo-studio",
-    api: "/generate_user_video",
+    id: "callernode/ai_video",
+    api: "/generate_video",
     title: "Wan2.2 TI2V-5B",
-    host: "https://petrovic111-wanvideo-studio.hf.space",
-    mode: "Image to Video",
-    license: "Apache-2.0",
-    url: "https://huggingface.co/spaces/petrovic111/wanvideo-studio"
+    host: "https://callernode-ai-video.hf.space",
+    mode: "Text / Image to Video",
+    license: "Apache-2.0 model weights · community Space",
+    url: "https://huggingface.co/spaces/callernode/ai_video"
   }
 };
 
@@ -40,6 +40,32 @@ export function validateCloudPrompt(value) {
 
 export function getProvider(mode) {
   return PROVIDERS[mode] ?? null;
+}
+
+export function findGeneratedMedia(result) {
+  const firstOutput = Array.isArray(result?.data) ? result.data[0] : result?.data;
+  return findMediaFile(firstOutput) || findMediaFile(result?.data);
+}
+
+export function resolveCloudFileUrl(file, provider) {
+  const raw = String(file?.url || file?.path || "").trim();
+  if (!raw) throw new Error("The Space did not return a media URL.");
+  let url;
+  if (/^https?:\/\//i.test(raw)) {
+    url = new URL(raw);
+  } else {
+    const route = raw.startsWith("/gradio_api/") || raw.startsWith("/file=")
+      ? raw
+      : "/gradio_api/file=" + encodeURIComponent(raw);
+    url = new URL(route, provider.host);
+  }
+  const host = url.hostname.toLowerCase();
+  const trustedHost = host === "hf.space" || host.endsWith(".hf.space") ||
+    host === "huggingface.co" || host.endsWith(".huggingface.co");
+  if (url.protocol !== "https:" || !trustedHost) {
+    throw new Error("The Space returned a media URL outside the trusted HTTPS Hugging Face hosts.");
+  }
+  return url.href;
 }
 
 export function findMediaFile(value, depth = 0) {
@@ -85,8 +111,8 @@ export async function loadGradioClient() {
 function providerText(mode, lang) {
   if (mode === "video") {
     return lang === "am"
-      ? "Wan2.2 TI2V-5B · ምስልን ወደ አጭር ቪዲዮ ይቀይራል። የመነሻ ምስል ያስፈልጋል።"
-      : "Wan2.2 TI2V-5B · turns an uploaded image into a short video. A source image is required.";
+      ? "Wan2.2 TI2V-5B · ከጽሑፍ ወይም ከመነሻ ምስል አጭር ቪዲዮ ይፈጥራል።"
+      : "Wan2.2 TI2V-5B · short text-to-video or image-to-video clips. A start image is optional.";
   }
   return lang === "am"
     ? "FLUX.1 Schnell · ከጽሑፍ ወደ ምስል። 1024×1024 በ4 steps ይጀምራል።"
@@ -121,19 +147,20 @@ export function renderCloudMediaLab(lang = "am", project = {}) {
       <section class="panel">
         <div class="panel-head"><h2>2. Generation mode</h2><span class="tag info">Cloud GPU</span></div>
         <div class="field"><label for="cloudMode">${am ? "የማመንጨት አይነት" : "Generation type"}</label>
-          <select id="cloudMode"><option value="image">Image · FLUX.1 Schnell</option><option value="video">Video · Wan2.2 Image-to-Video</option></select>
+          <select id="cloudMode"><option value="image">Image · FLUX.1 Schnell</option><option value="video">Video · Wan2.2 Text / Image-to-Video</option></select>
         </div>
         <p id="cloudModeInfo" class="muted">${providerText("image", lang)}</p>
         <div class="field"><label for="cloudSeed">Seed</label><input id="cloudSeed" type="number" min="0" max="2147483647" value="42"></div>
         <div class="field" id="cloudImageSizeWrap"><label for="cloudImageSize">${am ? "የምስል መጠን" : "Image size"}</label><select id="cloudImageSize"><option value="1024">1024 × 1024</option><option value="768">768 × 768</option><option value="512">512 × 512</option></select></div>
-        <div class="field" id="cloudVideoDurationWrap" hidden><label for="cloudDuration">${am ? "የቪዲዮ ርዝመት" : "Video duration"}</label><select id="cloudDuration"><option value="1">1 second</option><option value="2">2 seconds</option><option value="3">3 seconds</option><option value="4">4 seconds</option></select></div>
+        <div class="field" id="cloudVideoDurationWrap" hidden><label for="cloudDuration">${am ? "የቪዲዮ ርዝመት" : "Video duration"}</label><select id="cloudDuration"><option value="1">1 second</option><option value="2" selected>2 seconds</option><option value="3">3 seconds</option><option value="4">4 seconds</option></select></div>
+        <div class="field" id="cloudVideoRatioWrap" hidden><label for="cloudVideoRatio">${am ? "የቪዲዮ ቅርጽ" : "Video aspect ratio"}</label><select id="cloudVideoRatio"><option value="portrait" selected>9:16 · Portrait</option><option value="landscape">16:9 · Landscape</option><option value="square">1:1 · Square</option></select></div>
       </section>
       <section class="panel">
         <div class="panel-head"><h2>3. Creative prompt</h2><span class="tag good">${am ? "በስልክ የተስማማ" : "Mobile ready"}</span></div>
         <div class="field"><label for="cloudPrompt">${am ? "የምስል / ቪዲዮ መግለጫ" : "Image / video prompt"}</label>
           <textarea id="cloudPrompt" rows="5" maxlength="3000" placeholder="Cinematic Ethiopian drama, Addis Ababa at blue hour, realistic 35mm film, expressive lighting...">${html(project.pendingMediaPrompt || "")}</textarea>
         </div>
-        <div class="field" id="cloudImageUploadWrap" hidden><label for="cloudSourceImage">${am ? "የመነሻ ምስል (አስፈላጊ)" : "Source image (required)"}</label><input id="cloudSourceImage" type="file" accept="image/jpeg,image/png,image/webp"><small>${am ? "JPG/PNG/WebP፤ ከ10MB በታች ይሁን።" : "JPG/PNG/WebP; keep it under 10 MB."}</small></div>
+        <div class="field" id="cloudImageUploadWrap" hidden><label for="cloudSourceImage">${am ? "የመነሻ ምስል (አማራጭ)" : "Optional source image / start frame"}</label><input id="cloudSourceImage" type="file" accept="image/jpeg,image/png,image/webp"><small>${am ? "ምስል ካልጫንክ Text-to-Video ይሠራል። JPG/PNG/WebP፤ ከ10MB በታች።" : "Leave empty for text-to-video. JPG/PNG/WebP; max 10 MB."}</small></div>
         <div class="form-actions"><button class="button" id="cloudGenerate">${am ? "✦ አሁን ፍጠር" : "✦ Generate now"}</button><button class="button button-ghost" id="cloudReset">${am ? "አጽዳ" : "Clear form"}</button></div>
       </section>
     </div>
@@ -147,7 +174,7 @@ export function renderCloudMediaLab(lang = "am", project = {}) {
       <div class="panel-head"><h2>Open models & usage</h2><span class="tag info">Free quota varies</span></div>
       <div class="grid grid-2">
         <div class="tool-card"><h3>FLUX.1 Schnell · Text to Image</h3><p>Apache-2.0 model weights. The hosted Space wrapper is MIT. 12B model; image generation runs on the Space owner's ZeroGPU.</p><a href="https://huggingface.co/black-forest-labs/FLUX.1-schnell" target="_blank" rel="noopener noreferrer">Official model card ↗</a> · <a href="https://huggingface.co/spaces/AhmedAbdelrazik/FLUX.1-schnell" target="_blank" rel="noopener noreferrer">Hosted Space ↗</a></div>
-        <div class="tool-card"><h3>Wan2.2 TI2V-5B · Image to Video</h3><p>Apache-2.0 model weights. The selected Space is currently running ZeroGPU and exposes a short image-to-video workflow.</p><a href="https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B" target="_blank" rel="noopener noreferrer">Official model card ↗</a> · <a href="https://huggingface.co/spaces/petrovic111/wanvideo-studio" target="_blank" rel="noopener noreferrer">Hosted Space ↗</a></div>
+        <div class="tool-card"><h3>Wan2.2 TI2V-5B · Text / Image to Video</h3><p>Apache-2.0 model weights. The integrated community Space currently reports a running ZeroGPU service; availability and free quota can change.</p><a href="https://huggingface.co/FastVideo/FastWan2.2-TI2V-5B-FullAttn-Diffusers" target="_blank" rel="noopener noreferrer">Model repository ↗</a> · <a href="https://huggingface.co/spaces/callernode/ai_video" target="_blank" rel="noopener noreferrer">Hosted Space ↗</a></div>
       </div>
       <div class="notice">${am ? "Hugging Face ነፃ መለያ ZeroGPU በቀን 5 ደቂቃ ያህል የGPU ጊዜ ይሰጣል፤ anonymous ጥያቄዎች 2 ደቂቃ ያህል ናቸው። ይህ የquota ገደብ ነው፣ unlimited አይደለም።" : "Hugging Face documents about 5 minutes/day of ZeroGPU for free accounts and about 2 minutes/day for anonymous users. This is a quota, not unlimited compute."}</div>
       <p class="muted">${am ? "የSpace አገልግሎት ሊቆም፣ queue ሊኖር ወይም quota ሊሞላ ይችላል። ውጤቱን አውርደህ በራስህ መሣሪያ ላይ አስቀምጥ።" : "Spaces can sleep, queue requests or exhaust quota. Download outputs to keep them on your own device."}</p>
@@ -156,7 +183,7 @@ export function renderCloudMediaLab(lang = "am", project = {}) {
   `;
 }
 
-export function bindCloudMediaLab(root, { language = "am", toast = () => {}, project = null, onChange = () => {} } = {}) {
+export function bindCloudMediaLab(root, { language = "am", toast = () => {}, project = null, onChange = () => {}, onAddToEditor = null } = {}) {
   const $ = selector => root.querySelector(selector);
   const mode = $("#cloudMode");
   const token = $("#cloudToken");
@@ -209,8 +236,9 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
     $("#cloudModeInfo").textContent = providerText(mode.value, language);
     $("#cloudImageSizeWrap").hidden = video;
     $("#cloudVideoDurationWrap").hidden = !video;
+    $("#cloudVideoRatioWrap").hidden = !video;
     $("#cloudImageUploadWrap").hidden = !video;
-    $("#cloudImageUploadWrap").querySelector("input").required = video;
+    $("#cloudImageUploadWrap").querySelector("input").required = false;
     $("#cloudGenerate").textContent = video ? (am ? "✦ ቪዲዮ ፍጠር" : "✦ Generate video") : (am ? "✦ ምስል ፍጠር" : "✦ Generate image");
     $("#cloudConnectionBadge").textContent = am ? "ሞዴል ይምረጡ" : "Select a model";
     $("#cloudConnectionBadge").className = "tag warn";
@@ -251,10 +279,6 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
     const selectedMode = mode.value;
     const provider = getProvider(selectedMode);
     const source = $("#cloudSourceImage").files[0];
-    if (selectedMode === "video" && !source) {
-      setStatus(am ? "ለVideo መነሻ ምስል ጫን።" : "Upload a source image for video generation.", "danger");
-      return;
-    }
     if (source && source.size > 10 * 1024 * 1024) {
       setStatus(am ? "ምስሉ ከ10MB በላይ ነው።" : "Image exceeds the 10 MB upload limit.", "danger");
       return;
@@ -273,8 +297,12 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
         inputs = [prompt.value.trim(), value, false, size, size, 4];
       } else {
         const { handle_file } = await loadGradioClient();
-        const file = await handle_file(source);
-        inputs = [file, prompt.value.trim(), "blurry, distorted, flickering, inconsistent appearance, unnatural movement, low quality", Number($("#cloudDuration").value) || 1, 16, true];
+        const file = source ? await handle_file(source) : null;
+        const ratio = $("#cloudVideoRatio").value;
+        const dimensions = ratio === "landscape" ? [512, 896] : ratio === "square" ? [768, 768] : [896, 512];
+        const [height, width] = dimensions;
+        const negativePrompt = "blurry, distorted, flickering, inconsistent appearance, unnatural movement, low quality, text, subtitles, watermark";
+        inputs = [file, prompt.value.trim(), height, width, negativePrompt, Number($("#cloudDuration").value) || 2, 0, 4, value, false];
       }
       setProgress(12);
       setStatus(am ? "GPU queue ላይ ተልኳል። እባክህ ጠብቅ..." : "Submitted to the GPU queue. Please wait...");
@@ -300,13 +328,12 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
         throw new Error("Generation timed out after 10 minutes. Try again later.");
       }
       const result = await resultPromise;
-      const file = selectedMode === "image" ? findMediaFile(result?.data?.[0]) : findMediaFile(result?.data?.[1]);
+      const file = findGeneratedMedia(result);
       if (!file) {
         const textResult = result?.data?.[0];
         throw new Error(typeof textResult === "string" ? textResult.slice(0, 500) : "The Space returned no downloadable media file.");
       }
-      const rawUrl = file.url || file.path;
-      const fileUrl = rawUrl.startsWith("http://") || rawUrl.startsWith("https://") ? rawUrl : rawUrl.startsWith("/") ? new URL(rawUrl, provider.host).href : new URL("/gradio_api/file=" + rawUrl, provider.host).href;
+      const fileUrl = resolveCloudFileUrl(file, provider);
       output.innerHTML = "";
       if (file.mediaType === "video") {
         const video = document.createElement("video");
@@ -331,6 +358,35 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
       link.rel = "noopener noreferrer";
       link.textContent = am ? "↓ ውጤቱን አውርድ" : "↓ Download result";
       output.append(link);
+      if (typeof onAddToEditor === "function") {
+        const addButton = document.createElement("button");
+        addButton.type = "button";
+        addButton.className = "button button-ghost";
+        addButton.textContent = am ? "＋ ወደ Final Video Editor ላክ" : "＋ Send to Final Video Editor";
+        addButton.addEventListener("click", async () => {
+          addButton.disabled = true;
+          const originalLabel = addButton.textContent;
+          addButton.textContent = am ? "ወደ Editor በማስገባት ላይ..." : "Importing into editor...";
+          try {
+            const response = await fetch(fileUrl, { mode: "cors", credentials: "omit" });
+            if (!response.ok) throw new Error("The hosted media file could not be fetched (" + response.status + ").");
+            const blob = await response.blob();
+            if (!blob.size) throw new Error("The hosted Space returned an empty media file.");
+            const filename = file.mediaType === "video" ? "antenehe-ai-video.mp4" : "antenehe-ai-image.png";
+            await onAddToEditor(blob, filename, file.mediaType);
+            addButton.textContent = am ? "✓ ወደ Editor ተጨምሯል" : "✓ Added to editor";
+          } catch (error) {
+            addButton.textContent = originalLabel;
+            setStatus(
+              (am ? "ቀጥታ ወደ Editor ማስገባት አልተሳካም። ፋይሉን አውርድና Final Video Editor ውስጥ በእጅ አስገባ። " : "Direct editor import failed. Download the file and import it manually in Final Video Editor. ") + error.message,
+              "danger"
+            );
+          } finally {
+            addButton.disabled = false;
+          }
+        });
+        output.append(addButton);
+      }
       setProgress(100);
       setStatus(am ? "ማመንጨቱ ተጠናቋል። ውጤቱን አውርድ።" : "Generation complete. Download your output.", "good");
       toast(am ? "ውጤት ተፈጥሯል።" : "Generation completed.");

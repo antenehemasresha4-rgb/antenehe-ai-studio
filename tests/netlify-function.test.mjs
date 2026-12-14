@@ -49,7 +49,7 @@ test("movie AI endpoint proxies a bounded request and returns generated text", a
     assert.equal(url, "https://kenken999-gemma-4-e4b-it-gm.hf.space/v1/chat/completions");
     const payload = JSON.parse(options.body);
     assert.equal(payload.model, "gemma-4-e4b");
-    assert.equal(payload.max_tokens, 512);
+    assert.equal(payload.max_tokens, 2048);
     assert.equal(payload.messages[0].role, "system");
     return new Response(JSON.stringify({
       model: "gemma-4-e4b",
