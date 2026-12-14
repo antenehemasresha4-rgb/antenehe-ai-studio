@@ -56,6 +56,8 @@ test("Movie Studio screen is Amharic-first and exposes save/apply/download actio
   assert.match(page, /movieUseMedia/);
   assert.match(page, /Gemma 4 E4B/);
   assert.match(page, /OmniVoice/);
+  assert.match(page, /FLUX \/ LTX-Video/);
+  assert.doesNotMatch(page, /Wan2\\.2/);
 });
 
 test("movie page escapes project title in HTML", () => {
