@@ -70,6 +70,11 @@ The AI Media Lab and Audio Studio offer phone-first cloud generation through ins
 - The browser can generate without a local PC/GPU when the selected Hugging Face Space is running and the account has quota. A free Hugging Face account is documented with about 5 minutes/day of ZeroGPU time; anonymous use is about 2 minutes/day. Limits and Space availability can change. Inference Providers are pay-as-you-go and are not assumed to be free.
 - The token field is memory-only and cleared when the page is reloaded or the user taps Clear token. Use a read-only Hugging Face token, never a write token.
 - The app does not upload the complete studio database to Hugging Face. Each feature sends only its necessary context: the selected film-writing context to Gemma, prompt + source image to Media Lab, and narration text/reference audio or SFX prompt to Audio Studio.
+
+### Legacy ComfyUI workflow note
+
+The file `workflows/wan2.2-ti2v-5b-api.json` is a retained, optional legacy ComfyUI example for a local PC/GPU workflow. It is **not** the active AI Media Lab provider, is not called by the browser app, and requires the matching Wan2.2 model files and ComfyUI node versions to be installed locally. The active hosted video integration is LTX-Video 0.9.8 through the inspected Hugging Face Space. Do not confuse the legacy workflow filename or its model requirements with the current app's supported video provider.
+
 ## Current technical limits
 
 - AI Movie Creator uses a hosting-specific same-origin function: Netlify Functions for Netlify deployments and Cloudflare Pages Functions on the dedicated Cloudflare preview branch. Both proxy the community-hosted Gemma 4 E4B Space. Audio Studio sends Amharic voice-over text to an OmniVoice Amharic specialist and ambience/Foley prompts to MOSS-SoundEffect v2.0. Both audio Space workflows were source-inspected and are currently reported as RUNNING/ZeroGPU, but live end-to-end Android generation and pronunciation/audio quality are not yet accepted. The remote model can queue, sleep or time out; Amharic spelling, cultural accuracy and dialogue quality require human review. The Space was inspected in source but not yet proven end-to-end through the user's protected Netlify deploy. AI Media Lab uses FLUX.1 Schnell for text-to-image and LTX-Video 0.9.8 13B distilled for text/image-to-video. A real 2-second portrait LTX Space smoke test has succeeded, but generation through the app UI, provider-to-Editor transfer and Android MP4 export still require acceptance testing.
@@ -80,7 +85,7 @@ The AI Media Lab and Audio Studio offer phone-first cloud generation through ins
 
 ## Local development and tests
 
-Requires Node.js 20+.
+Requires Node.js 22+ (matches the `engines.node` requirement in `package.json`).
 
 ```bash
 npm test
