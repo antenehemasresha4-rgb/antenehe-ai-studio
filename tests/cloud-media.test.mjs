@@ -22,7 +22,8 @@ test("cloud providers point to the inspected public Hugging Face Spaces", () => 
   assert.equal(getProviderApi("image"), "/infer");
   assert.equal(getProvider("video").host, "https://shimti-shimti-ltx-video.hf.space");
   const page = renderCloudMediaLab("en", {});
-  assert.match(page, /LTX-Video Text \/ Image-to-Video/);
+  assert.match(page, /LTX-Video \(quota-limited fallback\)/);
+  assert.match(page, /Primary free video path: Kaggle Film Factory/);
   assert.doesNotMatch(page, /Wan2\\.2/);
   assert.equal(getProvider("unknown"), null);
 });
