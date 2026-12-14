@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-const notebookPath = path.join(process.cwd(), "kaggle", "Antenehe_AI_STUDIO_Film_Factory.ipynb");
+const notebookPath = path.join(process.cwd(), "kaggle", "antenehe_film_factory.ipynb");
 const notebook = JSON.parse(fs.readFileSync(notebookPath, "utf8"));
 if (notebook.nbformat !== 4 || !Array.isArray(notebook.cells)) {
   throw new Error("Kaggle notebook must be a valid nbformat 4 document.");
@@ -18,7 +18,8 @@ const required = [
   "storyboard-prompts.csv",
   "MAX_SHOTS",
   "final.mp4",
-  "make_archive",
+  "OmniVoice",
+  "antenehe-kaggle-result.zip",
   "imageio_ffmpeg.get_ffmpeg_exe()"
 ];
 for (const token of required) {
