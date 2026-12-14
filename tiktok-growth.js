@@ -306,13 +306,13 @@ function parseCsv(text) {
 export function parseVideoCsv(text) {
   const rows = parseCsv(text);
   if (rows.length < 2) return [];
-  const header = rows[0].map(v => v.trim().toLowerCase().replace(/[\s_-]+/g, ""));
+  const header = rows[0].map(v => v.trim().toLowerCase().replace(/[^a-z0-9]/g, ""));
   const aliases = {
-    date: ["date", "postdate", "publishedat", "published"],
-    caption: ["caption", "hook", "title", "text"],
-    url: ["url", "videourl", "link"],
-    duration: ["duration", "durationseconds", "seconds"],
-    views: ["views", "videoviews"],
+    date: ["date", "postdate", "publishedat", "published", "publisheddate", "publishingdate", "publishedtime", "datepublished", "datetime"],
+    caption: ["caption", "hook", "title", "text", "description", "videodescription", "posttext"],
+    url: ["url", "videourl", "link", "permalink", "posturl"],
+    duration: ["duration", "durationseconds", "seconds", "videoduration", "videolengthseconds"],
+    views: ["views", "videoviews", "viewcount", "totalviews"],
     likes: ["likes"],
     comments: ["comments"],
     shares: ["shares"],
