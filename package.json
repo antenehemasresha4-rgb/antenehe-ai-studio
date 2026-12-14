@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test",
-    "check": "node --check app.js && node --check core.js && node --check cloud-media-lab.js && node --check movie-studio.js && node --check audio-studio.js && node --check video-editor.js && node --check src/worker.js && node --check src/hold-worker.js && node --check functions/api/movie-ai.js && node --check netlify/functions/movie-ai.mjs && node --check kaggle-bridge.js && node --check sample-film.js && node --check tiktok-growth.js && node --check scripts/responsive-qa.mjs && node --check scripts/growth-e2e.mjs",
+    "check": "node --check app.js && node --check core.js && node --check cloud-media-lab.js && node --check movie-studio.js && node --check audio-studio.js && node --check video-editor.js && node --check src/worker.js && node --check src/hold-worker.js && node --check functions/api/movie-ai.js && node --check netlify/functions/movie-ai.mjs && node --check kaggle-bridge.js && node --check sample-film.js && node --check tiktok-growth.js && node --check scripts/responsive-qa.mjs && node --check scripts/growth-e2e.mjs && node scripts/kaggle-notebook-qa.mjs",
     "build": "node scripts/build.mjs",
     "test:browser": "node scripts/responsive-qa.mjs",
     "test:growth": "node scripts/growth-e2e.mjs"
