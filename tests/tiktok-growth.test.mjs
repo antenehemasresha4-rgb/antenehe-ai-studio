@@ -115,7 +115,19 @@ test("content plans preserve explicit owner approval and UI states the publishin
     plans: [{ date: "2026-12-20", hook: "ህልውና", status: "approved" }]
   });
   assert.equal(state.plans[0].status, "approved");
-  const page = renderTikTokGrowth("am");
-  assert.match(page, /በባለቤቱ የተፈቀደ/);
-  assert.match(page, /ግልጽ ማጽደቅ/);
+  const original = globalThis.localStorage;
+  globalThis.localStorage = {
+    getItem: () => JSON.stringify({
+      version: 1, handle: "@antenehe_", weeklyReports: [], videos: [],
+      plans: [{ date: "2026-12-20", hook: "ህልውና", status: "approved" }]
+    })
+  };
+  try {
+    const page = renderTikTokGrowth("am");
+    assert.match(page, /በባለቤቱ የተፈቀደ/);
+    assert.match(page, /ግልጽ ማጽደቅ/);
+  } finally {
+    if (original === undefined) delete globalThis.localStorage;
+    else globalThis.localStorage = original;
+  }
 });
