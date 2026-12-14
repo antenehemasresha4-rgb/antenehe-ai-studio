@@ -24,7 +24,7 @@ export function buildStoryboardCsv(project) {
         scene.time || "",
         item.frame || "",
         item.visual || "",
-        item.generationPrompt || item.promptEnglish || item.promptEn || item.prompt || item.visual || "",
+        item.promptEnglish || item.promptEn || item.generationPrompt || item.prompt || item.visual || "",
         item.camera || "",
         item.lighting || "",
         item.continuity || ""
