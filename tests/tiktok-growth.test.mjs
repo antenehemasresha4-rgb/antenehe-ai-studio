@@ -92,3 +92,19 @@ test("dashboard escapes imported video captions instead of rendering executable 
     else globalThis.localStorage = original;
   }
 });
+
+
+test("CSV import maps common Metricool-style published date and description headers", () => {
+  const csv = [
+    "Published date,Description,Video URL,Duration (seconds),Video views,Likes,Comments,Shares",
+    '2026-11-30T18:07:20+03:00,"#CapCut",https://www.tiktok.com/@antenehe_/video/7714027682790460679,32,220,18,1,1'
+  ].join("\n");
+  const [video] = parseVideoCsv(csv);
+  assert.equal(video.date, "2026-11-30");
+  assert.equal(video.caption, "#CapCut");
+  assert.equal(video.views, 220);
+  assert.equal(video.duration, 32);
+  assert.equal(video.likes, 18);
+  assert.equal(video.comments, 1);
+  assert.equal(video.shares, 1);
+});
