@@ -63,7 +63,7 @@ test("sanitizer fixes account scope and excludes invalid or oversized records", 
     handle: "@someone_else",
     weeklyReports: [{ weekEnd: "2026-02-31", views: 4 }, { weekEnd: "not-a-date", views: 7 }],
     videos: [{ date: "2026-12-10", caption: "<script>alert(1)</script>", views: -20 }],
-    plans: [{ date: "2026-12-10", hook: "hook", pillar: "unknown", format: "unknown", status: "approved" }]
+    plans: [{ date: "2026-12-10", hook: "hook", pillar: "unknown", format: "unknown", status: "owner-published-without-approval" }]
   });
   assert.equal(state.handle, "@antenehe_");
   assert.equal(state.weeklyReports.length, 0);
