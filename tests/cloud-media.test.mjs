@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   getProvider,
+  buildLtxVideoInputs,
   validateCloudPrompt,
   findMediaFile,
   findGeneratedMedia,
@@ -61,4 +62,24 @@ test("mobile media page includes token safety notice and cloud modes", () => {
   assert.match(page, /cloudSourceImage/);
   assert.match(page, /cloudVideoRatio/);
   assert.match(page, /text-to-video/i);
+});
+
+test("LTX video input mapping uses the verified Gradio signature and portrait dimensions", () => {
+  const inputs = buildLtxVideoInputs({ prompt: "cinematic test", ratio: "portrait", duration: 2, seed: 42 });
+  assert.equal(inputs.length, 13);
+  assert.equal(inputs[0], "cinematic test");
+  assert.equal(inputs[2], "");
+  assert.equal(inputs[4], 704);
+  assert.equal(inputs[5], 512);
+  assert.equal(inputs[6], "text-to-video");
+  assert.equal(inputs[7], 2);
+  assert.equal(inputs[8], 9);
+  assert.equal(inputs[9], 42);
+  const imageInputs = buildLtxVideoInputs({ prompt: "animate", sourceFile: "/tmp/start.png", ratio: "landscape", duration: 99, seed: -1 });
+  assert.equal(imageInputs[2], "/tmp/start.png");
+  assert.equal(imageInputs[4], 512);
+  assert.equal(imageInputs[5], 896);
+  assert.equal(imageInputs[6], "image-to-video");
+  assert.equal(imageInputs[7], 8.5);
+  assert.equal(imageInputs[9], 0);
 });
