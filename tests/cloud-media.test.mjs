@@ -28,14 +28,14 @@ test("media file paths resolve through Gradio's file route on the trusted Space"
   const provider = getProvider("video");
   assert.equal(
     resolveCloudFileUrl({ path: "/tmp/generated.mp4" }, provider),
-    "https://callernode-ai-video.hf.space/gradio_api/file=%2Ftmp%2Fgenerated.mp4"
+    "https://shimti-shimti-ltx-video.hf.space/gradio_api/file=%2Ftmp%2Fgenerated.mp4"
   );
   assert.throws(
     () => resolveCloudFileUrl({ url: "https://evil.example/file.mp4" }, provider),
     /trusted HTTPS Hugging Face hosts/i
   );
   assert.throws(
-    () => resolveCloudFileUrl({ url: "http://callernode-ai-video.hf.space/file.mp4" }, provider),
+    () => resolveCloudFileUrl({ url: "http://shimti-shimti-ltx-video.hf.space/file.mp4" }, provider),
     /trusted HTTPS Hugging Face hosts/i
   );
 });
@@ -57,7 +57,7 @@ test("mobile media page includes token safety notice and cloud modes", () => {
   assert.match(page, /cloudToken/);
   assert.match(page, /localStorage/);
   assert.match(page, /FLUX\.1 Schnell/);
-  assert.match(page, /Wan2\.2 TI2V-5B/);
+  assert.match(page, /LTX-Video/);
   assert.match(page, /cloudSourceImage/);
   assert.match(page, /cloudVideoRatio/);
   assert.match(page, /text-to-video/i);
