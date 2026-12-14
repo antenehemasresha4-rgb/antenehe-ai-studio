@@ -43,7 +43,7 @@ export function getProvider(mode) {
 }
 
 export function buildLtxVideoInputs({ prompt, sourceFile = "", ratio = "portrait", duration = 2, seed = 42 } = {}) {
-  const dimensions = ratio === "landscape" ? [512, 896] : ratio === "square" ? [512, 512] : [704, 512];
+  const dimensions = ratio === "landscape" ? [512, 896] : ratio === "square" ? [512, 512] : [896, 512];
   const [height, width] = dimensions;
   const negativePrompt = "blurry, jittery, distorted face, inconsistent appearance, unnatural movement, low quality, text, subtitles, watermark, flicker";
   return [
