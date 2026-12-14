@@ -50,6 +50,7 @@ test("cloud prompt validation trims whitespace and enforces a size cap", () => {
 test("media output discovery finds nested Gradio image and video file records", () => {
   assert.equal(findMediaFile({ data: [{ url: "https://cdn.example/image.png", mime_type: "image/png" }] }).mediaType, "image");
   assert.equal(findMediaFile({ data: [{ video: { path: "/tmp/result.mp4", mime_type: "video/mp4" } }] }).mediaType, "video");
+  assert.equal(findMediaFile({ path: "/tmp/result-no-mime.mp4" }).mediaType, "video");
   assert.equal(findMediaFile({ data: ["no media here"] }), null);
 });
 
