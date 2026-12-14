@@ -21,6 +21,9 @@ test("cloud providers point to the inspected public Hugging Face Spaces", () => 
   assert.equal(getProviderApi("video", { hasSourceImage: true }), "/image_to_video");
   assert.equal(getProviderApi("image"), "/infer");
   assert.equal(getProvider("video").host, "https://shimti-shimti-ltx-video.hf.space");
+  const page = renderCloudMediaLab("en", {});
+  assert.match(page, /LTX-Video Text \/ Image-to-Video/);
+  assert.doesNotMatch(page, /Wan2\\.2/);
   assert.equal(getProvider("unknown"), null);
 });
 
