@@ -94,7 +94,7 @@ export function findMediaFile(value, depth = 0) {
   if (typeof value.url === "string" || typeof value.path === "string") {
     const mime = String(value.mime_type ?? value.mimeType ?? "");
     const path = String(value.path ?? value.url ?? "");
-    const type = mime.startsWith("video/") || /\\.(mp4|webm|mov)(?:$|\\?)/i.test(path) ? "video" : "image";
+    const type = mime.startsWith("video/") || /\.(mp4|webm|mov)(?:$|\?)/i.test(path) ? "video" : "image";
     return { ...value, mediaType: type };
   }
   for (const item of Object.values(value)) {
