@@ -17,14 +17,23 @@ const required = [
   "WanPipeline.from_pretrained",
   "pipe.enable_model_cpu_offload()",
   "storyboard-prompts.csv",
-  "MAX_SHOTS",
+  "MAX_SHOTS = 1",
   "CHARACTER_LOCK",
   "OUTPUT_ORIENTATION",
   "torch.cuda.OutOfMemoryError",
   "final.mp4",
-  "ENABLE_AMHARIC_TTS",
+  "ENABLE_AMHARIC_TTS = False",
   "antenehe-kaggle-result.zip",
-  "imageio_ffmpeg.get_ffmpeg_exe()"
+  "imageio_ffmpeg.get_ffmpeg_exe()",
+  "torch.cuda.is_bf16_supported()",
+  "TEXT_ENCODER_FP32",
+  "adelay=",
+  "amix=inputs=",
+  "shot_starts",
+  "clip_path_for_shot",
+  "clips-current-run.txt",
+  "generation_prompt",
+  "u1200"
 ];
 for (const token of required) {
   if (!code.includes(token)) throw new Error("Kaggle notebook is missing required pipeline step: " + token);
@@ -32,8 +41,14 @@ for (const token of required) {
 if (!code.includes("archive.extractall(PROJECT_ROOT)") || !code.includes("(PROJECT_ROOT / member.filename).resolve()")) {
   throw new Error("Kaggle project ZIP extraction must include path traversal protection.");
 }
-if (!code.includes("concat_file.write_text")) {
-  throw new Error("Kaggle notebook is missing the FFmpeg concat manifest.");
+if (code.includes('row.get("visual_description_am")')) {
+  throw new Error("Wan prompt selection must not silently fall back to Amharic visual descriptions.");
+}
+if (code.includes('"apad[a]"') || code.includes('" -shortest"')) {
+  throw new Error("Legacy audio mux that truncates narration must not return.");
+}
+if (!code.includes("audio_end - video_duration") || !code.includes("stop_mode=clone")) {
+  throw new Error("Video must extend when the narration timeline is longer than the picture edit.");
 }
 const markdown = notebook.cells.filter(cell => cell.cell_type === "markdown").map(source).join("\n");
 if (!markdown.includes("not a persistent 24/7 API server") || !markdown.includes("Apache-2.0")) {
