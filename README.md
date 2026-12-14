@@ -172,7 +172,7 @@ The Studio includes a separate creator-operations workspace for **@antenehe_**.
 - Record weekly TikTok/Metricool KPI snapshots and compare the latest two reporting weeks.
 - Keep video-level metrics, including views, likes, comments, shares, and a calculated interaction-per-view rate.
 - Plan content by date, pillar, format, hook, CTA and editorial status. These statuses are internal planning labels only.
-- Export a complete JSON backup or export/import video rows as CSV. CSV import requires date, caption and views; optional columns are url, duration, likes, comments, shares and followersGained.
+- Export a complete JSON backup or export/import video rows as CSV. CSV import requires date, caption and views; it recognizes common aliases such as published date, description and video views. Optional columns include url, duration, likes, comments, shares and followersGained.
 - Growth data is stored separately in browser localStorage under the key antenehe-tiktok-growth-v1; it does not modify film-project IndexedDB data.
 
 **Connection and publishing boundary:** the in-app Growth Center remains local-first and does not call TikTok or Metricool APIs; it does not publish, schedule, approve, edit or delete posts. Analytics can be imported manually from Metricool/TikTok or reviewed through the separately connected Metricool integration in ChatGPT. No TikTok content is released without the account owner's explicit approval.
