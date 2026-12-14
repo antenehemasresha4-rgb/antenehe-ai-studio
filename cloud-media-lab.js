@@ -10,7 +10,8 @@ const PROVIDERS = {
   },
   video: {
     id: "Shimti/shimti-ltx-video",
-    api: "/generate",
+    api: "/text_to_video",
+    imageApi: "/image_to_video",
     title: "LTX-Video",
     host: "https://shimti-shimti-ltx-video.hf.space",
     mode: "Text / Image to Video",
@@ -40,6 +41,12 @@ export function validateCloudPrompt(value) {
 
 export function getProvider(mode) {
   return PROVIDERS[mode] ?? null;
+}
+
+export function getProviderApi(mode, { hasSourceImage = false } = {}) {
+  const provider = getProvider(mode);
+  if (!provider) return null;
+  return mode === "video" && hasSourceImage ? provider.imageApi : provider.api;
 }
 
 export function buildLtxVideoInputs({ prompt, sourceFile = "", ratio = "portrait", duration = 2, seed = 42 } = {}) {
@@ -311,7 +318,7 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
       } else {
         const { handle_file } = await loadGradioClient();
         const file = source ? await handle_file(source) : "";
-        // Shimti LTX Gradio /generate signature, covered by unit tests.
+        // The Space exposes separate text_to_video and image_to_video API routes.
         inputs = buildLtxVideoInputs({
           prompt: prompt.value,
           sourceFile: file,
@@ -322,7 +329,8 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
       }
       setProgress(12);
       setStatus(am ? "GPU queue ላይ ተልኳል። እባክህ ጠብቅ..." : "Submitted to the GPU queue. Please wait...");
-      const job = client.submit(provider.api, inputs);
+      const apiName = getProviderApi(selectedMode, { hasSourceImage: selectedMode === "video" && Boolean(source) });
+      const job = client.submit(apiName, inputs);
       const resultPromise = job.result();
       let elapsed = 0;
       let finished = false;
