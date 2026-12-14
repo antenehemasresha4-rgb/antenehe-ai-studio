@@ -12,9 +12,9 @@ import {
 test("cloud providers point to the inspected public Hugging Face Spaces", () => {
   assert.equal(getProvider("image").id, "AhmedAbdelrazik/FLUX.1-schnell");
   assert.equal(getProvider("image").api, "/infer");
-  assert.equal(getProvider("video").id, "callernode/ai_video");
-  assert.equal(getProvider("video").api, "/generate_video");
-  assert.equal(getProvider("video").host, "https://callernode-ai-video.hf.space");
+  assert.equal(getProvider("video").id, "Shimti/shimti-ltx-video");
+  assert.equal(getProvider("video").api, "/generate");
+  assert.equal(getProvider("video").host, "https://shimti-shimti-ltx-video.hf.space");
   assert.equal(getProvider("unknown"), null);
 });
 
