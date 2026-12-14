@@ -108,3 +108,14 @@ test("CSV import maps common Metricool-style published date and description head
   assert.equal(video.comments, 1);
   assert.equal(video.shares, 1);
 });
+
+
+test("content plans preserve explicit owner approval and UI states the publishing gate", () => {
+  const state = sanitizeGrowthState({
+    plans: [{ date: "2026-12-20", hook: "ህልውና", status: "approved" }]
+  });
+  assert.equal(state.plans[0].status, "approved");
+  const page = renderTikTokGrowth("am");
+  assert.match(page, /በባለቤቱ የተፈቀደ/);
+  assert.match(page, /ግልጽ ማጽደቅ/);
+});
