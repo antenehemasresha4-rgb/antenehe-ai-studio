@@ -42,6 +42,19 @@ export function getProvider(mode) {
   return PROVIDERS[mode] ?? null;
 }
 
+export function buildLtxVideoInputs({ prompt, sourceFile = "", ratio = "portrait", duration = 2, seed = 42 } = {}) {
+  const dimensions = ratio === "landscape" ? [512, 896] : ratio === "square" ? [512, 512] : [704, 512];
+  const [height, width] = dimensions;
+  const negativePrompt = "blurry, jittery, distorted face, inconsistent appearance, unnatural movement, low quality, text, subtitles, watermark, flicker";
+  return [
+    String(prompt || "").trim(), negativePrompt, sourceFile || "", "",
+    height, width, sourceFile ? "image-to-video" : "text-to-video",
+    Math.max(0.3, Math.min(8.5, Number(duration) || 2)), 9,
+    Math.max(0, Math.min(2147483647, Math.trunc(Number(seed) || 0))),
+    false, 1, false
+  ];
+}
+
 export function findGeneratedMedia(result) {
   const firstOutput = Array.isArray(result?.data) ? result.data[0] : result?.data;
   return findMediaFile(firstOutput) || findMediaFile(result?.data);
@@ -298,20 +311,14 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
       } else {
         const { handle_file } = await loadGradioClient();
         const file = source ? await handle_file(source) : "";
-        const ratio = $("#cloudVideoRatio").value;
-        const dimensions = ratio === "landscape" ? [512, 896] : ratio === "square" ? [512, 512] : [704, 512];
-        const [height, width] = dimensions;
-        const negativePrompt = "blurry, jittery, distorted face, inconsistent appearance, unnatural movement, low quality, text, subtitles, watermark, flicker";
-        const duration = Math.max(0.3, Math.min(8.5, Number($("#cloudDuration").value) || 2));
-        // Shimti LTX Gradio /generate signature:
-        // prompt, negative_prompt, input_image_filepath, input_video_filepath,
-        // height_ui, width_ui, mode, duration_ui, ui_frames_to_use,
-        // seed_ui, randomize_seed, ui_guidance_scale, improve_texture_flag
-        inputs = [
-          prompt.value.trim(), negativePrompt, file, "",
-          height, width, source ? "image-to-video" : "text-to-video",
-          duration, 9, value, false, 1, false
-        ];
+        // Shimti LTX Gradio /generate signature, covered by unit tests.
+        inputs = buildLtxVideoInputs({
+          prompt: prompt.value,
+          sourceFile: file,
+          ratio: $("#cloudVideoRatio").value,
+          duration: $("#cloudDuration").value,
+          seed: value
+        });
       }
       setProgress(12);
       setStatus(am ? "GPU queue ላይ ተልኳል። እባክህ ጠብቅ..." : "Submitted to the GPU queue. Please wait...");
