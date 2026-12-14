@@ -100,7 +100,7 @@ export function renderAudioStudio(language = "am", project = {}) {
   `;
 }
 
-function findAudioPayload(value, depth = 0) {
+export function findAudioPayload(value, depth = 0) {
   if (value == null || depth > 7) return null;
   if (value instanceof Blob) return { blob: value };
   if (Array.isArray(value)) {
@@ -138,7 +138,10 @@ function findAudioPayload(value, depth = 0) {
   return null;
 }
 
-function wavBlob(sampleRate, input) {
+export function wavBlob(sampleRate, input) {
+  if (!Number.isInteger(sampleRate) || sampleRate < 8000 || sampleRate > 192000) {
+    throw new Error("Invalid audio sample rate.");
+  }
   const channels = Array.isArray(input?.[0]) ? input : [input];
   const channelCount = Math.max(1, Math.min(2, channels.length));
   const frames = Math.min(...channels.slice(0, channelCount).map(channel => channel.length));
