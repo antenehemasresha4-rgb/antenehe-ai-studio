@@ -59,6 +59,8 @@ const TEXT = {
     ready: "ዝግጁ",
     posted: "ተለቋል",
     review: "ለግምገማ",
+    approved: "በባለቤቱ የተፈቀደ",
+    approvalGate: "ከTikTok ላይ ከመልቀቅ በፊት የመለያው ባለቤት ግልጽ ማጽደቅ ያስፈልጋል።",
     delete: "አስወግድ",
     saved: "ተቀምጧል",
     imported: "ተመጥኖ ገብቷል",
@@ -138,7 +140,9 @@ const TEXT = {
     planned: "Planned",
     ready: "Ready",
     posted: "Posted",
-    review: "Review",
+    review: "Needs approval",
+    approved: "Owner approved",
+    approvalGate: "Explicit account-owner approval is required before anything is published to TikTok.",
     delete: "Remove",
     saved: "Saved",
     imported: "Imported",
@@ -228,7 +232,7 @@ function cleanVideo(item) {
 function cleanPlan(item) {
   const allowedPillars = ["existence", "death", "humor", "story", "question"];
   const allowedFormats = ["talking", "cinematic", "text", "story", "reply"];
-  const allowedStatuses = ["planned", "ready", "posted", "review"];
+  const allowedStatuses = ["planned", "ready", "review", "approved", "posted"];
   return {
     id: safeString(item?.id, 100) || safeId(),
     date: validDate(item?.date),
@@ -488,7 +492,7 @@ function plansList(state, t) {
     '<article class="growth-plan"><div class="growth-plan-main"><div class="growth-plan-meta"><b>' + escapeHtml(plan.date) + '</b><span>' + labelForPillar(plan.pillar, t) + ' · ' + escapeHtml(plan.format) + '</span></div>' +
     '<p>' + escapeHtml(plan.hook) + '</p><small>' + escapeHtml(plan.cta) + '</small></div>' +
     '<div class="growth-plan-actions"><select aria-label="' + t.status + '" data-growth-status="' + escapeHtml(plan.id) + '">' +
-    [["planned", t.planned], ["ready", t.ready], ["posted", t.posted], ["review", t.review]].map(([v, l]) => '<option value="' + v + '"' + (plan.status === v ? " selected" : "") + '>' + l + '</option>').join("") +
+    [["planned", t.planned], ["ready", t.ready], ["review", t.review], ["approved", t.approved], ["posted", t.posted]].map(([v, l]) => '<option value="' + v + '"' + (plan.status === v ? " selected" : "") + '>' + l + '</option>').join("") +
     '</select><button class="button button-small button-ghost" type="button" data-growth-delete="plan" data-id="' + escapeHtml(plan.id) + '">' + t.delete + '</button></div></article>'
   ).join("") + '</div>';
 }
@@ -520,7 +524,7 @@ export function renderTikTokGrowth(language = "am") {
   const state = readState();
   return '<div class="page-head"><div><div class="eyebrow">' + t.kicker + '</div><h1>' + t.title + '</h1><p>' + t.subtitle + '</p></div>' +
     '<div class="head-actions"><span class="growth-chip">' + t.account + ': <b>@antenehe_</b></span></div></div>' +
-    '<div class="growth-notice"><strong>' + t.account + ' — @antenehe_</strong><p>' + t.privacy + '</p></div>' +
+    '<div class="growth-notice"><strong>' + t.account + ' — @antenehe_</strong><p>' + t.privacy + '</p><p>' + t.approvalGate + '</p></div>' +
     reportDashboard(state, t) +
     '<div class="growth-work-grid">' + renderWeeklyForm(t) + renderVideoForm(t) + '</div>' +
     '<section class="growth-section"><div class="growth-section-head"><h2>' + t.recordedVideos + '</h2><span class="growth-chip">' + state.videos.length + '</span></div>' +
