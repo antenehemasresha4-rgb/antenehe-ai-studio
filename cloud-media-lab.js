@@ -9,13 +9,13 @@ const PROVIDERS = {
     url: "https://huggingface.co/spaces/AhmedAbdelrazik/FLUX.1-schnell"
   },
   video: {
-    id: "callernode/ai_video",
-    api: "/generate_video",
-    title: "Wan2.2 TI2V-5B",
-    host: "https://callernode-ai-video.hf.space",
+    id: "Shimti/shimti-ltx-video",
+    api: "/generate",
+    title: "LTX-Video",
+    host: "https://shimti-shimti-ltx-video.hf.space",
     mode: "Text / Image to Video",
-    license: "Apache-2.0 model weights · community Space",
-    url: "https://huggingface.co/spaces/callernode/ai_video"
+    license: "Hosted community Space · verify model card terms before commercial use",
+    url: "https://huggingface.co/spaces/Shimti/shimti-ltx-video"
   }
 };
 
@@ -111,8 +111,8 @@ export async function loadGradioClient() {
 function providerText(mode, lang) {
   if (mode === "video") {
     return lang === "am"
-      ? "Wan2.2 TI2V-5B · ከጽሑፍ ወይም ከመነሻ ምስል አጭር ቪዲዮ ይፈጥራል።"
-      : "Wan2.2 TI2V-5B · short text-to-video or image-to-video clips. A start image is optional.";
+      ? "LTX-Video · ከጽሑፍ ወይም ከመነሻ ምስል አጭር ቪዲዮ ይፈጥራል።"
+      : "LTX-Video · short text-to-video or image-to-video clips. A start image is optional.";
   }
   return lang === "am"
     ? "FLUX.1 Schnell · ከጽሑፍ ወደ ምስል። 1024×1024 በ4 steps ይጀምራል።"
@@ -174,7 +174,7 @@ export function renderCloudMediaLab(lang = "am", project = {}) {
       <div class="panel-head"><h2>Open models & usage</h2><span class="tag info">Free quota varies</span></div>
       <div class="grid grid-2">
         <div class="tool-card"><h3>FLUX.1 Schnell · Text to Image</h3><p>Apache-2.0 model weights. The hosted Space wrapper is MIT. 12B model; image generation runs on the Space owner's ZeroGPU.</p><a href="https://huggingface.co/black-forest-labs/FLUX.1-schnell" target="_blank" rel="noopener noreferrer">Official model card ↗</a> · <a href="https://huggingface.co/spaces/AhmedAbdelrazik/FLUX.1-schnell" target="_blank" rel="noopener noreferrer">Hosted Space ↗</a></div>
-        <div class="tool-card"><h3>Wan2.2 TI2V-5B · Text / Image to Video</h3><p>Apache-2.0 model weights. The integrated community Space currently reports a running ZeroGPU service; availability and free quota can change.</p><a href="https://huggingface.co/FastVideo/FastWan2.2-TI2V-5B-FullAttn-Diffusers" target="_blank" rel="noopener noreferrer">Model repository ↗</a> · <a href="https://huggingface.co/spaces/callernode/ai_video" target="_blank" rel="noopener noreferrer">Hosted Space ↗</a></div>
+        <div class="tool-card"><h3>LTX-Video · Text / Image to Video</h3><p>Apache-2.0 model weights. The integrated community Space currently reports a running ZeroGPU service; availability and free quota can change.</p><a href="https://huggingface.co/spaces/Shimti/shimti-ltx-video" target="_blank" rel="noopener noreferrer">Model repository ↗</a> · <a href="https://huggingface.co/spaces/Shimti/shimti-ltx-video" target="_blank" rel="noopener noreferrer">Hosted Space ↗</a></div>
       </div>
       <div class="notice">${am ? "Hugging Face ነፃ መለያ ZeroGPU በቀን 5 ደቂቃ ያህል የGPU ጊዜ ይሰጣል፤ anonymous ጥያቄዎች 2 ደቂቃ ያህል ናቸው። ይህ የquota ገደብ ነው፣ unlimited አይደለም።" : "Hugging Face documents about 5 minutes/day of ZeroGPU for free accounts and about 2 minutes/day for anonymous users. This is a quota, not unlimited compute."}</div>
       <p class="muted">${am ? "የSpace አገልግሎት ሊቆም፣ queue ሊኖር ወይም quota ሊሞላ ይችላል። ውጤቱን አውርደህ በራስህ መሣሪያ ላይ አስቀምጥ።" : "Spaces can sleep, queue requests or exhaust quota. Download outputs to keep them on your own device."}</p>
@@ -297,12 +297,21 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
         inputs = [prompt.value.trim(), value, false, size, size, 4];
       } else {
         const { handle_file } = await loadGradioClient();
-        const file = source ? await handle_file(source) : null;
+        const file = source ? await handle_file(source) : "";
         const ratio = $("#cloudVideoRatio").value;
-        const dimensions = ratio === "landscape" ? [512, 896] : ratio === "square" ? [768, 768] : [896, 512];
+        const dimensions = ratio === "landscape" ? [512, 896] : ratio === "square" ? [512, 512] : [704, 512];
         const [height, width] = dimensions;
-        const negativePrompt = "blurry, distorted, flickering, inconsistent appearance, unnatural movement, low quality, text, subtitles, watermark";
-        inputs = [file, prompt.value.trim(), height, width, negativePrompt, Number($("#cloudDuration").value) || 2, 0, 4, value, false];
+        const negativePrompt = "blurry, jittery, distorted face, inconsistent appearance, unnatural movement, low quality, text, subtitles, watermark, flicker";
+        const duration = Math.max(0.3, Math.min(8.5, Number($("#cloudDuration").value) || 2));
+        // Shimti LTX Gradio /generate signature:
+        // prompt, negative_prompt, input_image_filepath, input_video_filepath,
+        // height_ui, width_ui, mode, duration_ui, ui_frames_to_use,
+        // seed_ui, randomize_seed, ui_guidance_scale, improve_texture_flag
+        inputs = [
+          prompt.value.trim(), negativePrompt, file, "",
+          height, width, source ? "image-to-video" : "text-to-video",
+          duration, 9, value, false, 1, false
+        ];
       }
       setProgress(12);
       setStatus(am ? "GPU queue ላይ ተልኳል። እባክህ ጠብቅ..." : "Submitted to the GPU queue. Please wait...");
