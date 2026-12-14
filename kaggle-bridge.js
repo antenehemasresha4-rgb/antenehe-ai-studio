@@ -123,8 +123,8 @@ export function renderKaggleBridge(language, project) {
   const storyboardCount = (project.records?.storyboards || []).length;
   const title = am ? "Kaggle AI Film Pipeline" : "Kaggle AI Film Pipeline";
   const description = am
-    ? "የፊልም ፕሮጀክትህን ለKaggle GPU Notebook አዘጋጅ፤ የተጠናቀቀ MP4-ን ወደ Final Video Editor መልስ።"
-    : "Package your film project for Kaggle GPU rendering, then bring the finished MP4 back into the Final Video Editor.";
+    ? "የፊልም ፕሮጀክትህን ለKaggle GPU Notebook አዘጋጅ፤ በነፃ Wan2.1 ሞዴል ክሊፖችን አመንጭ፣ final MP4-ን ወደ Final Video Editor መልስ።"
+    : "Export your project, download the Kaggle Film Factory notebook, render Wan2.1 clips on a free Kaggle GPU session, then import final.mp4 into the Final Video Editor.";
   return '<section class="panel" id="kaggleBridge"><div class="panel-head"><h2>▣ ' + title + '</h2><span class="tag good">Export / Import</span></div>' +
     '<p>' + description + '</p>' +
     '<div class="grid grid-3">' +
@@ -132,7 +132,7 @@ export function renderKaggleBridge(language, project) {
     '<div class="stat-card"><div class="stat-label">' + (am ? "Storyboard frames" : "Storyboard frames") + '</div><div class="stat-value">' + storyboardCount + '</div></div>' +
     '<div class="stat-card"><div class="stat-label">Target</div><div class="stat-value">30 min</div></div></div>' +
     '<div class="notice info">' + (am ? "ZIP ውስጥ ፕሮጀክት JSON፣ screenplay፣ scenes፣ storyboard prompts፣ voice lines እና subtitles ይካተታሉ። የስልክህ ውስጥ ያሉ ትላልቅ የሚዲያ ፋይሎች አይጫኑም።" : "The ZIP includes project JSON, screenplay, scenes, storyboard prompts, voice lines and subtitles. Large local media files are intentionally excluded.") + '</div>' +
-    '<div class="form-actions"><button class="button" type="button" id="kaggleExport">↓ ' + (am ? "Kaggle Project ZIP አውጣ" : "Export Kaggle Project ZIP") + '</button><button class="button button-ghost" type="button" id="kaggleOpenEditor">↗ ' + (am ? "Final Video Editor ክፈት" : "Open Final Video Editor") + '</button><a class="button button-ghost" href="https://www.kaggle.com/code" target="_blank" rel="noopener">Kaggle Notebooks ↗</a></div>' +
+    '<div class="form-actions"><button class="button" type="button" id="kaggleExport">↓ ' + (am ? "Kaggle Project ZIP አውጣ" : "Export Kaggle Project ZIP") + '</button><button class="button button-ghost" type="button" id="kaggleOpenEditor">↗ ' + (am ? "Final Video Editor ክፈት" : "Open Final Video Editor") + '</button><a class="button button-ghost" href="https://raw.githubusercontent.com/antenehemasresha4-rgb/antenehe-ai-studio/feature/platinum-film-studio-v1/kaggle/Antenehe_AI_STUDIO_Film_Factory.ipynb" target="_blank" rel="noopener noreferrer">↓ Download Kaggle Notebook</a><a class="button button-ghost" href="https://www.kaggle.com/code" target="_blank" rel="noopener noreferrer">Open Kaggle ↗</a></div>' +
     '<p class="tiny" id="kaggleBridgeStatus">' + (am ? "የKaggle ውጤት final.mp4 እንደሚወርድ ካደረግክ በኋላ Final Video Editor → Add media በመጠቀም ወደ Studio አስገባ።" : "After downloading final.mp4 from Kaggle, open Final Video Editor and use Add media to import it.") + '</p></section>';
 }
 
