@@ -148,3 +148,22 @@ test("mobile navigation has keyboard dismissal and accessible expanded state",()
  assert.ok(app.includes('if(event.key!=="Escape")return;'));
  assert.ok(app.includes('$("#sidebarBackdrop").onclick=()=>setNavOpen(false)'));
 });
+
+
+test("TikTok Growth Center is wired into the Studio, offline cache and production build", () => {
+ const growth=readFileSync(new URL("../tiktok-growth.js",import.meta.url),"utf8");
+ const worker=readFileSync(new URL("../sw.js",import.meta.url),"utf8");
+ const build=readFileSync(new URL("../scripts/build.mjs",import.meta.url),"utf8");
+ const pkg=JSON.parse(readFileSync(new URL("../package.json",import.meta.url),"utf8"));
+ assert.ok(html.includes('data-view="growth"'));
+ assert.ok(app.includes('growth:()=>renderTikTokGrowth(language)'));
+ assert.ok(app.includes('bindTikTokGrowth(app,{language,toast})'));
+ assert.ok(growth.includes('const STORAGE_KEY = "antenehe-tiktok-growth-v1"'));
+ assert.ok(growth.includes('handle: "@antenehe_"'));
+ assert.ok(growth.includes("parseVideoCsv"));
+ assert.ok(growth.includes("buildVideosCsv"));
+ assert.ok(worker.includes("./tiktok-growth.js"));
+ assert.ok(worker.includes("antenehe-studio-shell-v12"));
+ assert.ok(build.includes('"tiktok-growth.js"'));
+ assert.ok(pkg.scripts.check.includes("tiktok-growth.js"));
+});

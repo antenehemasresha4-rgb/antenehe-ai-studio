@@ -15,6 +15,7 @@ const files = [
   "video-editor.js",
   "kaggle-bridge.js",
   "sample-film.js",
+  "tiktok-growth.js",
   "manifest.json",
   "sw.js"
 ];

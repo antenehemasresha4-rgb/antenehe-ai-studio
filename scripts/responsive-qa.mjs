@@ -55,7 +55,7 @@ const viewports = [360, 390, 412, 768, 1024, 1440];
 const views = [
   "overview", "media", "director", "movie", "writers", "screenplay",
   "characters", "storyboard", "cinematography", "locations", "production",
-  "sound", "post", "vfx", "localization", "quality", "marketing", "finance", "settings"
+  "sound", "post", "vfx", "localization", "quality", "marketing", "finance", "growth", "settings"
 ];
 const results = { baseUrl, http: null, pwa: {}, sample: {}, viewports: [], themes: {}, navigation: {}, offline: false };
 
@@ -126,8 +126,18 @@ try {
   const singlePage = await singleContext.newPage();
   const singleErrors = [];
   const externalRequests = [];
-  singlePage.on("console", message => { if (message.type() === "error") singleErrors.push(message.text()); });
-  singlePage.on("pageerror", error => singleErrors.push(error.message));
+  const requestInitiators = [];
+  const singleCdp = await singleContext.newCDPSession(singlePage);
+  await singleCdp.send("Network.enable");
+  singleCdp.on("Network.requestWillBeSent", event => {
+    if (event.request.url.includes("Te") || event.request.url.includes("te")) {
+      requestInitiators.push({ url: event.request.url, type: event.type, initiator: event.initiator });
+    }
+  });
+  singlePage.on("console", message => { if (message.type() === "error") singleErrors.push({ text: message.text(), location: message.location() }); });
+  singlePage.on("pageerror", error => singleErrors.push(error.stack || error.message));
+  singlePage.on("requestfailed", request => singleErrors.push({ requestFailed: request.url(), error: request.failure()?.errorText || "unknown" }));
+  singlePage.on("response", response => { if (response.status() >= 400) singleErrors.push({ httpStatus: response.status(), url: response.url() }); });
   await singlePage.route("https://**/*", route => {
     externalRequests.push(route.request().url());
     return route.abort();
@@ -145,7 +155,7 @@ try {
   }));
   if (!singleInitial.appHtml.includes("page-head")) {
     console.error("SINGLE_FILE_DIAGNOSTIC", JSON.stringify({
-      ...singleInitial, singleErrors, externalRequests,
+      ...singleInitial, singleErrors, externalRequests, requestInitiators,
       htmlResponse: await singleResponse.text().then(text => ({ length: text.length, hasInlineApp: text.includes("const DB_NAME") || text.includes("antenehe-ai-studio"), start: text.slice(0, 500) }))
     }));
   }
