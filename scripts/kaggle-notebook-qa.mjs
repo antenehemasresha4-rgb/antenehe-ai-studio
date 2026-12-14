@@ -19,7 +19,7 @@ const pythonSyntax = spawnSync("python3", ["-c", [
   "        source = cell.get('source', '')",
   "        ast.parse(''.join(source) if isinstance(source, list) else str(source), filename=f'notebook-cell-{index}')",
   "print('All notebook Python cells parse successfully.')"
-].join("\\n")], { input: JSON.stringify(notebook), encoding: "utf8" });
+].join("\n")], { input: JSON.stringify(notebook), encoding: "utf8" });
 if (pythonSyntax.status !== 0) {
   throw new Error("Notebook Python syntax validation failed: " + (pythonSyntax.stderr || pythonSyntax.stdout));
 }
