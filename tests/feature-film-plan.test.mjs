@@ -41,3 +41,11 @@ test("CSV preserves Amharic and escapes commas and quotes", () => {
   assert.match(csv, /የፈተና ፊልም|A distinct cinematic shot prompt/);
   assert.ok(csv.includes("\r\n"));
 });
+
+test("duplicate prompts do not inflate feature-film coverage", () => {
+  const p = project(2);
+  p.records.storyboards[1].prompt = p.records.storyboards[0].prompt;
+  const plan = createFilmRenderPlan(p);
+  assert.equal(plan.availableStoryboardShots, 1);
+  assert.equal(plan.missingShots, 179);
+});
