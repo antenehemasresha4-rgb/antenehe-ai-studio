@@ -133,6 +133,10 @@ The Antenehe AI STUDIO application code is MIT licensed. Third-party models, dat
 - Advanced colour grading, multicam, keyframe automation, proxies and professional VFX remain outside this lightweight browser editor.
 
 
+## Feature-film runtime planner — 15-minute minimum target
+
+The Kaggle bridge now exports `render-plan.json` and `render-plan.csv`. At the default 5 seconds per generated shot, a 15-minute target requires 180 distinct storyboard prompts. The Studio reports the number of valid prompts, covered runtime and missing shots; duplicate prompts are not counted. The notebook keeps a two-shot validation mode by default. Full-film mode (`MAX_SHOTS = 0`) refuses to start unless the exported plan has enough distinct English prompts, checkpoints successful clips, and refuses to package a partial render as a completed feature film. Free Kaggle GPU quota may be insufficient for a full render in one session; increase the runtime budget only after checking the live quota and continue from checkpoints. The current five-scene sample film is a development sample, not a 15-minute production-ready script.
+
 ## Kaggle Cinema Production — v0.12.1
 
 The main Kaggle workflow moves video generation off the Android phone and into the user's own Kaggle Notebook session. The current primary engine is **LTX-Video 2B 0.9.8 Distilled**; the older Wan2.1 notebook is retained as a legacy fallback.
