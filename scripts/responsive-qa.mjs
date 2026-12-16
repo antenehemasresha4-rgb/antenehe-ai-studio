@@ -217,15 +217,14 @@ try {
     assert.deepEqual(routeErrors, [], `View rendering / overflow at ${width}px`);
   }
 
-  // AI Media Lab: verify high-quality video model selection without spending inference quota.
+  // AI Media Lab: verify the single currently configured hosted video engine without spending inference quota.
   await page.setViewportSize({ width: 390, height: 844 });
   await page.locator('.nav-item[data-view="media"]').evaluate(element => element.click());
   await page.waitForSelector("#app #cloudMode");
   await page.locator("#cloudMode").selectOption("video");
   await page.waitForFunction(() => !document.querySelector("#cloudVideoEngineWrap")?.hidden);
   results.videoGeneration = await page.evaluate(() => ({
-    defaultEngine: document.querySelector("#cloudVideoEngine")?.value,
-    ltxApiLabel: document.querySelector("#cloudVideoEngineInfo")?.textContent || "",
+    engineLabel: document.querySelector("#cloudVideoEngineWrap")?.textContent || "",
     duration: document.querySelector("#cloudDuration")?.value,
     decoder: document.querySelector("#cloudLtxDecoder")?.value,
     promptEnhancerDefault: document.querySelector("#cloudLtxEnhance")?.checked === true,
@@ -235,7 +234,7 @@ try {
     termsAccepted: document.querySelector("#cloudLtxTerms")?.checked === true,
     hfTokenLinkVisible: !document.querySelector("#cloudLtxTokenLink")?.hidden
   }));
-  assert.equal(results.videoGeneration.defaultEngine, "ltx25");
+  assert.match(results.videoGeneration.engineLabel, /LTX-2\.5/);
   assert.equal(results.videoGeneration.duration, "2");
   assert.equal(results.videoGeneration.decoder, "diffusion");
   assert.equal(results.videoGeneration.promptEnhancerDefault, true);
@@ -247,14 +246,6 @@ try {
   await page.locator("#cloudLtxTokenLink").click();
   results.videoGeneration.advancedTokenPanelOpens = await page.locator("#cloudToken").evaluate(node => node.closest("details")?.open === true);
   assert.equal(results.videoGeneration.advancedTokenPanelOpens, true, "LTX token link should open Advanced connection");
-  await page.locator("#cloudVideoEngine").selectOption("wan22");
-  results.videoGeneration.wanFallbackRequiresImage = await page.locator("#cloudSourceImage").evaluate(node => node.required);
-  results.videoGeneration.wanFallbackHidesLtxTerms = await page.locator("#cloudLtxTermsWrap").evaluate(node => node.hidden);
-  assert.equal(results.videoGeneration.wanFallbackRequiresImage, true);
-  assert.equal(results.videoGeneration.wanFallbackHidesLtxTerms, true);
-  await page.locator("#cloudVideoEngine").selectOption("ltx25");
-  results.videoGeneration.ltxCanRunWithoutSourceImage = !(await page.locator("#cloudSourceImage").evaluate(node => node.required));
-  assert.equal(results.videoGeneration.ltxCanRunWithoutSourceImage, true);
   // Browser-side Gradio connection verifies public Space CORS/config access; it does not submit inference.
   await page.locator("#cloudConnect").click();
   await page.waitForFunction(() => document.querySelector("#cloudConnectionBadge")?.classList.contains("good"), null, { timeout: 35000 });
