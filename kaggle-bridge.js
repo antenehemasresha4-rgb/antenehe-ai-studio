@@ -1,4 +1,5 @@
 import { APP_VERSION, serializeProject, safeFilename, buildFountain, buildShotCsv, buildSrt, buildVtt } from "./core.js";
+import { createFilmRenderPlan, buildFilmRenderPlanCsv, DEFAULT_FEATURE_DURATION_MINUTES, DEFAULT_SHOT_DURATION_SECONDS } from "./film-render-plan.js";
 
 const ZIP_MODULE = "https://esm.sh/jszip@3.10.1?bundle";
 
@@ -95,6 +96,7 @@ export function buildFilmBibleJson(project) {
 }
 
 export function makeKaggleManifest(project) {
+  const renderPlan = createFilmRenderPlan(project);
   return {
     packageFormat: "antenehe-kaggle-film-project",
     packageVersion: 2,
@@ -104,7 +106,13 @@ export function makeKaggleManifest(project) {
     projectSchemaVersion: Number(project.schemaVersion || 1),
     language: project.language || "am",
     genre: project.genre || "",
-    targetDurationMinutes: Number(project.targetDurationMinutes || 30),
+    targetDurationMinutes: renderPlan.targetDurationMinutes,
+    targetShotDurationSeconds: renderPlan.shotDurationSeconds,
+    renderPlan: "render-plan.json",
+    renderPlanCsv: "render-plan.csv",
+    renderPlanReady: renderPlan.readyForFullDuration,
+    requiredStoryboardShots: renderPlan.requiredShots,
+    availableStoryboardShots: renderPlan.availableStoryboardShots,
     projectJson: "project.json",
     screenplay: "screenplay.fountain",
     storyboardPrompts: "storyboard-prompts.csv",
@@ -142,7 +150,10 @@ export async function exportKaggleProject(project) {
   const JSZip = imported.default || imported;
   const zip = new JSZip();
   const folder = safeFilename(project.title) + "-kaggle-package";
+  const renderPlan = createFilmRenderPlan(project);
   zip.file(folder + "/manifest.json", JSON.stringify(makeKaggleManifest(project), null, 2));
+  zip.file(folder + "/render-plan.json", JSON.stringify(renderPlan, null, 2));
+  zip.file(folder + "/render-plan.csv", buildFilmRenderPlanCsv(renderPlan));
   zip.file(folder + "/project.json", serializeProject(project));
   zip.file(folder + "/screenplay.fountain", buildFountain(project));
   zip.file(folder + "/storyboard-prompts.csv", buildStoryboardCsv(project));
@@ -175,6 +186,9 @@ export function renderKaggleBridge(language, project) {
   const sceneCount = (project.scenes || []).length;
   const storyboardCount = (project.records?.storyboards || []).length;
   const characterCount = (project.records?.characters || []).length;
+  const defaultTarget = Number(project.targetDurationMinutes || DEFAULT_FEATURE_DURATION_MINUTES);
+  const defaultShot = Number(project.targetShotDurationSeconds || DEFAULT_SHOT_DURATION_SECONDS);
+  const renderPlan = createFilmRenderPlan(project, { targetDurationMinutes: defaultTarget, shotDurationSeconds: defaultShot });
   const notebookUrl = "https://raw.githubusercontent.com/antenehemasresha4-rgb/antenehe-ai-studio/feature/supabase-public-access/kaggle/antenehe_cinema_production.ipynb";
   const sourceUrl = "https://github.com/antenehemasresha4-rgb/antenehe-ai-studio/tree/feature/supabase-public-access/kaggle";
   const kaggleUrl = "https://www.kaggle.com/code/new";
@@ -192,7 +206,8 @@ export function renderKaggleBridge(language, project) {
     '<div class="notice info">' + (am
       ? "የProject ZIP ውስጥ screenplay፣ shot prompts፣ character/location bible፣ voice lines እና subtitles ይካተታሉ። የስልክህ የሚዲያ ፋይሎች አይጫኑም፤ reference images ካሉ በተለየ Kaggle Dataset አያይዝ።"
       : "The ZIP includes screenplay, shot prompts, character/location bibles, voice lines and subtitles. Local media is not embedded; attach reference images separately as a private Kaggle Dataset.") + '</div>' +
-    '<div class="tool-card"><h3>' + (am ? "የምርት ሂደት" : "Production pipeline") + '</h3><p>LTX-Video 2B 0.9.8 Distilled · T2V / reference-image I2V · 768×512 · 24 FPS · multi-scale model pipeline · resumable shot checkpoints.</p><p>' +
+    '<div class="panel" id="featureFilmPlan"><div class="panel-head"><h3>' + (am ? "የFeature Film የምርት እቅድ" : "Feature-film production plan") + '</h3><span class="tag info">15 min target</span></div><div class="field-grid"><div class="field"><label for="kaggleTargetMinutes">' + (am ? "የፊልም ርዝመት (ደቂቃ)" : "Target runtime (minutes)") + '</label><input id="kaggleTargetMinutes" type="number" min="1" max="180" step="1" value="' + defaultTarget + '"></div><div class="field"><label for="kaggleShotSeconds">' + (am ? "የአንድ shot ርዝመት (ሰከንድ)" : "Seconds per generated shot") + '</label><select id="kaggleShotSeconds"><option value="2" ' + (defaultShot===2?"selected":"") + '>2 sec</option><option value="5" ' + (defaultShot===5?"selected":"") + '>5 sec</option><option value="10" ' + (defaultShot===10?"selected":"") + '>10 sec</option></select></div></div><div class="notice ' + (renderPlan.readyForFullDuration ? "good" : "warn") + '" id="kagglePlanStatus"></div><p class="tiny">' + (am ? "ለ15 ደቂቃ ፊልም በ5 ሰከንድ/shot 180 የተለያዩ storyboard prompts ያስፈልጋሉ። አንድ prompt በመድገም ጊዜ አንሙላም።" : "A 15-minute film at 5 seconds per shot requires 180 distinct storyboard prompts. Repeating a prompt does not count as real coverage.") + '</p></div>' +
+    '<div class="tool-card"><h3>' + (am ? "የምርት ሂደት" : "Production pipeline") + '</h3><p>LTX-Video 2B 0.9.8 Distilled · T2V / reference-image I2V · 768×512 · 24 FPS · multi-scale model pipeline · resumable shot checkpoints.</p><p>'
     (am ? "የመጀመሪያ ሩጫ፦ 2 shots እና 45 ደቂቃ ገደብ። ከሙከራ በኋላ Notebook ውስጥ MAX_SHOTS እና RUN_BUDGET_MINUTES አስተካክል።" : "First run: 2 shots with a 45-minute budget. After validation, adjust MAX_SHOTS and RUN_BUDGET_MINUTES in the notebook.") +
     '</p></div>' +
     '<div class="form-actions"><button class="button" type="button" id="kaggleExport">↓ ' + (am ? "Project ZIP አውርድ" : "Export project ZIP") + '</button>' +
@@ -211,11 +226,28 @@ export function bindKaggleBridge(root, { language = "am", project, onOpenEditor,
   const exportButton = root.querySelector("#kaggleExport");
   const editorButton = root.querySelector("#kaggleOpenEditor");
   const status = root.querySelector("#kaggleBridgeStatus");
+  const targetInput = root.querySelector("#kaggleTargetMinutes");
+  const shotInput = root.querySelector("#kaggleShotSeconds");
+  const planStatus = root.querySelector("#kagglePlanStatus");
+  const refreshPlan = () => {
+    if (!targetInput || !shotInput || !planStatus) return;
+    try {
+      const plan = createFilmRenderPlan(project, { targetDurationMinutes: Number(targetInput.value), shotDurationSeconds: Number(shotInput.value) });
+      planStatus.className = "notice " + (plan.readyForFullDuration ? "good" : "warn");
+      planStatus.textContent = language === "am"
+        ? `የተዘጋጁ prompts: ${plan.availableStoryboardShots} / ${plan.requiredShots} · የሚሸፍነው: ${plan.plannedDurationMinutes} ደቂቃ · የቀሩ: ${plan.missingShots} shots`
+        : `Distinct prompts: ${plan.availableStoryboardShots} / ${plan.requiredShots} · Covered runtime: ${plan.plannedDurationMinutes} min · Missing: ${plan.missingShots} shots`;
+    } catch (error) { planStatus.className = "notice warn"; planStatus.textContent = error.message; }
+  };
+  targetInput?.addEventListener("input", refreshPlan);
+  shotInput?.addEventListener("change", refreshPlan);
+  refreshPlan();
   if (exportButton) exportButton.onclick = async () => {
     exportButton.disabled = true;
     if (status) status.textContent = language === "am" ? "የProject package እየተዘጋጀ ነው…" : "Preparing project package…";
     try {
-      const result = await exportKaggleProject(project);
+      const exportProject = { ...project, targetDurationMinutes: Number(targetInput?.value || DEFAULT_FEATURE_DURATION_MINUTES), targetShotDurationSeconds: Number(shotInput?.value || DEFAULT_SHOT_DURATION_SECONDS) };
+      const result = await exportKaggleProject(exportProject);
       if (status) status.textContent = (language === "am" ? "ZIP ተዘጋጅቷል፦ " : "Package created: ") + result.filename + " · " + (result.bytes / 1048576).toFixed(2) + " MB";
       toast(language === "am" ? "Kaggle Project ZIP ወርዷል።" : "Kaggle project ZIP downloaded.");
     } catch (error) {
