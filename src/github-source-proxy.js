@@ -1,7 +1,7 @@
 // Cloudflare online-first edge gateway for the public Studio shell.
 // The source origin is pinned to an immutable Git commit; the Worker caches
 // static module assets at the edge and never receives Supabase/service secrets.
-const BASE = "https://raw.githubusercontent.com/antenehemasresha4-rgb/antenehe-ai-studio/8d0a055526b6091bc33ca9cb3b07cf4420101241";
+const BASE = "https://raw.githubusercontent.com/antenehemasresha4-rgb/antenehe-ai-studio/fe370e728fe002fb94d81f7c35d642089863616e";
 const ALLOWED = new Set([
   "/index.html","/app.js","/audio-studio.js","/cloud-media-lab.js","/core.js",
   "/kaggle-bridge.js","/film-render-plan.js","/manifest.json","/movie-studio.js","/sample-film.js",
@@ -30,10 +30,18 @@ export default {
     const path=url.pathname==="/" ? "/index.html" : url.pathname;
     if (!ALLOWED.has(path)) return new Response("Not found.",{status:404});
     const isHtml=path==="/index.html";
+    const cache = globalThis.caches?.default;
+    const cacheKey = new Request(new URL(path, url.origin).toString(), { method: "GET" });
+    if (cache && request.method === "GET") {
+      const cached = await cache.match(cacheKey);
+      if (cached) return cached;
+    }
     let upstream;
     try {
       upstream=await fetch(BASE+path,{method:request.method,headers:{"Accept":"*/*"}});
     } catch {
+      const fallback = cache ? await cache.match(cacheKey) : null;
+      if (fallback) return fallback;
       return new Response("Studio source origin is temporarily unavailable.",{status:502});
     }
     if (!upstream.ok) return new Response("Studio asset unavailable.",{status:upstream.status});
@@ -68,11 +76,15 @@ export default {
       headers.set("Service-Worker-Allowed","/");
       headers.set("Cache-Control","no-cache");
     } else if (isHtml || path==="/manifest.json") {
-      headers.set("Cache-Control","no-cache");
+      headers.set("Cache-Control","public, max-age=300, stale-while-revalidate=86400");
     } else {
-      headers.set("Cache-Control","public, max-age=300");
+      // The Worker is pinned to an immutable Git commit, so these assets are immutable too.
+      headers.set("Cache-Control","public, max-age=86400, stale-while-revalidate=604800");
     }
     const response=new Response(request.method==="HEAD"?null:upstream.body,{status:200,headers});
+    if (cache && request.method === "GET" && path !== "/sw.js") {
+      await cache.put(cacheKey, response.clone());
+    }
     return response;
   }
 };
