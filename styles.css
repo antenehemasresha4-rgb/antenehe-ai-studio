@@ -332,3 +332,17 @@ body.account-open{overflow:hidden}
  .install-help summary{color:#684719}
  .offline-banner{background:#fff4df;color:#694714;border-color:#dec18c}
 }
+
+/* Progressive disclosure: keep the everyday film path easy to scan. */
+.quick-details,.nav-advanced{border:1px solid var(--line);border-radius:12px;background:var(--panel3);margin:12px 0;padding:0 14px}
+.quick-details>summary,.nav-advanced>summary{cursor:pointer;list-style:none;padding:14px 2px;color:var(--gold2);font-size:12px;font-weight:750;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.quick-details>summary::-webkit-details-marker,.nav-advanced>summary::-webkit-details-marker{display:none}
+.quick-details>summary:after,.nav-advanced>summary:after{content:"＋";color:var(--teal);font-size:16px}
+.quick-details[open]>summary:after,.nav-advanced[open]>summary:after{content:"−"}
+.quick-details[open]{padding-bottom:12px}
+.quick-details .panel{margin-top:8px}
+.nav-advanced{background:transparent;border-color:transparent;padding:0 8px;margin:8px 0}
+.nav-advanced>summary{font-size:10px;color:#9aabc0;padding:11px 5px}
+.nav-advanced-items{padding:0 0 8px}
+.nav-advanced-items .nav-caption{padding-top:8px}
+@media(max-width:780px){.quick-details{margin:10px 0;padding-left:12px;padding-right:12px}.quick-details>summary{min-height:48px;font-size:13px}.nav-advanced{margin-top:4px}.nav-advanced>summary{min-height:44px}}
