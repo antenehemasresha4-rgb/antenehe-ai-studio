@@ -161,7 +161,7 @@ export function renderCloudMediaLab(lang = "am", project = {}) {
         </div>
         <div class="field" id="cloudVideoDurationWrap" hidden>
           <label for="cloudDuration">${am ? "የቪዲዮ ርዝመት" : "Clip duration"}</label>
-          <select id="cloudDuration"><option value="1">1 second</option><option value="2" selected>2 seconds</option><option value="3">3 seconds</option><option value="4">4 seconds</option><option value="5">5 seconds</option></select>
+          <select id="cloudDuration"><option value="1">1 second</option><option value="2" selected>2 seconds</option><option value="3">3 seconds</option><option value="4">4 seconds</option><option value="5">5 seconds</option><option value="auto">AI auto length · up to 15 seconds</option></select><small>${am ? "Auto length የLTX-2.5 duration model እስከ 15 ሰከንድ የሚሆን ቆይታ እንዲመርጥ ይፈቅዳል፤ ከፍተኛውን GPU quota ሊጠቀም ይችላል።" : "Auto length lets LTX-2.5 choose a clip up to 15 seconds; it may reserve the maximum GPU time."}</small>
         </div>
         <div class="field" id="cloudVideoAspectWrap" hidden>
           <label for="cloudVideoAspect">${am ? "የፊልም ቅርጽ" : "Video aspect ratio"}</label>
@@ -373,7 +373,9 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
         inputs = [prompt.value.trim(), value, false, size, size, 4];
       } else {
         const { handle_file } = await loadGradioClient();
-        const duration = Number($("#cloudDuration").value) || 2;
+        const durationChoice = $("#cloudDuration").value;
+        const autoLength = durationChoice === "auto";
+        const duration = autoLength ? 5 : (Number(durationChoice) || 2);
         if (isLtxVideo) {
           let imageFile = null;
           let sourceWidth = 16;
@@ -399,7 +401,7 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
             duration,
             value,
             decoder,
-            false,
+            autoLength,
             false,
             $("#cloudLtxEnhance").checked
           ];
