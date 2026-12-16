@@ -155,9 +155,9 @@ export function renderCloudMediaLab(lang = "am", project = {}) {
         <div class="field"><label for="cloudSeed">Seed</label><input id="cloudSeed" type="number" min="0" max="2147483647" value="42"></div>
         <div class="field" id="cloudImageSizeWrap"><label for="cloudImageSize">${am ? "የምስል መጠን" : "Image size"}</label><select id="cloudImageSize"><option value="1024">1024 × 1024</option><option value="768">768 × 768</option><option value="512">512 × 512</option></select></div>
         <div class="field" id="cloudVideoEngineWrap" hidden>
-          <label for="cloudVideoEngine">${am ? "የቪዲዮ ሞዴል" : "Video engine"}</label>
-          <select id="cloudVideoEngine"><option value="ltx25" selected>LTX-2.5 · High Quality</option></select>
-          <small id="cloudVideoEngineInfo">${am ? "LTX-2.5 ሁለት-ደረጃ ጥራት ማሻሻያ እና ተመሳሰለ ድምፅ ይጠቀማል።" : "LTX-2.5 uses two-stage latent upscaling and synchronized audio."}</small>
+          <label>${am ? "የቪዲዮ ሞዴል" : "Video engine"}</label>
+          <p class="muted">LTX-2.5 · 22B · Text/Image-to-Video · 24 FPS</p>
+          <small>${am ? "የተረጋገጠው የቪዲዮ መንገድ ይህ ብቻ ነው።" : "This is the verified hosted video route."}</small>
         </div>
         <div class="field" id="cloudVideoDurationWrap" hidden>
           <label for="cloudDuration">${am ? "የቪዲዮ ርዝመት" : "Clip duration"}</label>
@@ -242,10 +242,8 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
     wrap.hidden = false;
     bar.style.width = Math.max(4, Math.min(100, value)) + "%";
   };
-  const videoEngine = $("#cloudVideoEngine");
   const sourceInput = $("#cloudSourceImage");
   const connectClient = async selectedMode => {
-    const selectedEngine = selectedMode === "video" ? videoEngine.value : "";
     const provider = getProvider(selectedMode);
     if (!provider) throw new Error("Unknown model provider.");
     const enteredToken = token.value.trim();
@@ -264,7 +262,6 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
   };
   const syncVideoEngine = () => {
     const isVideo = mode.value === "video";
-    const isLtx = true;
     $("#cloudVideoEngineWrap").hidden = !isVideo;
     $("#cloudVideoDurationWrap").hidden = !isVideo;
     $("#cloudVideoAspectWrap").hidden = !isVideo || !isLtx;
@@ -277,7 +274,6 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
     $("#cloudSourceImageHelp").textContent = isLtx
       ? (am ? "LTX-2.5 ጽሑፍ-ወደ-ቪዲዮ እና ምስል-ወደ-ቪዲዮ ይደግፋል። JPG/PNG/WebP፣ ከ10MB በታች።" : "LTX-2.5 supports text-to-video and image-to-video. JPG/PNG/WebP, under 10 MB.")
       : (am ? "LTX-2.5 ጽሑፍ-ወደ-ቪዲዮ እና ምስል-ወደ-ቪዲዮ ይደግፋል። JPG/PNG/WebP፣ ከ10MB በታች።" : "LTX-2.5 supports text-to-video and image-to-video. JPG/PNG/WebP, under 10 MB.");
-    $("#cloudVideoEngineInfo").textContent = providerText("video", language, videoEngine.value);
     const fiveSeconds = $("#cloudDuration option[value='5']");
     fiveSeconds.hidden = false;
     $("#cloudLtxTermsWrap").hidden = !isLtx;
@@ -292,7 +288,6 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
     $("#cloudGenerate").textContent = isVideo ? (am ? "✦ ቪዲዮ ፍጠር" : "✦ Generate video") : (am ? "✦ ምስል ፍጠር" : "✦ Generate image");
   };
   mode.addEventListener("change", syncMode);
-  videoEngine.addEventListener("change", syncVideoEngine);
   $("#cloudLtxTokenLink").addEventListener("click", event => {
     event.preventDefault();
     const advanced = token.closest("details");
@@ -334,7 +329,6 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
       return;
     }
     const selectedMode = mode.value;
-    const selectedEngine = selectedMode === "video" ? videoEngine.value : "";
     const provider = getProvider(selectedMode, selectedEngine);
     const isLtxVideo = selectedMode === "video";
     const source = sourceInput.files[0];
