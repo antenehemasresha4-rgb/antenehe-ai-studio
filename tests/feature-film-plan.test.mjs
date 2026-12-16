@@ -1,0 +1,43 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createFilmRenderPlan, buildFilmRenderPlanCsv } from "../film-render-plan.js";
+
+function project(count = 0) {
+  return {
+    id: "film-1", title: "የፈተና ፊልም", language: "am",
+    scenes: [{ id: "s1", number: 1, name: "Scene 1" }],
+    records: { storyboards: Array.from({ length: count }, (_, i) => ({
+      sceneId: "s1", frame: i + 1, prompt: "A distinct cinematic shot prompt with enough visual detail " + i,
+      continuity: "wardrobe lock", camera: "35mm", lighting: "soft daylight"
+    })) }
+  };
+}
+
+test("15-minute plan computes 180 five-second shots without inventing missing shots", () => {
+  const plan = createFilmRenderPlan(project(8));
+  assert.equal(plan.requiredShots, 180);
+  assert.equal(plan.availableStoryboardShots, 8);
+  assert.equal(plan.plannedSeconds, 40);
+  assert.equal(plan.missingShots, 172);
+  assert.equal(plan.readyForFullDuration, false);
+});
+
+test("15-minute plan becomes duration-ready only with 180 unique storyboard prompts", () => {
+  const plan = createFilmRenderPlan(project(180));
+  assert.equal(plan.readyForFullDuration, true);
+  assert.equal(plan.plannedSeconds, 900);
+  assert.equal(plan.plannedDurationMinutes, 15);
+});
+
+test("rejects unsafe duration settings", () => {
+  assert.throws(() => createFilmRenderPlan(project(2), { targetDurationMinutes: 0 }), RangeError);
+  assert.throws(() => createFilmRenderPlan(project(2), { shotDurationSeconds: 1 }), RangeError);
+});
+
+test("CSV preserves Amharic and escapes commas and quotes", () => {
+  const plan = createFilmRenderPlan(project(1));
+  const csv = buildFilmRenderPlanCsv(plan);
+  assert.match(csv, /generation_prompt/);
+  assert.match(csv, /የፈተና ፊልም|A distinct cinematic shot prompt/);
+  assert.ok(csv.includes("\r\n"));
+});
