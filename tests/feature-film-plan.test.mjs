@@ -68,3 +68,12 @@ test("the shipped sample film reports its real 15-minute coverage gap", () => {
   assert.equal(plan.missingShots, 172);
   assert.equal(plan.readyForFullDuration, false);
 });
+
+test("Amharic-only storyboard text is not counted as an English video-generation prompt", () => {
+  const p = project(1);
+  p.records.storyboards[0].prompt = "ይህ የአማርኛ ትዕይንት መግለጫ ነው እና በቂ ርዝመት አለው።";
+  const plan = createFilmRenderPlan(p);
+  assert.equal(plan.availableStoryboardShots, 0);
+  assert.equal(plan.missingShots, 180);
+  assert.equal(plan.readyForFullDuration, false);
+});
