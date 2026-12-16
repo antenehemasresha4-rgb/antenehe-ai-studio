@@ -136,14 +136,14 @@ export function renderCloudMediaLab(lang = "am", project = {}) {
       <summary class="panel-head" style="cursor:pointer;list-style:none"><h2>Advanced connection</h2><span id="cloudConnectionBadge" class="tag warn">${am ? "አልተገናኘም" : "Not connected"}</span></summary>
       <div class="field"><label for="cloudToken">${am ? "Hugging Face access token (read-only)" : "Hugging Face access token (read-only)"}</label>
         <input id="cloudToken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="hf_••••••••••••••••">
-        <small>${am ? "በBrowser memory ብቻ ይቆያል፤ localStorage ወይም Studio server ላይ አይቀመጥም። LTX-2.5 የራስህን read-only token ይፈልጋል። Wan fallback Space የread-only token ሊፈልግ ወይም ለጊዜው ላይገኝ ይችላል፤ status አረጋግጥ። Image ያለ token ሊሞከር ይችላል።" : "Held in browser memory only; never persisted or sent to the Studio backend. LTX-2.5 requires a read-only token. The Wan fallback Space may also require a read-only token or be temporarily unavailable; check its status. Image can be tried without a token."}</small>
+        <small>${am ? "በBrowser memory ብቻ ይቆያል፤ localStorage ወይም Studio server ላይ አይቀመጥም። LTX-2.5 የHugging Face የራስህን የGPU quota ለመጠቀም read-only token ይፈልጋል። FLUX image generation ያለ token ሊሞከር ይችላል።" : "Held in browser memory only; never persisted or sent to the Studio backend. LTX-2.5 requires a read-only token to use your Hugging Face GPU quota. FLUX image generation can be tried without a token."}</small>
       </div>
       <div class="row">
         <button class="button" id="cloudConnect">${am ? "ግንኙነት ፈትሽ" : "Connect & verify"}</button>
         <a class="button button-ghost" href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener noreferrer">${am ? "Token አስተዳድር" : "Manage token"} ↗</a>
         <button class="button button-ghost" id="cloudForgetToken">${am ? "Token አጥፋ" : "Clear token"}</button>
       </div>
-      <p id="cloudConnectionInfo" class="muted">${am ? "LTX-2.5 የራስህን HF quota ለመጠቀም read-only token ይፈልጋል። Wan fallback Space የread-only token ሊፈልግ ወይም ላይገኝ ይችላል። FLUX ያለ token ሊሞከር ይችላል።" : "LTX-2.5 needs a read-only token to use your account quota. The Wan fallback Space may also require a token or be temporarily unavailable; FLUX can be tried without one."}</p>
+      <p id="cloudConnectionInfo" class="muted">${am ? "LTX-2.5 የራስህን Hugging Face GPU quota ለመጠቀም read-only token ይፈልጋል። FLUX ያለ token ሊሞከር ይችላል።" : "LTX-2.5 needs a read-only token to use your Hugging Face GPU quota. FLUX can be tried without one."}</p>
     </details>
     <div class="grid grid-2 cloud-model-grid">
       <section class="panel">
