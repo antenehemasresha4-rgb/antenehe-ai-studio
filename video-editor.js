@@ -45,6 +45,68 @@ const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const makeId=()=>"clip_"+Date.now().toString(36)+"_"+Math.random().toString(36).slice(2,8);
 function t(am,en,lang){return lang==="am"?am:en;}
 
+export function appendGeneratedVideoAsset(project, meta, id) {
+  if (!project || typeof project !== "object") throw new Error("A film project is required.");
+  if (!meta || !Number.isFinite(Number(meta.duration)) || Number(meta.duration) <= 0) throw new Error("Generated video duration could not be read.");
+  if (!Number.isFinite(Number(meta.size)) || Number(meta.size) <= 0 || Number(meta.size) > 350 * 1048576) throw new Error("Generated video must be between 1 byte and 350 MB.");
+  const state = normalizeVideoEdit(project.videoEdit);
+  const offset = getTimelineDuration(state.assets.filter(asset => asset.track !== "audio"));
+  const asset = {
+    id, blobId: id, name: String(meta.name || "AI-generated scene.mp4").slice(0, 180),
+    kind: "video", mime: "video/mp4", size: Number(meta.size),
+    mediaDuration: Number(meta.duration), sourceIn: 0, duration: Number(meta.duration),
+    offset, track: "video", volume: 1, text: "", fontSize: 44
+  };
+  state.assets.push(asset);
+  project.videoEdit = state;
+  return asset;
+}
+
+export async function importGeneratedVideoToProject(project, blob, name, dbOpen) {
+  if (!(blob instanceof Blob) || !blob.size) throw new Error("The generated video file is empty.");
+  if (blob.size > 350 * 1048576) throw new Error("Generated video exceeds the 350 MB per-file limit.");
+  const id = makeId();
+  const url = URL.createObjectURL(blob);
+  let duration;
+  try {
+    const media = document.createElement("video");
+    media.preload = "metadata";
+    media.muted = true;
+    media.playsInline = true;
+    media.src = url;
+    duration = await new Promise((resolve, reject) => {
+      media.onloadedmetadata = () => resolve(media.duration);
+      media.onerror = () => reject(new Error("This generated file is not a browser-readable MP4."));
+    });
+    media.removeAttribute("src");
+    media.load();
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+  if (!Number.isFinite(duration) || duration <= 0) throw new Error("Generated MP4 duration is invalid.");
+  const db = await dbOpen();
+  await new Promise((resolve, reject) => {
+    const tx = db.transaction("mediaAssets", "readwrite");
+    tx.objectStore("mediaAssets").put(blob, project.id + ":" + id);
+    tx.oncomplete = resolve;
+    tx.onerror = () => reject(tx.error || new Error("Could not save generated media locally."));
+    tx.onabort = () => reject(tx.error || new Error("Saving generated media was cancelled."));
+  }).finally(() => db.close());
+  try {
+    return appendGeneratedVideoAsset(project, { name, size: blob.size, duration }, id);
+  } catch (error) {
+    const cleanup = await dbOpen();
+    await new Promise(resolve => {
+      const tx = cleanup.transaction("mediaAssets", "readwrite");
+      tx.objectStore("mediaAssets").delete(project.id + ":" + id);
+      tx.oncomplete = resolve;
+      tx.onerror = resolve;
+    });
+    cleanup.close();
+    throw error;
+  }
+}
+
 export function renderVideoEditor(language,project) {
   const s=normalizeVideoEdit(project.videoEdit),clips=s.assets.slice().sort((a,b)=>a.track.localeCompare(b.track)||a.offset-b.offset).map(a=>
     '<article class="ve-clip" data-ve-id="'+esc(a.id)+'"><div class="ve-clip-head"><div><strong>'+esc(a.name)+'</strong><small>'+a.track.toUpperCase()+" · "+a.kind.toUpperCase()+" · "+(a.size/1048576).toFixed(1)+' MB</small></div><span class="tag info">'+a.duration.toFixed(1)+'s</span></div>'+
