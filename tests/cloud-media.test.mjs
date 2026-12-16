@@ -43,7 +43,7 @@ test("mobile media page includes token safety notice and cloud modes", () => {
   assert.match(page, /cloudLtxTerms/);
   assert.match(page, /cloudVideoAspect/);
   assert.match(page, /cloudSourceImage/);
-  assert.match(page, /Add scene to Final Video Editor/);
+  assert.match(page, /ወደ Final Video Editor/);
   assert.match(page, /local IndexedDB/);
   assert.match(page, /Advanced connection/);
   assert.match(page, /<details class="panel cloud-auth">/);
