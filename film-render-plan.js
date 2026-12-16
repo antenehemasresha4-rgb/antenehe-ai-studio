@@ -22,14 +22,14 @@ export function createFilmRenderPlan(project, options = {}) {
   const seenPrompts = new Set();
   const storyboard = (project?.records?.storyboards || []).filter(row => {
     if (!row || typeof row.prompt !== "string" || row.prompt.trim().length < 30) return false;
-    const letters = Array.from(row.prompt).filter(char => /\\p{L}/u.test(char));
+    const letters = Array.from(row.prompt).filter(char => /\p{L}/u.test(char));
     if (!letters.length) return false;
     const ethiopic = letters.filter(char => {
       const point = char.codePointAt(0) || 0;
       return point >= 0x1200 && point <= 0x137f;
     }).length;
     if (ethiopic / letters.length > 0.18) return false;
-    const fingerprint = row.prompt.trim().toLowerCase().replace(/\\s+/g, " ");
+    const fingerprint = row.prompt.trim().toLowerCase().replace(/\s+/g, " ");
     if (seenPrompts.has(fingerprint)) return false;
     seenPrompts.add(fingerprint);
     return true;
