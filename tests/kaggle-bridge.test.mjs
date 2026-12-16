@@ -38,7 +38,7 @@ test("Kaggle manifest is versioned and explicitly marks media as excluded",()=>{
   assert.equal(value.packageFormat,"antenehe-kaggle-film-project");
   assert.equal(value.packageVersion,2);
   assert.equal(value.projectId,"project_test");
-  assert.equal(value.targetDurationMinutes,30);
+  assert.equal(value.targetDurationMinutes,15);
   assert.equal(value.containsSourceMedia,false);
 });
 
