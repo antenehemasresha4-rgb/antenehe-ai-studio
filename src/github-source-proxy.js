@@ -2,6 +2,7 @@
 // The source origin is pinned to an immutable Git commit; the Worker caches
 // static module assets at the edge and never receives Supabase/service secrets.
 const BASE = "https://raw.githubusercontent.com/antenehemasresha4-rgb/antenehe-ai-studio/fe370e728fe002fb94d81f7c35d642089863616e";
+const CACHE_REV = "fe370e728fe002fb94d81f7c35d642089863616e";
 const ALLOWED = new Set([
   "/index.html","/app.js","/audio-studio.js","/cloud-media-lab.js","/core.js",
   "/kaggle-bridge.js","/film-render-plan.js","/manifest.json","/movie-studio.js","/sample-film.js",
@@ -31,7 +32,7 @@ export default {
     if (!ALLOWED.has(path)) return new Response("Not found.",{status:404});
     const isHtml=path==="/index.html";
     const cache = globalThis.caches?.default;
-    const cacheKey = new Request(new URL(path, url.origin).toString(), { method: "GET" });
+    const cacheKey = new Request(new URL(path + "?__studio_source=" + CACHE_REV, url.origin).toString(), { method: "GET" });
     if (cache && request.method === "GET") {
       const cached = await cache.match(cacheKey);
       if (cached) return cached;
