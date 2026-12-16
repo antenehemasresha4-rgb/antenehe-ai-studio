@@ -63,7 +63,7 @@ The app links out to tools; the tools are not bundled into the static site.
 
 AI Movie Creator sends Amharic-first writing tasks to the official public `huggingface-projects/gemma-4-e4b-it` Space through its Gradio `/chat` queue API and the Supabase `studio-generate` Edge Function. Only the selected task, project context and creative direction are sent—not the full local project database. The Edge Function validates the Supabase session server-side, checks email verification, reserves the server-metered quota, applies bounded task-specific token budgets and restores the quota when upstream generation fails. An optional `HF_TOKEN` is stored only as a Supabase Edge Function secret; it is never delivered to the browser. The provider endpoint and schema are CI-tested without spending GPU inference quota.
 
-The AI Media Lab and Audio Studio offer phone-first cloud generation through inspected public Hugging Face Gradio Spaces: FLUX.1 Schnell for text-to-image, LTX-2.5 as the default high-quality text/image-to-video engine (two-stage latent upscaling, native 24 FPS and synchronized audio), and Wan2.2 TI2V-5B as a lighter Apache-2.0 fallback. The browser uses the official @gradio/client JavaScript client. A user may enter a Hugging Face read token; it remains in page memory only and is never stored in localStorage, sessionStorage, or Netlify. Without a token, anonymous access may work with stricter shared limits. Uploaded source images are sent to the selected third-party Space for processing. Audio Studio connects to the public EPFL LIGHT Lab TTS Space using the OmniVoice Amharic specialist and to MOSS-SoundEffect v2.0 for SFX. Reference voice uploads are optional for voice cloning and must be owned by the user or used with permission. These audio requests run directly from the browser, so they do not go through Netlify's 60-second synchronous function limit. Space quota/queue limits still apply. The original local ComfyUI workflow JSON and Python bridge remain as source-only optional PC/GPU assets; they are excluded from the cloud PWA bundle and offline cache.
+The AI Media Lab and Audio Studio offer phone-first cloud generation through inspected public Hugging Face Gradio Spaces: FLUX.1 Schnell for text-to-image, LTX-2.5 as the default high-quality text/image-to-video engine (two-stage latent upscaling, native 24 FPS and synchronized audio), and Wan2.2 TI2V-5B is an optional fallback, but its public Space currently returns HTTP 401 in CI and must not be treated as an available fallback until access is restored. The browser uses the official @gradio/client JavaScript client. A user may enter a Hugging Face read token; it remains in page memory only and is never stored in localStorage, sessionStorage, IndexedDB or source control. Without a token, anonymous access may work with stricter shared limits. Uploaded source images are sent to the selected third-party Space for processing. Audio Studio connects to the public EPFL LIGHT Lab TTS Space using the OmniVoice Amharic specialist and to MOSS-SoundEffect v2.0 for SFX. Reference voice uploads are optional for voice cloning and must be owned by the user or used with permission. These audio requests run directly from the browser to the selected public Space. Provider CORS, quota and queue limits still apply. The original local ComfyUI workflow JSON and Python bridge remain as source-only optional PC/GPU assets; they are excluded from the cloud PWA bundle and offline cache.
 
 ## Android browser and online deployment
 
@@ -72,11 +72,11 @@ The AI Media Lab and Audio Studio offer phone-first cloud generation through ins
 - On iPhone/iPad, open the Studio in Safari, tap **Share → Add to Home Screen**, enable **Open as Web App**, then tap **Add**.
 - On desktop Chrome/Edge, use the Install icon in the address bar or the browser menu's install action.
 - The installed PWA opens in its own app window. It is not an Android APK and does not require a Play Store listing; installation is handled by the browser and operating system.
-- The v0.12.1 Service Worker precaches the app shell, first-party JavaScript modules, manifest and launch icons. After the first successful online load, the shell and local IndexedDB project can reopen offline. AI generation, Supabase account features, remote model inference and first-time remote SDK downloads still require internet.
+- The Service Worker precaches the app shell, first-party JavaScript modules, manifest and launch icons. After the first successful online load, the shell and local IndexedDB project can reopen offline. AI generation, Supabase account features, remote model inference and first-time remote SDK downloads still require internet.
 - Project and media data remain in this browser's IndexedDB/localStorage. Installing the PWA does not create a cloud backup or move data to another phone. Export a JSON Backup before clearing browser data, uninstalling or changing devices.
 - LTX-2.5 uses the LTX-2.x Community License, not Apache-2.0. The model creator states commercial use is available without a separate paid agreement for entities below US$10M annual revenue; entities at or above that threshold need a commercial agreement. The app requires users to acknowledge the license and links the full agreement.
 - LTX-2.5 requires a Hugging Face read-only token for its high-quality path; the token is kept in page memory only. Its `xlarge` GPU allocation consumes 2× quota. A Free Hugging Face account includes 5 minutes of daily ZeroGPU quota; an unauthenticated visitor gets 2 minutes, which is often insufficient for the default 2-second high-quality clip. Start with 2 seconds. Do not add pre-paid credits if you want to avoid provider charges. Prompt enhancement is enabled by default and runs on a separate helper Space before video inference; it may add queue latency and falls back to the original prompt if unavailable.
-- The current public endpoint is hosted on Cloudflare Workers; Netlify remains a secondary configuration, not the current release host.
+- Cloudflare Workers is the only public release host for this project. Legacy Netlify files, if present in the repository history, are not part of the active build or deployment pipeline.
 - Public access is provided by the Cloudflare `workers.dev` endpoint. The deployed Worker serves an allowlisted, immutable GitHub commit and caches version-pinned assets at the edge. A direct Cloudflare Static Assets upload remains a future hosting optimization.
 - The browser can generate without a local PC/GPU when the selected Hugging Face Space is running and the account has quota. Hugging Face Spaces/ZeroGPU availability and limits may change; hosted inference is not represented as unlimited.
 - The token field is memory-only and cleared when the page is reloaded or the user taps Clear token. Use a read-only Hugging Face token, never a write token.
@@ -92,7 +92,7 @@ The AI Media Lab and Audio Studio offer phone-first cloud generation through ins
 
 ## Local development and tests
 
-Requires Node.js 20+.
+Requires Node.js 22+.
 
 ```bash
 npm test
@@ -107,12 +107,12 @@ Tests cover the department registry, project migration, Ethiopic Unicode, relati
 
 ## Deployment status
 
-**Cloudflare Worker deployed; GitHub CI passed.** GitHub Actions reports 95 automated tests passing, six responsive browser widths, all 19 Film Studio views, zero browser console/page errors, project save/reload, Account dialog and the five public AI provider API contracts. CI does not run GPU inference.
+**Cloudflare Worker deployed; GitHub CI passed.** GitHub Actions run 743 passed 156 automated tests, syntax checks, production bundle build, responsive browser QA, PWA asset checks, Kaggle notebook validation and Cloudflare Worker dry-runs. Browser QA reported zero console errors and zero page errors; one third-party WebAV Permissions Policy warning remained. Provider checks inspect public API contracts only and do not execute GPU inference.
 
-- Development branch: `feature/supabase-public-access`. `main` and `cloudflare-production-hold` remain unchanged.
-- Public URL: https://antenehe-ai-studio.antenehemasresha4.workers.dev/ . Cloudflare reports the Worker deployment active at 100% traffic and the `workers.dev` hostname enabled.
-- The current Worker proxies an explicit asset allowlist from immutable GitHub commit `64d45f8e219afccadc70e02d8ae3ad31cecc93bf`, with edge caching. This is the live low-cost hosting path; it still depends on GitHub raw-content origin for cache misses. A native Cloudflare Static Assets upload is a follow-up optimization.
-- The GitHub Actions deploy workflow uses `wrangler.proxy.jsonc`. To automate future deploys, add a least-privilege `CLOUDFLARE_API_TOKEN` as a GitHub repository Actions secret; never commit or share the token.
+- Current development branch: `feature/15-minute-amharic-film-workflow`. PR #10 remains Draft and unmerged; production source and user traffic are not merged into `main`.
+- Public URL: https://antenehe-ai-studio.antenehemasresha4.workers.dev/ . Cloudflare Worker version 24 is active at 100% traffic and the `workers.dev` hostname is enabled.
+- The current Worker proxies an explicit asset allowlist from immutable GitHub commit `fe370e728fe002fb94d81f7c35d642089863616e`, uses revision-scoped edge-cache keys and has an origin-failure cache fallback. This is the live low-cost hosting path; it still depends on GitHub raw-content origin for cache misses. A native Cloudflare Static Assets upload is a follow-up optimization.
+- The GitHub Actions workflow now reserves automatic production deployment for pushes to `main`; it uses `wrangler.proxy.jsonc` and pins the app source to the exact commit being deployed. Automatic deployment remains inactive until a least-privilege `CLOUDFLARE_API_TOKEN` is saved as a GitHub Actions repository secret. Never commit or paste that token into chat.
 - The repository is PUBLIC. A public site deployment does not hide source code.
 
 ## License
@@ -121,11 +121,11 @@ The Antenehe AI STUDIO application code is MIT licensed. Third-party models, dat
 
 
 
-## Final Video Editor — v0.12.1
+## Final Video Editor — current development branch
 
 - Built into Post-production as a separate Final Video Editor view.
 - Uses [WebAV 1.2.8](https://github.com/WebAV-Tech/WebAV), MIT-licensed and based on browser WebCodecs. Its pinned modules load from esm.sh on first use; internet access is needed to load the SDK.
-- Imports local video, image and audio files and stores source media in a dedicated IndexedDB object store. Media files are not uploaded to Netlify or Hugging Face.
+- Imports local video, image and audio files and stores source media in a dedicated IndexedDB object store. Importing media into a project stores it locally. When a user explicitly starts cloud generation, only the selected source media and prompt are sent to the chosen Hugging Face Space for processing.
 - Supports timeline start, source IN, duration, volume, reorder and split-at-playhead; add Amharic title/subtitle overlays; preview and export MP4.
 - AI Media Lab now offers an **Add scene to Final Video Editor** action after video generation. It fetches the provider output, validates browser-readable MP4 metadata, stores the clip in the project's local IndexedDB media store, and appends it to the editor timeline. If provider CORS blocks direct import, download the MP4 and use the editor's Add media picker.
 - H.264/AAC export requires the Android browser/device codecs to pass the live capability check. Output is streamed to OPFS where available; a bounded in-memory fallback is used otherwise.
