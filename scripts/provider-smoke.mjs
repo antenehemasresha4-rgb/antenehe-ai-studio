@@ -4,7 +4,6 @@ import { Client } from "@gradio/client";
 const GRADIO_SPACES = [
   { name: "Image generation", space: "AhmedAbdelrazik/FLUX.1-schnell", endpoint: "/infer", minInputs: 6 },
   { name: "High-quality video generation", space: "Lightricks/LTX-2.5", endpoint: "/run", minInputs: 10, minOutputs: 4 },
-  { name: "Video fallback", space: "petrovic111/wanvideo-studio", endpoint: "/generate_user_video", minInputs: 6, optional: true },
   { name: "Amharic voice generation", space: "Professor/epfl-light-tts-comparison", endpoint: "/generate", minInputs: 5 },
   { name: "Sound-effect generation", space: "OpenMOSS-Team/MOSS-SoundEffect-v2.0", endpoint: "/run_inference", minInputs: 6 },
 ];
