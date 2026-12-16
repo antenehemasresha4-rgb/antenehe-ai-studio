@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createFilmRenderPlan, buildFilmRenderPlanCsv } from "../film-render-plan.js";
 import { makeKaggleManifest } from "../kaggle-bridge.js";
+import { createSampleFilmProject } from "../sample-film.js";
 
 function project(count = 0) {
   return {
@@ -57,4 +58,13 @@ test("Kaggle manifest carries target duration and honest prompt coverage", () =>
   assert.equal(manifest.requiredStoryboardShots, 180);
   assert.equal(manifest.availableStoryboardShots, 8);
   assert.equal(manifest.renderPlanReady, false);
+});
+
+test("the shipped sample film reports its real 15-minute coverage gap", () => {
+  const sample = createSampleFilmProject();
+  const plan = createFilmRenderPlan(sample, { targetDurationMinutes: 15, shotDurationSeconds: 5 });
+  assert.equal(plan.availableStoryboardShots, 8);
+  assert.equal(plan.requiredShots, 180);
+  assert.equal(plan.missingShots, 172);
+  assert.equal(plan.readyForFullDuration, false);
 });
