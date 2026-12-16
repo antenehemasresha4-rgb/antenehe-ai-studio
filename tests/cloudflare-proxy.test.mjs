@@ -88,3 +88,34 @@ test("edge proxy returns app MIME types without inheriting raw-source sandbox po
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test("edge cache serves pinned application assets on repeat requests", async () => {
+  const originalFetch = globalThis.fetch;
+  const originalCaches = globalThis.caches;
+  const entries = new Map();
+  let originCalls = 0;
+  globalThis.caches = {
+    default: {
+      match: async key => entries.get(key.url)?.clone() || null,
+      put: async (key, response) => { entries.set(key.url, response.clone()); }
+    }
+  };
+  globalThis.fetch = async () => {
+    originCalls += 1;
+    return new Response("cached app module", { status: 200, headers: { "Content-Type": "text/javascript" } });
+  };
+  try {
+    const proxy = (await import("../src/github-source-proxy.js")).default;
+    const request = new Request("https://antenehe-ai-studio.antenehemasresha4.workers.dev/app.js");
+    const first = await proxy.fetch(request);
+    const second = await proxy.fetch(request);
+    assert.equal(await first.text(), "cached app module");
+    assert.equal(await second.text(), "cached app module");
+    assert.equal(originCalls, 1);
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (originalCaches === undefined) delete globalThis.caches;
+    else globalThis.caches = originalCaches;
+  }
+});
