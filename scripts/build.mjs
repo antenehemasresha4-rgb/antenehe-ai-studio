@@ -32,4 +32,4 @@ if (deploymentBranch === "cloudflare-production-hold") {
 for (const file of files) cpSync(resolve(root, file), resolve(out, file));
 cpSync(resolve(root, "assets"), resolve(out, "assets"), { recursive: true });
 // Local ComfyUI workflow templates remain source-only, not part of the cloud-first PWA.
-console.log("Netlify static bundle created in dist/.");
+console.log("Cloudflare Workers static-assets bundle created in dist/.");
