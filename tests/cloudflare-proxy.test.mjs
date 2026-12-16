@@ -6,7 +6,7 @@ const source = await readFile(new URL("../src/github-source-proxy.js", import.me
 const config = JSON.parse(await readFile(new URL("../wrangler.proxy.jsonc", import.meta.url), "utf8"));
 
 test("public Worker proxies only the pinned immutable Studio source commit", () => {
-  assert.match(source, /raw\.githubusercontent\.com\/antenehemasresha4-rgb\/antenehe-ai-studio\/8c5043faa7396aac927f6cee4195b229207c4ce5/);
+  assert.match(source, /raw\.githubusercontent\.com\/antenehemasresha4-rgb\/antenehe-ai-studio\/4cae9e8db8f292996421c396d4c1e51d9151ab48/);
 });
 
 test("edge proxy has an explicit allowlist for every public application asset", () => {
