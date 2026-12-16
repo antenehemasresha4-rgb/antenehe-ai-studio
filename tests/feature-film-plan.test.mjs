@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createFilmRenderPlan, buildFilmRenderPlanCsv } from "../film-render-plan.js";
+import { makeKaggleManifest } from "../kaggle-bridge.js";
 
 function project(count = 0) {
   return {
@@ -48,4 +49,12 @@ test("duplicate prompts do not inflate feature-film coverage", () => {
   const plan = createFilmRenderPlan(p);
   assert.equal(plan.availableStoryboardShots, 1);
   assert.equal(plan.missingShots, 179);
+});
+
+test("Kaggle manifest carries target duration and honest prompt coverage", () => {
+  const manifest = makeKaggleManifest(project(8));
+  assert.equal(manifest.targetDurationMinutes, 15);
+  assert.equal(manifest.requiredStoryboardShots, 180);
+  assert.equal(manifest.availableStoryboardShots, 8);
+  assert.equal(manifest.renderPlanReady, false);
 });
