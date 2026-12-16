@@ -55,9 +55,39 @@ export function buildContinuationMessages(system, prompt, previousContent) {
   ];
 }
 
+export function buildGradioChatArgs(system, prompt, previousContent, maxNewTokens) {
+  const initialPrompt = [String(prompt ?? ""), COMPLETION_INSTRUCTION].join("\n\n");
+  const partial = String(previousContent ?? "").trim();
+  const history = partial
+    ? [
+        { role: "user", text: initialPrompt, files: [] },
+        { role: "assistant", text: partial.slice(-22000), files: [] }
+      ]
+    : [];
+  const text = partial ? CONTINUATION_INSTRUCTION : initialPrompt;
+  return [
+    text,
+    [],
+    history,
+    false,
+    Number(maxNewTokens),
+    1024,
+    String(system ?? ""),
+    0.7,
+    0.9,
+    20,
+    1.0
+  ];
+}
+
 export function getAssistantText(payload) {
-  const content = payload?.choices?.[0]?.message?.content;
-  return typeof content === "string" ? content : "";
+  const openAiContent = payload?.choices?.[0]?.message?.content;
+  if (typeof openAiContent === "string") return openAiContent;
+  const rows = payload?.data;
+  const candidate = Array.isArray(rows) ? rows[rows.length - 1] : rows;
+  if (typeof candidate === "string") return candidate;
+  if (typeof candidate?.content === "string") return candidate.content;
+  return "";
 }
 
 export function appendGenerationChunk(previous, next) {
