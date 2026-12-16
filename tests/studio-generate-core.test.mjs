@@ -7,6 +7,7 @@ import {
   TASK_TOKEN_BUDGETS,
   appendGenerationChunk,
   buildContinuationMessages,
+  buildGradioChatArgs,
   buildInitialMessages,
   getAssistantText,
   getTaskTokenBudget,
@@ -61,4 +62,26 @@ test("generation chunks join in order and the marker is removed only after compl
   const combined = appendGenerationChunk("first section", "second section\n" + COMPLETION_MARKER);
   assert.equal(stripCompletionMarker(combined), "first section\n\nsecond section");
   assert.throws(() => stripCompletionMarker("unfinished"), /incomplete AI response/);
+});
+
+test("Gradio Gemma request adapter preserves Amharic system context and continuation history", () => {
+  const first = buildGradioChatArgs("system rules", "write a complete Amharic film", "", 1500);
+  assert.equal(first.length, 11);
+  assert.equal(first[0].includes("write a complete Amharic film"), true);
+  assert.deepEqual(first[1], []);
+  assert.deepEqual(first[2], []);
+  assert.equal(first[4], 1500);
+  assert.equal(first[6], "system rules");
+
+  const next = buildGradioChatArgs("system rules", "original film brief", "partial screenplay", 1400);
+  assert.equal(next[2].length, 2);
+  assert.equal(next[2][0].role, "user");
+  assert.equal(next[2][1].role, "assistant");
+  assert.equal(next[2][1].text, "partial screenplay");
+  assert.match(next[0], /CONTINUE THE SAME RESPONSE/);
+});
+
+test("Gemma response parser accepts the official Gradio streaming output shape", () => {
+  assert.equal(getAssistantText({ data: [{ reasoning: "", content: "Gemma 4 response" }] }), "Gemma 4 response");
+  assert.equal(getAssistantText({ data: ["plain text response"] }), "plain text response");
 });
