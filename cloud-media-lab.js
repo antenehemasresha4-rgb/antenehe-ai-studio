@@ -188,7 +188,7 @@ export function renderCloudMediaLab(lang = "am", project = {}) {
         <div class="field"><label for="cloudPrompt">${am ? "የምስል / ቪዲዮ መግለጫ" : "Image / video prompt"}</label>
           <textarea id="cloudPrompt" rows="5" maxlength="3000" placeholder="Cinematic Ethiopian drama, Addis Ababa at blue hour, realistic 35mm film, expressive lighting...">${html(project.pendingMediaPrompt || "")}</textarea>
         </div>
-        <div class="field" id="cloudImageUploadWrap" hidden><label for="cloudSourceImage">${am ? "የመነሻ ምስል" : "Source image"}</label><input id="cloudSourceImage" type="file" accept="image/jpeg,image/png,image/webp"><small id="cloudSourceImageHelp">${am ? "LTX-2.5 ላይ ምስል አማራጭ ነው፤ Wan2.2 ግን ያስፈልገዋል። JPG/PNG/WebP፣ ከ10MB በታች።" : "Optional for LTX-2.5; required for Wan2.2. JPG/PNG/WebP, under 10 MB."}</small></div>
+        <div class="field" id="cloudImageUploadWrap" hidden><label for="cloudSourceImage">${am ? "የመነሻ ምስል" : "Source image"}</label><input id="cloudSourceImage" type="file" accept="image/jpeg,image/png,image/webp"><small id="cloudSourceImageHelp">${am ? "LTX-2.5 ምስል ወይም ጽሑፍ ተጠቅሞ ቪዲዮ ያመነጫል። JPG/PNG/WebP፣ ከ10MB በታች።" : "Optional source image for LTX-2.5. JPG/PNG/WebP, under 10 MB."}</small></div>
         <div class="form-actions"><button class="button" id="cloudGenerate">${am ? "✦ አሁን ፍጠር" : "✦ Generate now"}</button><button class="button button-ghost" id="cloudReset">${am ? "አጽዳ" : "Clear form"}</button></div>
       </section>
     </div>
@@ -264,25 +264,21 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
     const isVideo = mode.value === "video";
     $("#cloudVideoEngineWrap").hidden = !isVideo;
     $("#cloudVideoDurationWrap").hidden = !isVideo;
-    $("#cloudVideoAspectWrap").hidden = !isVideo || !isLtx;
-    $("#cloudLtxControlsWrap").hidden = !isVideo || !isLtx;
+    $("#cloudVideoAspectWrap").hidden = !isVideo;
+    $("#cloudLtxControlsWrap").hidden = !isVideo;
     $("#cloudImageUploadWrap").hidden = !isVideo;
     sourceInput.required = false;
-    $("#cloudImageUploadWrap").querySelector("label").textContent = isLtx
-      ? (am ? "የመነሻ ምስል (አማራጭ)" : "Source image (optional)")
-      : (am ? "የመነሻ ምስል (አስፈላጊ)" : "Source image (required)");
-    $("#cloudSourceImageHelp").textContent = isLtx
-      ? (am ? "LTX-2.5 ጽሑፍ-ወደ-ቪዲዮ እና ምስል-ወደ-ቪዲዮ ይደግፋል። JPG/PNG/WebP፣ ከ10MB በታች።" : "LTX-2.5 supports text-to-video and image-to-video. JPG/PNG/WebP, under 10 MB.")
-      : (am ? "LTX-2.5 ጽሑፍ-ወደ-ቪዲዮ እና ምስል-ወደ-ቪዲዮ ይደግፋል። JPG/PNG/WebP፣ ከ10MB በታች።" : "LTX-2.5 supports text-to-video and image-to-video. JPG/PNG/WebP, under 10 MB.");
-    const fiveSeconds = $("#cloudDuration option[value='5']");
-    fiveSeconds.hidden = false;
-    $("#cloudLtxTermsWrap").hidden = !isLtx;
-    $("#cloudConnectionBadge").textContent = am ? "ሞዴል ይምረጡ" : "Select a model";
-    $("#cloudConnectionBadge").className = "tag warn";
+    $("#cloudImageUploadWrap").querySelector("label").textContent = am ? "የመነሻ ምስል (አማራጭ)" : "Source image (optional)";
+    $("#cloudSourceImageHelp").textContent = am
+      ? "LTX-2.5 ጽሑፍ-ወደ-ቪዲዮ እና ምስል-ወደ-ቪዲዮ ይደግፋል። JPG/PNG/WebP፣ ከ10MB በታች።"
+      : "LTX-2.5 supports text-to-video and image-to-video. JPG/PNG/WebP, under 10 MB.";
+    $("#cloudLtxTermsWrap").hidden = !isVideo;
+    $("#cloudConnectionBadge").textContent = am ? "LTX-2.5" : "LTX-2.5";
+    $("#cloudConnectionBadge").className = "tag info";
   };
   const syncMode = () => {
     const isVideo = mode.value === "video";
-    $("#cloudModeInfo").textContent = providerText(mode.value, language, videoEngine.value);
+    $("#cloudModeInfo").textContent = providerText(mode.value, language);
     $("#cloudImageSizeWrap").hidden = isVideo;
     syncVideoEngine();
     $("#cloudGenerate").textContent = isVideo ? (am ? "✦ ቪዲዮ ፍጠር" : "✦ Generate video") : (am ? "✦ ምስል ፍጠር" : "✦ Generate image");
@@ -329,7 +325,7 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
       return;
     }
     const selectedMode = mode.value;
-    const provider = getProvider(selectedMode, selectedEngine);
+    const provider = getProvider(selectedMode);
     const isLtxVideo = selectedMode === "video";
     const source = sourceInput.files[0];
     if (isLtxVideo && !token.value.trim()) {
