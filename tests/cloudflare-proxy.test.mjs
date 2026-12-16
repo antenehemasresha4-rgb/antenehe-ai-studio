@@ -6,7 +6,7 @@ const source = await readFile(new URL("../src/github-source-proxy.js", import.me
 const config = JSON.parse(await readFile(new URL("../wrangler.proxy.jsonc", import.meta.url), "utf8"));
 
 test("public Worker proxies only the pinned immutable Studio source commit", () => {
-  assert.match(source, /raw\.githubusercontent\.com\/antenehemasresha4-rgb\/antenehe-ai-studio\/8d0a055526b6091bc33ca9cb3b07cf4420101241/);
+  assert.match(source, /raw\.githubusercontent\.com\/antenehemasresha4-rgb\/antenehe-ai-studio\/fe370e728fe002fb94d81f7c35d642089863616e/);
 });
 
 test("edge proxy has an explicit allowlist for every public application asset", () => {
@@ -22,13 +22,15 @@ test("edge proxy has an explicit allowlist for every public application asset", 
   assert.match(source, /status:404/);
 });
 
-test("edge proxy sets JavaScript MIME, security headers and service-worker scope", () => {
+test("edge proxy sets JavaScript MIME, security headers and edge-cache lifetimes", () => {
   assert.match(source, /text\/javascript; charset=utf-8/);
   assert.match(source, /X-Content-Type-Options/);
   assert.match(source, /Referrer-Policy/);
   assert.match(source, /Service-Worker-Allowed/);
+  assert.match(source, /caches\?\.default/);
+  assert.match(source, /cache\.put/);
+  assert.match(source, /public, max-age=86400/);
   assert.match(source, /public, max-age=300/);
-  assert.doesNotMatch(source, /caches\.default|cache\.put/);
 });
 
 test("dedicated Wrangler config targets the public edge proxy", () => {
