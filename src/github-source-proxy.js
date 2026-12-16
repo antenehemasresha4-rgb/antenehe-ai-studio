@@ -4,7 +4,7 @@
 const BASE = "https://raw.githubusercontent.com/antenehemasresha4-rgb/antenehe-ai-studio/8c5043faa7396aac927f6cee4195b229207c4ce5";
 const ALLOWED = new Set([
   "/index.html","/app.js","/audio-studio.js","/cloud-media-lab.js","/core.js",
-  "/kaggle-bridge.js","/manifest.json","/movie-studio.js","/sample-film.js",
+  "/kaggle-bridge.js","/film-render-plan.js","/manifest.json","/movie-studio.js","/sample-film.js",
   "/studio-auth.js","/styles.css","/sw.js","/video-editor.js",
   "/assets/app-icon-192.png","/assets/app-icon-512.png","/assets/app-icon.svg",
   "/assets/apple-touch-icon.png"
