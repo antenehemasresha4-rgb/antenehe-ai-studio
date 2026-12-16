@@ -63,13 +63,13 @@ test("offline banner is explicit that AI generation still requires connectivity"
 });
 
 test("service worker precaches all first-party modules required to open the studio offline", () => {
-  assert.match(sw, /antenehe-studio-shell-v21/);
+  assert.match(sw, /antenehe-studio-shell-v22/);
   assert.match(sw, /styles\.css\?v=20261213-pwa-v21/);
   assert.match(sw, /app\.js\?v=20261213-pwa-v21/);
   for (const asset of [
     "./index.html", "./manifest.json", "./studio-auth.js", "./core.js",
     "./cloud-media-lab.js", "./movie-studio.js", "./audio-studio.js",
-    "./video-editor.js", "./kaggle-bridge.js", "./sample-film.js",
+    "./video-editor.js", "./kaggle-bridge.js", "./film-render-plan.js", "./sample-film.js",
     "./assets/app-icon-192.png", "./assets/app-icon-512.png", "./assets/apple-touch-icon.png"
   ]) assert.ok(sw.includes(JSON.stringify(asset)), "offline shell missing " + asset);
 });
