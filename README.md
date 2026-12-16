@@ -107,7 +107,7 @@ Tests cover the department registry, project migration, Ethiopic Unicode, relati
 
 ## Deployment status
 
-**Cloudflare Worker deployed; GitHub CI passed.** GitHub Actions run 743 passed 156 automated tests, syntax checks, production bundle build, responsive browser QA, PWA asset checks, Kaggle notebook validation and Cloudflare Worker dry-runs. Browser QA reported zero console errors and zero page errors; one third-party WebAV Permissions Policy warning remained. Provider checks inspect public API contracts only and do not execute GPU inference.
+**Cloudflare Worker deployed; latest feature-branch GitHub CI passed.** GitHub Actions run 768 passed 163 automated tests, JavaScript syntax checks, production bundle build, responsive Android/tablet/desktop browser QA, public provider API-contract checks, Kaggle notebook validation, PWA asset checks and Cloudflare Worker dry-runs. Browser QA reported zero console errors and zero page errors. Provider checks verify Space schemas/connectivity without submitting GPU inference; a real generated MP4 and Amharic audio acceptance test are still outstanding.
 
 - Current development branch: `feature/15-minute-amharic-film-workflow`. PR #10 remains Draft and unmerged; production source and user traffic are not merged into `main`.
 - Public URL: https://antenehe-ai-studio.antenehemasresha4.workers.dev/ . Cloudflare Worker version 24 is active at 100% traffic and the `workers.dev` hostname is enabled.
@@ -140,7 +140,7 @@ The Kaggle bridge now exports `render-plan.json` and `render-plan.csv`. At the d
 
 ## Kaggle Cinema Production — v0.12.1
 
-The main Kaggle workflow moves video generation off the Android phone and into the user's own Kaggle Notebook session. The current primary engine is **LTX-Video 2B 0.9.8 Distilled**; the older Wan2.1 notebook is retained as a legacy fallback.
+The main Kaggle workflow moves video generation off the Android phone and into the user's own Kaggle Notebook session. The current primary engine is **LTX-Video 2B 0.9.8 Distilled**. The older Wan2.1 notebook is retained only as a separate legacy experiment; it is not an automatic or verified fallback.
 
 - Main notebook: [`kaggle/antenehe_cinema_production.ipynb`](https://github.com/antenehemasresha4-rgb/antenehe-ai-studio/blob/feature/15-minute-amharic-film-workflow/kaggle/antenehe_cinema_production.ipynb).
 - Studio bridge: `kaggle-bridge.js` exports project JSON, screenplay, storyboard prompts, character/location bibles, voice lines, shots and subtitles into a versioned ZIP.
