@@ -68,19 +68,22 @@ export async function importGeneratedVideoToProject(project, blob, name, dbOpen)
   const id = makeId();
   const url = URL.createObjectURL(blob);
   let duration;
+  const media = document.createElement("video");
   try {
-    const media = document.createElement("video");
     media.preload = "metadata";
     media.muted = true;
     media.playsInline = true;
-    media.src = url;
     duration = await new Promise((resolve, reject) => {
-      media.onloadedmetadata = () => resolve(media.duration);
-      media.onerror = () => reject(new Error("This generated file is not a browser-readable MP4."));
+      const timeoutId = setTimeout(() => reject(new Error("Timed out while reading generated MP4 metadata.")), 15000);
+      media.onloadedmetadata = () => { clearTimeout(timeoutId); resolve(media.duration); };
+      media.onerror = () => { clearTimeout(timeoutId); reject(new Error("This generated file is not a browser-readable MP4.")); };
+      media.src = url;
+      media.load();
     });
+  } finally {
+    media.pause();
     media.removeAttribute("src");
     media.load();
-  } finally {
     URL.revokeObjectURL(url);
   }
   if (!Number.isFinite(duration) || duration <= 0) throw new Error("Generated MP4 duration is invalid.");
