@@ -180,7 +180,7 @@ function render(){
   app.insertAdjacentHTML("beforeend",renderKaggleBridge(language,project));
   bindKaggleBridge(app,{language,project,onOpenEditor:()=>go("editor"),toast});
  }
- if(view==="media")bindCloudMediaLab(app,{language,toast,project,onChange:scheduleSave});
+ if(view==="media")bindCloudMediaLab(app,{language,toast,project,onChange:scheduleSave,onNavigate:go,dbOpen:openDb});
  if(view==="movie")bindMovieStudio(app,{language,project,onChange:scheduleSave,onNavigate:go,toast});
  if(view==="editor")bindVideoEditor(app,{language,project,onChange:scheduleSave,toast,dbOpen:openDb}).catch(err=>toast(err.message));
 }
