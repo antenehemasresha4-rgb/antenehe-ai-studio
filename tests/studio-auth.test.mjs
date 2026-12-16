@@ -29,6 +29,10 @@ test("text generation verifies identity and consumes quota server-side", () => {
   assert.match(generateSource, /release_ai_quota/);
   assert.match(generateSource, /getTaskTokenBudget/);
   assert.match(generateSource, /MAX_GENERATION_ROUNDS/);
+  assert.match(generateSource, /Client\.connect\(SPACE_ID/);
+  assert.match(generateSource, /client\.submit\("\/chat"/);
+  assert.match(generateSource, /huggingface-projects\/gemma-4-e4b-it/);
+  assert.doesNotMatch(generateSource, /kenken999-gemma-4-e4b-it-gm/);
 });
 
 test("privileged owner/status APIs are not exposed to authenticated clients", async () => {
