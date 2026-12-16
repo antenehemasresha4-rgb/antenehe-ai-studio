@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [main, feature/supabase-public-access]
   push:
-    branches: [feature/media-lab-v04, feature/platinum-film-studio-v1, feature/supabase-public-access, cloudflare-production-hold, refactor/production-audit-0-12, refactor/pwa-production-cleanup-v0-12-1]
+    branches: [feature/media-lab-v04, feature/platinum-film-studio-v1, feature/supabase-public-access, cloudflare-production-hold, refactor/production-audit-0-12, refactor/pwa-production-cleanup-v0-12-1, feature/15-minute-amharic-film-workflow]
   workflow_dispatch:
 permissions:
   contents: read
