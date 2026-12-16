@@ -3,8 +3,8 @@ const CACHE_PREFIX = "antenehe-studio-shell-";
 const REQUIRED_ASSETS = [
   "./",
   "./index.html",
-  "./styles.css?v=20261213-pwa-v21",
-  "./app.js?v=20261213-pwa-v21",
+  "./styles.css?v=20261216-pwa-v22",
+  "./app.js?v=20261216-pwa-v22",
   "./manifest.json",
   "./studio-auth.js",
   "./core.js",
