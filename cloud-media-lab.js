@@ -211,6 +211,7 @@ export function renderCloudMediaLab(lang = "am", project = {}) {
       <div id="cloudStatus" class="notice info" role="status" aria-live="polite">${am ? "ከላይ ሞዴል ምረጥ፤ prompt አስገባና Generate ተጫን።" : "Choose a model, enter a prompt and tap Generate."}</div>
       <div id="cloudProgress" class="cloud-progress" hidden><div id="cloudProgressBar"></div></div>
       <div id="cloudOutput" class="empty">${am ? "የተፈጠረው ውጤት እዚህ ይታያል።" : "Your generated output will appear here."}</div>
+      <p class="tiny">${am ? "ቪዲዮ ከተፈጠረ በኋላ “ወደ Final Video Editor ጨምር” የሚለውን ተጫን፤ ትዕይንቱ በአካባቢ IndexedDB ይቀመጣልና timeline ላይ ይጨመራል። ወይም MP4 አውርደህ በEditor ውስጥ Add media ተጠቀም።" : "After video generation, tap “Add scene to Final Video Editor” to save it in local IndexedDB and append it to the timeline. Or download the MP4 and use Add media in the editor."}</p>
     </section>
     <section class="panel">
       <div class="panel-head"><h2>Generation engine details</h2><span class="tag info">Capacity varies</span></div>
