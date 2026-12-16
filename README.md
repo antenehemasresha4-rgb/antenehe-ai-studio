@@ -141,7 +141,7 @@ The Kaggle bridge now exports `render-plan.json` and `render-plan.csv`. At the d
 
 The main Kaggle workflow moves video generation off the Android phone and into the user's own Kaggle Notebook session. The current primary engine is **LTX-Video 2B 0.9.8 Distilled**; the older Wan2.1 notebook is retained as a legacy fallback.
 
-- Main notebook: [`kaggle/antenehe_cinema_production.ipynb`](https://github.com/antenehemasresha4-rgb/antenehe-ai-studio/blob/feature/supabase-public-access/kaggle/antenehe_cinema_production.ipynb).
+- Main notebook: [`kaggle/antenehe_cinema_production.ipynb`](https://github.com/antenehemasresha4-rgb/antenehe-ai-studio/blob/feature/15-minute-amharic-film-workflow/kaggle/antenehe_cinema_production.ipynb).
 - Studio bridge: `kaggle-bridge.js` exports project JSON, screenplay, storyboard prompts, character/location bibles, voice lines, shots and subtitles into a versioned ZIP.
 - Model: [Lightricks/LTX-Video 2B 0.9.8 Distilled](https://huggingface.co/Lightricks/LTX-Video), 768×512, 24 FPS, optional image conditioning and the official spatial upscaler.
 - Reference images are not copied from browser IndexedDB. Attach them separately as a private Kaggle Dataset; accepted names include `<scene_id>.png` and `<scene_id>_frame_01.png`.
