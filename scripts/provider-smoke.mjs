@@ -44,20 +44,27 @@ async function connectAndInspect(item) {
 }
 
 async function inspectTextApi() {
-  const url = "https://kenken999-gemma-4-e4b-it-gm.hf.space/openapi.json";
-  const response = await fetch(url, { signal: AbortSignal.timeout(20000) });
-  assert.equal(response.status, 200, "Gemma text API OpenAPI should be available");
-  const spec = await response.json();
-  const chat = spec?.paths?.["/v1/chat/completions"]?.post;
-  const models = spec?.paths?.["/v1/models"]?.get;
-  assert.ok(chat, "Gemma Space must expose POST /v1/chat/completions");
-  assert.ok(models, "Gemma Space must expose GET /v1/models");
+  const space = "huggingface-projects/gemma-4-e4b-it";
+  const started = Date.now();
+  const client = await Promise.race([
+    Client.connect(space),
+    timeout(30000, "Gemma 4 Space connection"),
+  ]);
+  const api = await Promise.race([
+    client.view_api(),
+    timeout(20000, "Gemma 4 API inspection"),
+  ]);
+  const endpoint = api?.named_endpoints?.["/chat"];
+  assert.ok(endpoint, "Official Gemma 4 Space must expose /chat");
+  const inputCount = Array.isArray(endpoint.parameters) ? endpoint.parameters.length : 0;
+  assert.ok(inputCount >= 11, "Gemma /chat contract changed: expected at least 11 inputs, got " + inputCount);
   return {
     name: "Amharic film text generation",
-    space: "kenken999/gemma-4-e4b-it-gm",
-    endpoint: "POST /v1/chat/completions",
-    modelDiscovery: "GET /v1/models",
-    status: "API contract verified",
+    space,
+    endpoint: "POST /gradio_api/call/chat",
+    inputs: inputCount,
+    status: "API contract verified without inference",
+    connectedMs: Date.now() - started,
   };
 }
 
