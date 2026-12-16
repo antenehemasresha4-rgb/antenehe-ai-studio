@@ -189,8 +189,8 @@ export function renderKaggleBridge(language, project) {
   const defaultTarget = Math.max(DEFAULT_FEATURE_DURATION_MINUTES, Number(project.targetDurationMinutes || DEFAULT_FEATURE_DURATION_MINUTES));
   const defaultShot = Number(project.targetShotDurationSeconds || DEFAULT_SHOT_DURATION_SECONDS);
   const renderPlan = createFilmRenderPlan(project, { targetDurationMinutes: defaultTarget, shotDurationSeconds: defaultShot });
-  const notebookUrl = "https://raw.githubusercontent.com/antenehemasresha4-rgb/antenehe-ai-studio/feature/supabase-public-access/kaggle/antenehe_cinema_production.ipynb";
-  const sourceUrl = "https://github.com/antenehemasresha4-rgb/antenehe-ai-studio/tree/feature/supabase-public-access/kaggle";
+  const notebookUrl = "https://raw.githubusercontent.com/antenehemasresha4-rgb/antenehe-ai-studio/feature/15-minute-amharic-film-workflow/kaggle/antenehe_cinema_production.ipynb";
+  const sourceUrl = "https://github.com/antenehemasresha4-rgb/antenehe-ai-studio/tree/feature/15-minute-amharic-film-workflow/kaggle";
   const kaggleUrl = "https://www.kaggle.com/code/new";
   const title = "Kaggle Cinema Production";
   const description = am
