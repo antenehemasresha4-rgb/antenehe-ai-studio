@@ -1,4 +1,5 @@
 import { reserveStudioUsage } from "./studio-auth.js";
+import { importGeneratedVideoToProject } from "./video-editor.js";
 const PROVIDERS = {
   image: {
     id: "AhmedAbdelrazik/FLUX.1-schnell",
@@ -225,7 +226,7 @@ export function renderCloudMediaLab(lang = "am", project = {}) {
   `;
 }
 
-export function bindCloudMediaLab(root, { language = "am", toast = () => {}, project = null, onChange = () => {} } = {}) {
+export function bindCloudMediaLab(root, { language = "am", toast = () => {}, project = null, onChange = () => {}, onNavigate = () => {}, dbOpen } = {}) {
   const $ = selector => root.querySelector(selector);
   const mode = $("#cloudMode");
   const token = $("#cloudToken");
@@ -513,6 +514,33 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
       link.rel = "noopener noreferrer";
       link.textContent = am ? "↓ ውጤቱን አውርድ" : "↓ Download result";
       output.append(link);
+      if (selectedMode === "video") {
+        const importButton = document.createElement("button");
+        importButton.type = "button";
+        importButton.className = "button button-ghost";
+        importButton.textContent = am ? "＋ ወደ Final Video Editor ጨምር" : "＋ Add scene to Final Video Editor";
+        importButton.addEventListener("click", async () => {
+          importButton.disabled = true;
+          try {
+            if (!project || typeof dbOpen !== "function") throw new Error("The local project database is not available. Download the MP4 and import it from Final Video Editor instead.");
+            setStatus(am ? "ቪዲዮውን ወደ አካባቢ ፕሮጀክት በማስገባት ላይ..." : "Importing the generated MP4 into your local project...");
+            const response = await fetch(fileUrl, { mode: "cors", credentials: "omit" });
+            if (!response.ok) throw new Error("The hosted video could not be fetched (" + response.status + "). Download it and use Add media in the editor.");
+            const blob = await response.blob();
+            if (!blob.size || (blob.type && !blob.type.startsWith("video/"))) throw new Error("The provider did not return a valid video file. Download it and import manually.");
+            await importGeneratedVideoToProject(project, blob, link.download, dbOpen);
+            onChange();
+            setStatus(am ? "ትዕይንቱ በFinal Video Editor timeline ላይ ተጨምሯል።" : "Scene added to the Final Video Editor timeline.", "good");
+            toast(am ? "ቪዲዮው ወደ Editor ተጨምሯል።" : "Generated scene added to the editor.");
+            onNavigate("editor");
+          } catch (error) {
+            setStatus(error.message || String(error), "danger");
+            toast(error.message || "Could not import generated scene.");
+            importButton.disabled = false;
+          }
+        });
+        output.append(importButton);
+      }
       setProgress(100);
       setStatus(am ? "ማመንጨቱ ተጠናቋል። ውጤቱን አውርድ።" : "Generation complete. Download your output.", "good");
       toast(am ? "ውጤት ተፈጥሯል።" : "Generation completed.");
