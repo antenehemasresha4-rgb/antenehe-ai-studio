@@ -19,9 +19,14 @@ export function createFilmRenderPlan(project, options = {}) {
   }
 
   const scenes = new Map((project?.scenes || []).map(scene => [scene.id, scene]));
-  const storyboard = (project?.records?.storyboards || []).filter(row =>
-    row && typeof row.prompt === "string" && row.prompt.trim().length >= 30
-  );
+  const seenPrompts = new Set();
+  const storyboard = (project?.records?.storyboards || []).filter(row => {
+    if (!row || typeof row.prompt !== "string" || row.prompt.trim().length < 30) return false;
+    const fingerprint = row.prompt.trim().toLowerCase().replace(/\\s+/g, " ");
+    if (seenPrompts.has(fingerprint)) return false;
+    seenPrompts.add(fingerprint);
+    return true;
+  });
   const requiredSeconds = Math.ceil(targetDurationMinutes * 60);
   const requiredShots = Math.ceil(requiredSeconds / shotDurationSeconds);
   const rows = storyboard.map((row, index) => {
