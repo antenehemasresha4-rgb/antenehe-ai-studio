@@ -29,6 +29,8 @@ test("edge proxy sets JavaScript MIME, security headers and edge-cache lifetimes
   assert.match(source, /Service-Worker-Allowed/);
   assert.match(source, /caches\?\.default/);
   assert.match(source, /cache\.put/);
+  assert.match(source, /__studio_source/);
+  assert.match(source, /const CACHE_REV/);
   assert.match(source, /public, max-age=86400/);
   assert.match(source, /public, max-age=300/);
 });
