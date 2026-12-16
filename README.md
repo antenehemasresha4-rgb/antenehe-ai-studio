@@ -127,6 +127,7 @@ The Antenehe AI STUDIO application code is MIT licensed. Third-party models, dat
 - Uses [WebAV 1.2.8](https://github.com/WebAV-Tech/WebAV), MIT-licensed and based on browser WebCodecs. Its pinned modules load from esm.sh on first use; internet access is needed to load the SDK.
 - Imports local video, image and audio files and stores source media in a dedicated IndexedDB object store. Media files are not uploaded to Netlify or Hugging Face.
 - Supports timeline start, source IN, duration, volume, reorder and split-at-playhead; add Amharic title/subtitle overlays; preview and export MP4.
+- AI Media Lab now offers an **Add scene to Final Video Editor** action after video generation. It fetches the provider output, validates browser-readable MP4 metadata, stores the clip in the project's local IndexedDB media store, and appends it to the editor timeline. If provider CORS blocks direct import, download the MP4 and use the editor's Add media picker.
 - H.264/AAC export requires the Android browser/device codecs to pass the live capability check. Output is streamed to OPFS where available; a bounded in-memory fallback is used otherwise.
 - Project JSON backup contains edit metadata, not source media bytes. Keep a separate copy of original footage/audio/images.
 - A 5–15 second test export is required before longer renders. Phone heat, RAM, storage and encoder capacity limit feature-length rendering; long exports are not guaranteed on mobile.
