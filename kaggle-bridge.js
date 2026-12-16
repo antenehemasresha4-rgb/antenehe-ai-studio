@@ -186,7 +186,7 @@ export function renderKaggleBridge(language, project) {
   const sceneCount = (project.scenes || []).length;
   const storyboardCount = (project.records?.storyboards || []).length;
   const characterCount = (project.records?.characters || []).length;
-  const defaultTarget = Number(project.targetDurationMinutes || DEFAULT_FEATURE_DURATION_MINUTES);
+  const defaultTarget = Math.max(DEFAULT_FEATURE_DURATION_MINUTES, Number(project.targetDurationMinutes || DEFAULT_FEATURE_DURATION_MINUTES));
   const defaultShot = Number(project.targetShotDurationSeconds || DEFAULT_SHOT_DURATION_SECONDS);
   const renderPlan = createFilmRenderPlan(project, { targetDurationMinutes: defaultTarget, shotDurationSeconds: defaultShot });
   const notebookUrl = "https://raw.githubusercontent.com/antenehemasresha4-rgb/antenehe-ai-studio/feature/supabase-public-access/kaggle/antenehe_cinema_production.ipynb";
