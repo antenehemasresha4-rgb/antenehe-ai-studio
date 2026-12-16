@@ -83,7 +83,7 @@ export default {
     }
     const response=new Response(request.method==="HEAD"?null:upstream.body,{status:200,headers});
     if (cache && request.method === "GET" && path !== "/sw.js") {
-      await cache.put(cacheKey, response.clone());
+      try { await cache.put(cacheKey, response.clone()); } catch { /* Cache is an optimization, never a serving dependency. */ }
     }
     return response;
   }
