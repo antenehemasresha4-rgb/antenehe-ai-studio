@@ -227,6 +227,8 @@ try {
     defaultEngine: document.querySelector("#cloudVideoEngine")?.value,
     ltxApiLabel: document.querySelector("#cloudVideoEngineInfo")?.textContent || "",
     duration: document.querySelector("#cloudDuration")?.value,
+    autoLengthToggle: Boolean(document.querySelector("#cloudAutoLength")),
+    autoLengthWrapVisible: !document.querySelector("#cloudAutoLengthWrap")?.hidden,
     decoder: document.querySelector("#cloudLtxDecoder")?.value,
     promptEnhancerDefault: document.querySelector("#cloudLtxEnhance")?.checked === true,
     sourceOptional: document.querySelector("#cloudSourceImage")?.required === false,
@@ -237,6 +239,8 @@ try {
   }));
   assert.equal(results.videoGeneration.defaultEngine, "ltx25");
   assert.equal(results.videoGeneration.duration, "2");
+  assert.equal(results.videoGeneration.autoLengthToggle, true);
+  assert.equal(results.videoGeneration.autoLengthWrapVisible, true);
   assert.equal(results.videoGeneration.decoder, "diffusion");
   assert.equal(results.videoGeneration.promptEnhancerDefault, true);
   assert.equal(results.videoGeneration.sourceOptional, true);
@@ -253,6 +257,26 @@ try {
   await page.locator("#cloudConnect").click();
   await page.waitForFunction(() => document.querySelector("#cloudConnectionBadge")?.classList.contains("good"), null, { timeout: 35000 });
   results.videoGeneration.browserSpaceConnect = true;
+
+  // Amharic Audio Studio: verify voice and sound-generation controls and the editor handoff.
+  await page.locator('.nav-item[data-view="sound"]').evaluate(element => element.click());
+  await page.waitForSelector("#app #voiceText");
+  await page.waitForSelector("#app #voiceGenerate");
+  await page.waitForSelector("#app #sfxGenerate");
+  results.audioStudio = await page.evaluate(() => ({
+    voiceText: Boolean(document.querySelector("#voiceText")),
+    voiceGenerate: Boolean(document.querySelector("#voiceGenerate")),
+    soundFxGenerate: Boolean(document.querySelector("#sfxGenerate")),
+    voiceOutput: Boolean(document.querySelector("#voiceOutput")),
+    soundFxOutput: Boolean(document.querySelector("#sfxOutput")),
+    editorHandoffCopy: document.querySelector("#app .audio-studio .notice.info")?.textContent || ""
+  }));
+  assert.equal(results.audioStudio.voiceText, true);
+  assert.equal(results.audioStudio.voiceGenerate, true);
+  assert.equal(results.audioStudio.soundFxGenerate, true);
+  assert.equal(results.audioStudio.voiceOutput, true);
+  assert.equal(results.audioStudio.soundFxOutput, true);
+  assert.match(results.audioStudio.editorHandoffCopy, /Final Editor timeline|Final Editor timeline/);
 
   // Final Video Editor route and initialization smoke test.
   await page.setViewportSize({ width: 390, height: 844 });
