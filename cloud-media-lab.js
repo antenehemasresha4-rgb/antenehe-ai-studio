@@ -186,7 +186,7 @@ export function renderCloudMediaLab(lang = "am", project = {}) {
         <div class="field"><label for="cloudPrompt">${am ? "የምስል / ቪዲዮ መግለጫ" : "Image / video prompt"}</label>
           <textarea id="cloudPrompt" rows="5" maxlength="3000" placeholder="Cinematic Ethiopian drama, Addis Ababa at blue hour, realistic 35mm film, expressive lighting...">${html(project.pendingMediaPrompt || "")}</textarea>
         </div>
-        <div class="field" id="cloudImageUploadWrap" hidden><label for="cloudSourceImage">${am ? "የመነሻ ምስል" : "Source image"}</label><input id="cloudSourceImage" type="file" accept="image/jpeg,image/png,image/webp"><small id="cloudSourceImageHelp">${am ? "LTX-2.5 ላይ ምስል አማራጭ ነው፤ Wan2.2 ግን ያስፈልገዋል። JPG/PNG/WebP፣ ከ10MB በታች።" : "Optional for LTX-2.5; required for Wan2.2. JPG/PNG/WebP, under 10 MB."}</small></div>
+        <div class="field" id="cloudImageUploadWrap" hidden><label for="cloudSourceImage">${am ? "የመነሻ ምስል" : "Source image"}</label><input id="cloudSourceImage" type="file" accept="image/jpeg,image/png,image/webp"><small id="cloudSourceImageHelp">${am ? "ለLTX-2.5 የመነሻ ምስል አማራጭ ነው። JPG/PNG/WebP፣ ከ10MB በታች።" : "A source image is optional for LTX-2.5. JPG/PNG/WebP, under 10 MB."}</small></div>
         <div class="form-actions"><button class="button" id="cloudGenerate">${am ? "✦ አሁን ፍጠር" : "✦ Generate now"}</button><button class="button button-ghost" id="cloudReset">${am ? "አጽዳ" : "Clear form"}</button></div>
       </section>
     </div>
