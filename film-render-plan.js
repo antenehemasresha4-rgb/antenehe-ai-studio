@@ -22,6 +22,8 @@ export function createFilmRenderPlan(project, options = {}) {
   const seenPrompts = new Set();
   const storyboard = (project?.records?.storyboards || []).filter(row => {
     if (!row || typeof row.prompt !== "string" || row.prompt.trim().length < 30) return false;
+    const promptWords = row.prompt.trim().split(/\s+/u).filter(Boolean).length;
+    if (promptWords < 35) return false;
     if (!scenes.has(String(row.sceneId || ""))) return false;
     const letters = Array.from(row.prompt).filter(char => /\p{L}/u.test(char));
     if (!letters.length) return false;
@@ -78,7 +80,8 @@ export function createFilmRenderPlan(project, options = {}) {
     };
   });
   const sceneCoverageMissingShots = sceneCoverage.reduce((sum, scene) => sum + scene.missingShots, 0);
-  const sceneCoverageReady = sceneCoverage.length > 0 && sceneCoverageMissingShots === 0;
+  const sceneCoverageImpossible = sceneIds.length > requiredShots;
+  const sceneCoverageReady = sceneCoverage.length > 0 && !sceneCoverageImpossible && sceneCoverageMissingShots === 0;
   return {
     format: "antenehe-feature-film-render-plan",
     version: 1,
@@ -96,6 +99,7 @@ export function createFilmRenderPlan(project, options = {}) {
     excessShots,
     sceneCoverage,
     sceneCoverageMissingShots,
+    sceneCoverageImpossible,
     sceneCoverageReady,
     readyForFullDuration: missingShots === 0 && sceneCoverageReady,
     shots: rows
