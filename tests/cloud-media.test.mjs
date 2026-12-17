@@ -15,8 +15,9 @@ test("cloud providers point to the inspected public Hugging Face Spaces", () => 
   assert.equal(getProvider("video").id, "Lightricks/LTX-2.5");
   assert.equal(getProvider("video").api, "/run");
   assert.equal(getProvider("video").host, "https://lightricks-ltx-2-5.hf.space");
-  assert.equal(getProvider("video", "wan22").id, "petrovic111/wanvideo-studio");
-  assert.equal(getProvider("video", "wan22").api, "/generate_user_video");
+  assert.equal(getProvider("video").title, "LTX-2.5 Distilled");
+  assert.equal(getProvider("video", "wan22").id, "Lightricks/LTX-2.5");
+  assert.equal(getProvider("video", "wan22").api, "/run");
   assert.equal(getProvider("unknown"), null);
 });
 
@@ -38,8 +39,10 @@ test("mobile media page includes token safety notice and cloud modes", () => {
   assert.match(page, /localStorage/);
   assert.match(page, /FLUX\.1 Schnell/);
   assert.match(page, /LTX-2\.5/);
-  assert.match(page, /Wan2\.2 TI2V-5B/);
+  assert.doesNotMatch(page, /Wan2\.2|wanvideo-studio|lighter fallback/i);
   assert.match(page, /cloudVideoEngine/);
+  assert.equal((page.match(/<option value="ltx25"/g)||[]).length,1);
+  assert.doesNotMatch(page,/value="wan22"|Wan2\.2|wanvideo-studio/i);
   assert.match(page, /cloudLtxTerms/);
   assert.match(page, /cloudVideoAspect/);
   assert.match(page, /cloudSourceImage/);
