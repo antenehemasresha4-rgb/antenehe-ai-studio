@@ -72,7 +72,7 @@ The AI Media Lab and Audio Studio offer phone-first cloud generation through ins
 - On iPhone/iPad, open the Studio in Safari, tap **Share → Add to Home Screen**, enable **Open as Web App**, then tap **Add**.
 - On desktop Chrome/Edge, use the Install icon in the address bar or the browser menu's install action.
 - The installed PWA opens in its own app window. It is not an Android APK and does not require a Play Store listing; installation is handled by the browser and operating system.
-- The v0.12.1 Service Worker precaches the app shell, first-party JavaScript modules, manifest and launch icons. After the first successful online load, the shell and local IndexedDB project can reopen offline. AI generation, Supabase account features, remote model inference and first-time remote SDK downloads still require internet.
+- The v0.13.0 Service Worker precaches the app shell, first-party JavaScript modules, manifest and launch icons. After the first successful online load, the shell and local IndexedDB project can reopen offline. AI generation, Supabase account features, remote model inference and first-time remote SDK downloads still require internet.
 - Project and media data remain in this browser's IndexedDB/localStorage. Installing the PWA does not create a cloud backup or move data to another phone. Export a JSON Backup before clearing browser data, uninstalling or changing devices.
 - LTX-2.5 uses the LTX-2.x Community License, not Apache-2.0. The model creator states commercial use is available without a separate paid agreement for entities below US$10M annual revenue; entities at or above that threshold need a commercial agreement. The app requires users to acknowledge the license and links the full agreement.
 - LTX-2.5 requires a Hugging Face read-only token for its high-quality path; the token is kept in page memory only. Its `xlarge` GPU allocation consumes 2× quota. A Free Hugging Face account includes 5 minutes of daily ZeroGPU quota; an unauthenticated visitor gets 2 minutes, which is often insufficient for the default 2-second high-quality clip. Start with 2 seconds. Do not add pre-paid credits if you want to avoid provider charges. Prompt enhancement is enabled by default and runs on a separate helper Space before video inference; it may add queue latency and falls back to the original prompt if unavailable.
@@ -121,7 +121,7 @@ The Antenehe AI STUDIO application code is MIT licensed. Third-party models, dat
 
 
 
-## Final Video Editor — v0.12.1
+## Final Video Editor — v0.13.0
 
 - Built into Post-production as a separate Final Video Editor view.
 - Uses [WebAV 1.2.8](https://github.com/WebAV-Tech/WebAV), MIT-licensed and based on browser WebCodecs. Its pinned modules load from esm.sh on first use; internet access is needed to load the SDK.
@@ -133,7 +133,7 @@ The Antenehe AI STUDIO application code is MIT licensed. Third-party models, dat
 - Advanced colour grading, multicam, keyframe automation, proxies and professional VFX remain outside this lightweight browser editor.
 
 
-## Kaggle Cinema Production — v0.12.1
+## Kaggle Cinema Production — v0.13.0
 
 The main Kaggle workflow moves video generation off the Android phone and into the user's own Kaggle Notebook session. The current primary engine is **LTX-Video 2B 0.9.8 Distilled**; the older Wan2.1 notebook is retained as a legacy fallback.
 
