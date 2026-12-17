@@ -18,10 +18,11 @@ export function createFilmRenderPlan(project, options = {}) {
     throw new RangeError("Shot duration must be between 2 and 10 seconds.");
   }
 
-  const scenes = new Map((project?.scenes || []).map(scene => [scene.id, scene]));
+  const scenes = new Map((project?.scenes || []).filter(scene => scene?.id).map(scene => [String(scene.id), scene]));
   const seenPrompts = new Set();
   const storyboard = (project?.records?.storyboards || []).filter(row => {
     if (!row || typeof row.prompt !== "string" || row.prompt.trim().length < 30) return false;
+    if (!scenes.has(String(row.sceneId || ""))) return false;
     const letters = Array.from(row.prompt).filter(char => /\p{L}/u.test(char));
     if (!letters.length) return false;
     const ethiopic = letters.filter(char => {
@@ -37,7 +38,7 @@ export function createFilmRenderPlan(project, options = {}) {
   const requiredSeconds = Math.ceil(targetDurationMinutes * 60);
   const requiredShots = Math.ceil(requiredSeconds / shotDurationSeconds);
   const rows = storyboard.map((row, index) => {
-    const scene = scenes.get(row.sceneId) || {};
+    const scene = scenes.get(String(row.sceneId || "")) || {};
     return {
       order: index + 1,
       sceneId: row.sceneId || "",
