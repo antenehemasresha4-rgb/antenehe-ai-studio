@@ -89,6 +89,11 @@ test("Kaggle Film Factory consumes the Studio render plan and protects resumable
   assert.match(source, /create_voice_clone_prompt/);
   assert.match(source, /voice_clone_prompt/);
   assert.match(source, /profile_duration < 10\.0/);
+  assert.match(source, /TTS_ENGINE = "omnivoice"/);
+  assert.match(source, /natidotnet\\/mms-tts-amharic-finetuned/);
+  assert.match(source, /romanizer\\.romanize_string/);
+  assert.match(source, /single-speaker MMS CPU fallback/);
+  assert.match(source, /ttsEngine/);
   assert.match(source, /BURN_AMHARIC_SUBTITLES = True/);
   assert.match(source, /NotoSansEthiopic-Regular\.ttf/);
   assert.match(source, /subtitlesBurnedIn/);
