@@ -41,15 +41,19 @@ export function buildStoryboardCsv(project) {
 
 export function buildVoiceLinesCsv(project) {
   const rows = [["scene_id", "scene", "speaker", "voice_type", "text_am", "start", "end", "notes"]];
-  const subtitles = project.records?.subtitles || [];
+  const subtitleQueues = new Map();
+  for (const subtitle of project.records?.subtitles || []) {
+    const key = JSON.stringify([String(subtitle.sceneId || ""), String(subtitle.text || "").trim()]);
+    if (!subtitleQueues.has(key)) subtitleQueues.set(key, []);
+    subtitleQueues.get(key).push(subtitle);
+  }
   for (const cue of project.records?.soundCues || []) {
     const type = String(cue.type || "").toLowerCase();
     if (!["dialogue", "adr", "voiceover", "narration"].includes(type)) continue;
     const text = String(cue.text || cue.cue || "").trim();
     const scene = (project.scenes || []).find(item => item.id === cue.sceneId);
-    const subtitle = subtitles.find(item =>
-      item.sceneId === cue.sceneId && String(item.text || "").trim() === text
-    );
+    const subtitleKey = JSON.stringify([String(cue.sceneId || ""), text]);
+    const subtitle = subtitleQueues.get(subtitleKey)?.shift();
     rows.push([
       cue.sceneId || "", scene?.name || cue.scene || "", cue.speaker || "",
       cue.type || "", text, subtitle?.start || "", subtitle?.end || "", cue.notes || ""
