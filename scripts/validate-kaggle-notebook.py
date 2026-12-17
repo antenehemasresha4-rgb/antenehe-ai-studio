@@ -25,7 +25,7 @@ factory = validate_notebook(factory_path, min_cells=8, min_code_cells=7)
 factory_text = factory_path.read_text(encoding="utf-8")
 for marker in (
     "Wan-AI/Wan2.1-T2V-1.3B-Diffusers",
-    "render-plan.csv", "renderPlanReady", "fingerprint", "import hashlib", "hashlib.sha256",
+    "render-plan.csv", "renderPlanReady", "fingerprint", ", hashlib", "hashlib.sha256",
     "ENABLE_AMHARIC_TTS = True", "OmniVoice.from_pretrained",
     "Character identity and wardrobe continuity", "voice_lines = []", "MAX_SHOTS == 0 and not voice_lines",
     "tpad=stop_mode=clone", "antenehe-kaggle-result.zip"
