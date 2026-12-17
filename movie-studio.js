@@ -105,6 +105,10 @@ export function parseStoryboardBatch(value, project, { minShots = 1, maxShots = 
     if (prompt.length < 40 || prompt.length > 3000) {
       throw new Error("Storyboard shot " + (index + 1) + " needs a detailed English prompt (40–3,000 characters).");
     }
+    const wordCount = prompt.split(/\s+/).filter(Boolean).length;
+    if (wordCount < 35) {
+      throw new Error("Storyboard shot " + (index + 1) + " needs at least 35 English words in its visual-generation prompt.");
+    }
     const letters = Array.from(prompt).filter(character => /\p{L}/u.test(character));
     const ethiopic = letters.filter(character => {
       const point = character.codePointAt(0) || 0;
