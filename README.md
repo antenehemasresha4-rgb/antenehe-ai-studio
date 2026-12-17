@@ -8,7 +8,7 @@ A responsive browser-based production management workspace for Ethiopian filmmak
 
 ## Product architecture
 
-The Command Center plus 14 production departments form the 15-department workspace. Post-production includes a separate Final Video Editor tool. The new AI Movie Creator sends Amharic-first writing tasks (concept, three-act outline, scenes, screenplay, characters, storyboard and art-direction prompts) to a community-hosted Gemma 4 E4B Hugging Face Space through a same-origin Netlify Function. AI drafts are stored in the local project and can be appended to the screenplay. A generated visual-direction prompt can be handed off directly to AI Media Lab, where FLUX creates the still image and LTX-2.5 is the high-quality video engine. Audio Studio adds Amharic voice-over with OmniVoice and ambience/Foley sound effects with MOSS-SoundEffect. The separate AI Film Director still compiles specialist prompts; it is not a text inference engine.
+The Command Center plus 14 production departments form the 15-department workspace. Post-production includes a separate Final Video Editor tool. The AI Movie Creator sends Amharic-first writing tasks (concept, outline, scenes, screenplay, characters and art direction) through the Supabase studio-generate Edge Function. AI drafts are stored in the local project and can be appended to the screenplay. A generated visual-direction prompt can be handed off directly to AI Media Lab, where FLUX creates the still image and LTX-2.5 is the high-quality video engine. Audio Studio adds Amharic voice-over with OmniVoice and ambience/Foley sound effects with MOSS-SoundEffect. The separate AI Film Director still compiles specialist prompts; it is not a text inference engine.
 
 1. Command Center — project progress, readiness and department overview.
 2. AI Writers' Room — story beats, stakes, turning points and dramatic structure.
@@ -63,7 +63,7 @@ The app links out to tools; the tools are not bundled into the static site.
 
 AI Movie Creator sends Amharic-first writing tasks to the public `kenken999/gemma-4-e4b-it-gm` Space's OpenAI-compatible `/v1/chat/completions` route through the Supabase `studio-generate` Edge Function. Only the selected task, project context and creative direction are sent—not the full local project database. The Edge Function validates the Supabase session server-side, checks email verification, reserves the server-metered quota, applies bounded task-specific token budgets and restores the quota when upstream generation fails. An optional `HF_TOKEN` is stored only as a Supabase Edge Function secret; it is never delivered to the browser. The provider endpoint and schema are CI-tested without spending GPU inference quota.
 
-The AI Media Lab and Audio Studio offer phone-first cloud generation through inspected public Hugging Face Gradio Spaces: FLUX.1 Schnell for text-to-image, LTX-2.5 as the default high-quality text/image-to-video engine (two-stage latent upscaling, native 24 FPS and synchronized audio), . The browser uses the official @gradio/client JavaScript client. A user may enter a Hugging Face read token; it remains in page memory only and is never stored in localStorage, sessionStorage, or Netlify. Without a token, anonymous access may work with stricter shared limits. Uploaded source images are sent to the selected third-party Space for processing. Audio Studio connects to the public EPFL LIGHT Lab TTS Space using the OmniVoice Amharic specialist and to MOSS-SoundEffect v2.0 for SFX. Reference voice uploads are optional for voice cloning and must be owned by the user or used with permission. These audio requests run directly from the browser, so they do not go through Netlify's 60-second synchronous function limit. Space quota/queue limits still apply. The original local ComfyUI workflow JSON and Python bridge remain as source-only optional PC/GPU assets; they are excluded from the cloud PWA bundle and offline cache.
+The AI Media Lab and Sound Department Audio Studio offer phone-first cloud generation through inspected public Hugging Face Gradio Spaces: FLUX.1 Schnell for text-to-image and LTX-2.5 for text/image-to-video (two-stage latent upscaling, native 24 FPS and synchronized audio). The browser uses the official @gradio/client JavaScript client. A user may enter a Hugging Face read token; it remains in page memory only and is never stored in localStorage, sessionStorage or the Studio backend. Without a token, anonymous access may work with stricter shared limits. Uploaded source images are sent to the selected third-party Space for processing. Audio Studio connects to the public EPFL LIGHT Lab TTS Space using the OmniVoice Amharic specialist and to MOSS-SoundEffect v2.0 for SFX. Reference voice uploads are optional for voice cloning and must be owned by the user or used with permission. Audio generation runs directly from the browser to the selected Spaces. Space quota/queue limits still apply. The original local ComfyUI workflow JSON and Python bridge remain as source-only optional PC/GPU assets; they are excluded from the cloud PWA bundle and offline cache.
 
 ## Android browser and online deployment
 
@@ -72,27 +72,35 @@ The AI Media Lab and Audio Studio offer phone-first cloud generation through ins
 - On iPhone/iPad, open the Studio in Safari, tap **Share → Add to Home Screen**, enable **Open as Web App**, then tap **Add**.
 - On desktop Chrome/Edge, use the Install icon in the address bar or the browser menu's install action.
 - The installed PWA opens in its own app window. It is not an Android APK and does not require a Play Store listing; installation is handled by the browser and operating system.
-- The v0.13.0 Service Worker precaches the app shell, first-party JavaScript modules, manifest and launch icons. After the first successful online load, the shell and local IndexedDB project can reopen offline. AI generation, Supabase account features, remote model inference and first-time remote SDK downloads still require internet.
+- The v0.13.1 Service Worker precaches the app shell, first-party JavaScript modules, manifest and launch icons; cache revision v24 forces an update of the simplified UI and media handoff. After the first successful online load, the shell and local IndexedDB project can reopen offline. AI generation, Supabase account features, remote model inference and first-time remote SDK downloads still require internet.
 - Project and media data remain in this browser's IndexedDB/localStorage. Installing the PWA does not create a cloud backup or move data to another phone. Export a JSON Backup before clearing browser data, uninstalling or changing devices.
 - LTX-2.5 uses the LTX-2.x Community License, not Apache-2.0. The model creator states commercial use is available without a separate paid agreement for entities below US$10M annual revenue; entities at or above that threshold need a commercial agreement. The app requires users to acknowledge the license and links the full agreement.
 - LTX-2.5 requires a Hugging Face read-only token for its high-quality path; the token is kept in page memory only. Its `xlarge` GPU allocation consumes 2× quota. A Free Hugging Face account includes 5 minutes of daily ZeroGPU quota; an unauthenticated visitor gets 2 minutes, which is often insufficient for the default 2-second high-quality clip. Start with 2 seconds. Do not add pre-paid credits if you want to avoid provider charges. Prompt enhancement is enabled by default and runs on a separate helper Space before video inference; it may add queue latency and falls back to the original prompt if unavailable.
-- The current public endpoint is hosted on Cloudflare Workers; Netlify remains a secondary configuration, not the current release host.
+- Cloudflare Workers is the sole public release host for the current app. Legacy Netlify references are not part of the active build pipeline.
 - Public access is provided by the Cloudflare `workers.dev` endpoint. The deployed Worker serves an allowlisted, immutable GitHub commit and caches version-pinned assets at the edge. A direct Cloudflare Static Assets upload remains a future hosting optimization.
 - The browser can generate without a local PC/GPU when the selected Hugging Face Space is running and the account has quota. Hugging Face Spaces/ZeroGPU availability and limits may change; hosted inference is not represented as unlimited.
 - The token field is memory-only and cleared when the page is reloaded or the user taps Clear token. Use a read-only Hugging Face token, never a write token.
 - The app does not upload the complete studio database to Hugging Face. Each feature sends only its necessary context: the selected film-writing context to Gemma, prompt + source image to Media Lab, and narration text/reference audio or SFX prompt to Audio Studio.
 
+## Generated media handoff — v0.13.1
+
+- LTX-2.5 fixed-duration mode exposes the Space's 1–5 second control. Optional Auto length lets the model duration head choose a clip up to 15 seconds. Auto length reserves GPU capacity for the 15-second worst case, even when the model returns a shorter clip.
+- When a generated MP4 or image file can be fetched from the Space, the Studio stores the media bytes in the project's IndexedDB `mediaAssets` store and creates a Final Editor timeline asset. The Editor opens with the clip already present.
+- Audio Studio is embedded in the Sound Department. Generated OmniVoice and MOSS audio are fetched, stored in IndexedDB and added to the Editor audio track when the Space file permits browser retrieval. A Download link remains available when local retrieval fails.
+- Project JSON backup stores timeline metadata; the media bytes remain in IndexedDB. Download original media separately before clearing browser data or moving devices.
+- LTX-2.5 can generate up to 15 seconds in its Auto length mode. A feature film is assembled from many reviewed clips. The app does not promise unlimited free GPU capacity or automatic consistency across 180+ shots.
+
 ## Current technical limits
 
-- AI Movie Creator uses the Supabase `studio-generate` Edge Function for authenticated text generation and server-side quota enforcement. Its public Gemma Space endpoint is verified by CI at the API-contract level; actual GPU inference remains subject to Space queue/availability. Audio Studio sends Amharic voice-over text to an OmniVoice Amharic specialist and ambience/Foley prompts to MOSS-SoundEffect v2.0. Both audio Space workflows were source-inspected and are currently reported as RUNNING/ZeroGPU, but live end-to-end Android generation and pronunciation/audio quality are not yet accepted. The remote model can queue, sleep or time out; Amharic spelling, cultural accuracy and dialogue quality require human review. The Space was inspected in source but not yet proven end-to-end through the user's protected Netlify deploy. AI Media Lab uses FLUX.1 Schnell for text-to-image, LTX-2.5 for high-quality text/image-to-video, . Provider contracts are checked in CI; actual generation and output quality still require real device acceptance testing.
-- Video/image model quality and hardware compatibility have not been tested on the user's devices.
+- AI Movie Creator uses the Supabase `studio-generate` Edge Function for authenticated text generation and server-side quota enforcement. Its public Gemma Space endpoint is verified by CI at the API-contract level; actual GPU inference remains subject to Space queue/availability. Audio Studio sends Amharic voice-over text to an OmniVoice Amharic specialist and ambience/Foley prompts to MOSS-SoundEffect v2.0. Both audio Space workflows were source-inspected and are currently reported as RUNNING/ZeroGPU, but live end-to-end Android generation and pronunciation/audio quality are not yet accepted. The remote model can queue, sleep or time out; Amharic spelling, cultural accuracy and dialogue quality require human review. The Space was inspected in source; live end-to-end Amharic voice synthesis still requires a browser acceptance test. AI Media Lab uses FLUX.1 Schnell for text-to-image and LTX-2.5 for high-quality text/image-to-video. Provider contracts are checked in CI; actual generation and output quality still require real device acceptance testing.
+- The current browser workflow saves generated video and audio into the local Final Editor timeline when the remote file is retrievable. Verify the generated character continuity, Amharic pronunciation and export on the target device before release.
 - The QC score is an internal review rubric, not an official Ethiopian film classification, award score or guarantee of festival selection.
 - Final Video Editor is a lightweight browser NLE powered by WebAV 1.2.8 (MIT), with timeline trims, split/reorder, audio, Amharic title/subtitles and H.264/AAC MP4 export where WebCodecs are supported. It is not a full desktop NLE: advanced colour grading, multicam, keyframed effects and professional VFX are not included.
 - Amharic TTS can mispronounce names, punctuation and local expressions. Have an Amharic speaker review pronunciation, dialect and performance before release. Sound effects may not be musically or culturally accurate; review each asset manually.
 
 ## Local development and tests
 
-Requires Node.js 20+.
+Requires Node.js 22+.
 
 ```bash
 npm test
@@ -109,10 +117,10 @@ Tests cover the department registry, project migration, Ethiopic Unicode, relati
 
 **Cloudflare Worker deployed; GitHub CI passed.** GitHub Actions reports 95 automated tests passing, six responsive browser widths, all 19 Film Studio views, zero browser console/page errors, project save/reload, Account dialog and the five public AI provider API contracts. CI does not run GPU inference.
 
-- Development branch: `feature/supabase-public-access`. `main` and `cloudflare-production-hold` remain unchanged.
+- Development branch: `ux/simple-film-workflow-v0-13-0`. `main` and `cloudflare-production-hold` remain unchanged.
 - Public URL: https://antenehe-ai-studio.antenehemasresha4.workers.dev/ . Cloudflare reports the Worker deployment active at 100% traffic and the `workers.dev` hostname enabled.
 - The current Worker proxies an explicit asset allowlist from immutable GitHub commit `64d45f8e219afccadc70e02d8ae3ad31cecc93bf`, with edge caching. This is the live low-cost hosting path; it still depends on GitHub raw-content origin for cache misses. A native Cloudflare Static Assets upload is a follow-up optimization.
-- The GitHub Actions deploy workflow uses `wrangler.proxy.jsonc`. To automate future deploys, add a least-privilege `CLOUDFLARE_API_TOKEN` as a GitHub repository Actions secret; never commit or share the token.
+- The GitHub Actions deploy workflow uses `wrangler.proxy.jsonc`. Automatic production deploy requires a least-privilege `CLOUDFLARE_API_TOKEN` repository secret; never commit or share the token.
 - The repository is PUBLIC. A public site deployment does not hide source code.
 
 ## License
@@ -121,7 +129,7 @@ The Antenehe AI STUDIO application code is MIT licensed. Third-party models, dat
 
 
 
-## Final Video Editor — v0.13.0
+## Final Video Editor — v0.13.1
 
 - Built into Post-production as a separate Final Video Editor view.
 - Uses [WebAV 1.2.8](https://github.com/WebAV-Tech/WebAV), MIT-licensed and based on browser WebCodecs. Its pinned modules load from esm.sh on first use; internet access is needed to load the SDK.
@@ -133,9 +141,9 @@ The Antenehe AI STUDIO application code is MIT licensed. Third-party models, dat
 - Advanced colour grading, multicam, keyframe automation, proxies and professional VFX remain outside this lightweight browser editor.
 
 
-## Kaggle Cinema Production — v0.13.0
+## Kaggle Cinema Production — v0.13.1
 
-The main Kaggle workflow moves video generation off the Android phone and into the user's own Kaggle Notebook session. The current primary engine is **LTX-Video 2B 0.9.8 Distilled**; the older Wan2.1 notebook is retained as a legacy fallback.
+The optional Kaggle workflow moves batch video generation off the Android phone and into the user's own Kaggle Notebook session. It uses **LTX-Video 2B 0.9.8 Distilled**, a separate earlier model generation; it is not the LTX-2.5 hosted engine.
 
 - Main notebook: [`kaggle/antenehe_cinema_production.ipynb`](https://github.com/antenehemasresha4-rgb/antenehe-ai-studio/blob/feature/supabase-public-access/kaggle/antenehe_cinema_production.ipynb).
 - Studio bridge: `kaggle-bridge.js` exports project JSON, screenplay, storyboard prompts, character/location bibles, voice lines, shots and subtitles into a versioned ZIP.
