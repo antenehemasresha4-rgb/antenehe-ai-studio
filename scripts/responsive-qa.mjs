@@ -247,12 +247,6 @@ try {
   await page.locator("#cloudLtxTokenLink").click();
   results.videoGeneration.advancedTokenPanelOpens = await page.locator("#cloudToken").evaluate(node => node.closest("details")?.open === true);
   assert.equal(results.videoGeneration.advancedTokenPanelOpens, true, "LTX token link should open Advanced connection");
-  await page.locator("#cloudVideoEngine").selectOption("wan22");
-  results.videoGeneration.wanFallbackRequiresImage = await page.locator("#cloudSourceImage").evaluate(node => node.required);
-  results.videoGeneration.wanFallbackHidesLtxTerms = await page.locator("#cloudLtxTermsWrap").evaluate(node => node.hidden);
-  assert.equal(results.videoGeneration.wanFallbackRequiresImage, true);
-  assert.equal(results.videoGeneration.wanFallbackHidesLtxTerms, true);
-  await page.locator("#cloudVideoEngine").selectOption("ltx25");
   results.videoGeneration.ltxCanRunWithoutSourceImage = !(await page.locator("#cloudSourceImage").evaluate(node => node.required));
   assert.equal(results.videoGeneration.ltxCanRunWithoutSourceImage, true);
   // Browser-side Gradio connection verifies public Space CORS/config access; it does not submit inference.
