@@ -115,12 +115,14 @@ Tests cover the department registry, project migration, Ethiopic Unicode, relati
 
 ## Deployment status
 
-**PR #15 remains Draft and unmerged.** The branch `ux/simple-film-workflow-v0-13-0` contains the v0.13.4 code plus the latest storyboard-batch and Film Factory changes. Check the latest GitHub Actions run for the exact branch head before treating it as a release.
+**PR #15 remains Draft and unmerged.** Exact branch head `d4d2693dab6f3db5f025f0877663e300be66ae48` passed both GitHub Actions push run `50152189309` and PR run `50152194830` on 2026-12-17.
 
-- Cloudflare Production is not changed by this branch. No new Preview Worker was deployed for the latest storyboard-batch changes; a previously shared Preview URL may therefore serve an older build.
-- Existing public Production URL: https://antenehe-ai-studio.antenehemasresha4.workers.dev/ . It is not a preview of the latest draft branch.
-- The repository is public; public hosting does not hide source code.
-- Automatic production deployment is configured only for `main`, after CI passes. Never put a Cloudflare API token in source control.
+- CI result: **172/172 automated tests passed**. JavaScript syntax, Cloudflare PWA build, provider API contracts, Kaggle notebook validation, Worker dry-runs and packaging passed.
+- Responsive browser QA passed at 360, 390, 412, 768, 1024 and 1440 px with no horizontal overflow, no route errors, no console errors and no uncaught page errors. One non-fatal third-party WebAV Permissions-Policy warning remains. The CI browser did not expose a working H.264/AAC encoder; actual Android-device local export is not yet accepted.
+- A separate live request to the official LTX-2.5 ZeroGPU Space returned a 49-frame / 2.04-second MP4 result from a public test-image input. This proves a short provider inference request returned a media result; it is not a reviewed project shot, Amharic speech, or a full-film acceptance test. Amharic TTS quality and the Kaggle GPU workflow remain unaccepted.
+- Cloudflare Production is unchanged. The latest CI deploy step was skipped, and no Preview Worker was deployed for this branch head. Previously shared Preview URLs may serve an older build.
+- Existing public Production URL: https://antenehe-ai-studio.antenehemasresha4.workers.dev/ . It is not a preview of this draft branch.
+- The repository is public; public hosting does not hide source code. Automatic production deployment is configured only for `main`, after CI passes. Never put a Cloudflare API token in source control.
 
 ## License
 
