@@ -14,7 +14,7 @@ All notable changes to Antenehe AI STUDIO are documented here.
 - Rotate PWA cache to v27 and align app/package/core version at 0.13.4.
 
 ### Validation boundary
-- CI can validate code and notebook syntax; it cannot certify Kaggle GPU availability, Amharic pronunciation, dialogue timing or a full-length MP4. A fresh in-app browser generation acceptance test is still required.
+- CI validates code, notebook syntax and scene-audio FFmpeg construction; a synthetic FFmpeg test confirms valid H.264/AAC output. It cannot certify Kaggle GPU availability, real Amharic pronunciation, frame-accurate lip-sync or a full-length MP4. A fresh in-app browser generation acceptance test is still required.
 
 ## [0.13.3] - 2026-12-17
 
