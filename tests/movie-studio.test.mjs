@@ -98,7 +98,8 @@ test("AI storyboard batch task requests strict JSON and exposes a safe import ac
   assert.match(result.user, /ID: scene_01/);
   assert.match(getMovieTask("storyboardBatch").instruction, /valid JSON/i);
   assert.match(getMovieTask("storyboardBatch").instruction, /exact existing scene ID/i);
-  assert.match(getMovieTask("storyboardBatch").instruction, /8–12/);
+  assert.match(getMovieTask("storyboardBatch").instruction, /1–12/);
+  assert.match(getMovieTask("storyboardBatch").instruction, /final coverage batch may contain fewer/i);
 });
 
 test("storyboard batch parser accepts fenced JSON and maps only existing scenes", () => {
@@ -227,3 +228,33 @@ test("Movie Studio exposes resumable automatic feature-film storyboard coverage"
   assert.match(page, /movieCoverageStatus/);
 });
 
+
+test("storyboard batch parser locks every shot to the selected scene and exact batch size", () => {
+  const otherSceneProject = {
+    scenes: [
+      { id: "scene_01", name: "Scene 1" },
+      { id: "scene_02", name: "Scene 2" }
+    ],
+    records: { storyboards: [] }
+  };
+  const mixed = storyboardBatch();
+  mixed.shots[0].scene_id = "scene_02";
+  assert.throws(
+    () => parseStoryboardBatch(JSON.stringify(mixed), otherSceneProject, { targetSceneId: "scene_01" }),
+    /must use the selected scene ID scene_01/i
+  );
+  const two = storyboardBatch();
+  two.shots.push({
+    ...two.shots[0],
+    frame: 2,
+    generation_prompt: "A distinct medium shot showing the same fictional Ethiopian man taking a deliberate step through the rain, shot at eye level on a 35mm lens with soft blue-hour fill and practical amber street lights, realistic cinematic film still, no text or logos."
+  });
+  assert.throws(
+    () => parseStoryboardBatch(JSON.stringify(two), storyboardProject, { expectedShots: 10 }),
+    /exactly 10 shots/i
+  );
+  assert.equal(
+    parseStoryboardBatch(JSON.stringify(storyboardBatch()), storyboardProject, { expectedShots: 1 }).length,
+    1
+  );
+});
