@@ -55,6 +55,8 @@ test("Movie Studio screen is Amharic-first and exposes save/apply/download actio
   assert.match(page, /movieApplySynopsis/);
   assert.match(page, /movieUseMedia/);
   assert.match(page, /movieImportStoryboard/);
+  assert.match(page, /movieStoryboardSceneWrap/);
+  assert.match(page, /movieStoryboardScene/);
   assert.match(page, /AI WRITING ENGINE/);
   assert.match(page, /OmniVoice/);
 });
@@ -257,4 +259,18 @@ test("storyboard batch parser locks every shot to the selected scene and exact b
     parseStoryboardBatch(JSON.stringify(storyboardBatch()), storyboardProject, { expectedShots: 1 }).length,
     1
   );
+});
+
+test("storyboard scene selector lists existing scene IDs and escapes visible scene labels", () => {
+  const projectWithScenes = {
+    ...project,
+    scenes: [
+      { id: "scene_01", number: 1, name: "INT. ቤት", location: "Addis Ababa" },
+      { id: "scene_02", number: 2, name: "<script>alert(1)</script>", location: "Night" }
+    ]
+  };
+  const page = renderMovieStudio("am", projectWithScenes);
+  assert.match(page, /<option value="scene_01">1 · INT\. ቤት · Addis Ababa<\/option>/);
+  assert.match(page, /<option value="scene_02">2 · &lt;script&gt;alert\(1\)&lt;\/script&gt; · Night<\/option>/);
+  assert.doesNotMatch(page, /<script>alert\(1\)<\/script>/);
 });
