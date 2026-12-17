@@ -291,8 +291,8 @@ try {
   results.navigation.menuOpens = await page.locator("#mobileMenu").getAttribute("aria-expanded") === "true";
   await page.keyboard.press("Escape");
   results.navigation.escapeCloses = await page.locator("#mobileMenu").getAttribute("aria-expanded") === "false";
-  await page.locator('[data-mobile-go="writers"]').click();
-  results.navigation.dockChangesView = (await page.locator("#viewTitle").innerText()).includes("Writers");
+  await page.locator('[data-mobile-go="movie"]').click();
+  results.navigation.dockChangesView = /Movie Creator|AI Movie Creator|ፊልም/.test(await page.locator("#viewTitle").innerText());
   assert.equal(results.navigation.menuOpens, true);
   assert.equal(results.navigation.escapeCloses, true);
   assert.equal(results.navigation.dockChangesView, true);
