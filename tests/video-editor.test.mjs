@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {createVideoEditState,normalizeVideoEdit,getTimelineDuration,splitTimelineAsset,buildVideoSrt,renderVideoEditor} from "../video-editor.js";
+import {createVideoEditState,normalizeVideoEdit,getTimelineDuration,splitTimelineAsset,buildVideoSrt,renderVideoEditor,createGeneratedMediaAsset} from "../video-editor.js";
 test("video editor defaults to 720p landscape and an empty timeline",()=>{const s=createVideoEditState();assert.equal(s.settings.width,1280);assert.equal(s.settings.height,720);assert.deepEqual(s.assets,[]);});
 test("metadata normalizes invalid settings and safe asset fields",()=>{const s=normalizeVideoEdit({settings:{width:1,fps:90},assets:[{id:"a",name:"test.mp4",kind:"video",offset:-2,duration:2}]});assert.equal(s.settings.width,1280);assert.equal(s.settings.fps,24);assert.equal(s.assets[0].offset,0);assert.equal(s.assets[0].blobId,"a");});
 test("timeline duration respects offsets and clip durations",()=>{assert.equal(getTimelineDuration([{offset:0,duration:5},{offset:4,duration:6}]),10);});
@@ -8,3 +8,30 @@ test("split divides source and timeline at playhead",()=>{const a=[{id:"a",blobI
 test("split rejects an out-of-clip playhead",()=>{assert.throws(()=>splitTimelineAsset([{id:"a",name:"x",kind:"video",offset:3,duration:4}], "a", 2,()=>"b"),/inside the selected clip/);});
 test("subtitle SRT preserves Amharic and milliseconds",()=>{const s=buildVideoSrt([{id:"t",kind:"title",text:"ሰላም ኢትዮጵያ",offset:1.25,duration:2.5}]);assert.match(s,/00:00:01,250 --> 00:00:03,750/);assert.match(s,/ሰላም/);});
 test("editor UI exposes device checks, media import and MP4 export",()=>{const html=renderVideoEditor("en",{videoEdit:createVideoEditState()});assert.match(html,/veCheck/);assert.match(html,/veFiles/);assert.match(html,/veExport/);assert.match(html,/RAM/);assert.match(html,/WebAV/);});
+
+test("generated AI video is added to the local editor timeline after existing scenes",()=>{
+ const project={id:"project-1",videoEdit:createVideoEditState()};
+ project.videoEdit.assets.push({id:"existing",blobId:"existing",name:"scene-01.mp4",kind:"video",mime:"video/mp4",size:1000,mediaDuration:6,sourceIn:0,duration:6,offset:0,track:"video",volume:1,text:"",fontSize:44});
+ const blob={size:2000,type:"video/mp4"};
+ const asset=createGeneratedMediaAsset(project,blob,{name:"scene-02.mp4",kind:"video"}, {duration:8},"generated-2");
+ assert.equal(asset.kind,"video");
+ assert.equal(asset.track,"video");
+ assert.equal(asset.offset,6);
+ assert.equal(asset.duration,8);
+ assert.equal(asset.blobId,"generated-2");
+});
+
+test("generated Amharic voice-over is saved on the audio track without shifting picture clips",()=>{
+ const project={id:"project-2",videoEdit:createVideoEditState()};
+ project.videoEdit.assets.push({id:"picture",blobId:"picture",name:"scene.mp4",kind:"video",mime:"video/mp4",size:1000,mediaDuration:10,sourceIn:0,duration:10,offset:0,track:"video",volume:1,text:"",fontSize:44});
+ const voice=createGeneratedMediaAsset(project,{size:8000,type:"audio/wav"},{name:"amharic-voice.wav",kind:"audio"},{duration:12},"voice-1");
+ assert.equal(voice.track,"audio");
+ assert.equal(voice.offset,0);
+ assert.equal(voice.duration,12);
+});
+
+test("generated media rejects empty and oversized files",()=>{
+ const project={id:"project-3",videoEdit:createVideoEditState()};
+ assert.throws(()=>createGeneratedMediaAsset(project,{size:0,type:"video/mp4"},{kind:"video"},{duration:4}),/empty/i);
+ assert.throws(()=>createGeneratedMediaAsset(project,{size:351*1048576,type:"video/mp4"},{kind:"video"},{duration:4}),/350 MB/i);
+});
