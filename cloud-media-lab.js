@@ -19,16 +19,6 @@ const PROVIDERS = {
     license: "LTX-2.x Community License",
     url: "https://huggingface.co/spaces/Lightricks/LTX-2.5"
   },
-  // Keep the Apache-2.0 Wan2.2 route as a lighter fallback.
-  videoWan: {
-    id: "petrovic111/wanvideo-studio",
-    api: "/generate_user_video",
-    title: "Wan2.2 TI2V-5B",
-    host: "https://petrovic111-wanvideo-studio.hf.space",
-    mode: "Image to Video",
-    license: "Apache-2.0",
-    url: "https://huggingface.co/spaces/petrovic111/wanvideo-studio"
-  }
 };
 
 let hfToken = "";
@@ -50,8 +40,8 @@ export function validateCloudPrompt(value) {
   return "";
 }
 
-export function getProvider(mode, videoEngine = "ltx25") {
-  if (mode === "video") return videoEngine === "wan22" ? PROVIDERS.videoWan : PROVIDERS.video;
+export function getProvider(mode) {
+  if (mode === "video") return PROVIDERS.video;
   return PROVIDERS[mode] ?? null;
 }
 
@@ -118,12 +108,7 @@ export async function loadGradioClient() {
   return gradioModulePromise;
 }
 
-function providerText(mode, lang, videoEngine = "ltx25") {
-  if (mode === "video" && videoEngine === "wan22") {
-    return lang === "am"
-      ? "Wan2.2 TI2V-5B · ፈጣን አማራጭ፤ 832×480 የምስል-to-video፣ 1–4 ሰከንድ። የመነሻ ምስል ያስፈልጋል።"
-      : "Wan2.2 TI2V-5B · lighter fallback; 832×480 image-to-video, 1–4 seconds. A source image is required.";
-  }
+function providerText(mode, lang) {
   if (mode === "video") {
     return lang === "am"
       ? "LTX-2.5 Distilled · 22B፣ 2-stage latent upscaling፣ 24 FPS፣ ከቪዲዮ ጋር የተመሳሰለ ድምፅ። Text-to-video እና image-to-video።"
@@ -149,14 +134,14 @@ export function renderCloudMediaLab(lang = "am", project = {}) {
       <summary class="panel-head" style="cursor:pointer;list-style:none"><h2>Advanced connection</h2><span id="cloudConnectionBadge" class="tag warn">${am ? "አልተገናኘም" : "Not connected"}</span></summary>
       <div class="field"><label for="cloudToken">${am ? "Hugging Face access token (read-only)" : "Hugging Face access token (read-only)"}</label>
         <input id="cloudToken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="hf_••••••••••••••••">
-        <small>${am ? "በBrowser memory ብቻ ይቆያል፤ localStorage ወይም Studio server ላይ አይቀመጥም። LTX-2.5 ለመጠቀም read-only token ያስፈልጋል፤ Image/Wan ግን ያለ token ሊሞከሩ ይችላሉ።" : "Held in browser memory only; never persisted or sent to the Studio backend. LTX-2.5 requires a read-only token; Image/Wan can be tried without one."}</small>
+        <small>${am ? "በBrowser memory ብቻ ይቆያል፤ localStorage ወይም Studio server ላይ አይቀመጥም። LTX-2.5 ለመጠቀም read-only token ያስፈልጋል። FLUX image generation ያለ token ሊሞከር ይችላል።" : "Held in browser memory only; never persisted or sent to the Studio backend. LTX-2.5 requires a read-only token; FLUX image generation can be tried without one."}</small>
       </div>
       <div class="row">
         <button class="button" id="cloudConnect">${am ? "ግንኙነት ፈትሽ" : "Connect & verify"}</button>
         <a class="button button-ghost" href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener noreferrer">${am ? "Token አስተዳድር" : "Manage token"} ↗</a>
         <button class="button button-ghost" id="cloudForgetToken">${am ? "Token አጥፋ" : "Clear token"}</button>
       </div>
-      <p id="cloudConnectionInfo" class="muted">${am ? "LTX-2.5 የራስህን HF quota ለመጠቀም read-only token ይፈልጋል፤ ለFLUX/Wan ግን አማራጭ ነው።" : "LTX-2.5 needs a read-only token to use your account quota; it remains optional for FLUX/Wan."}</p>
+      <p id="cloudConnectionInfo" class="muted">${am ? "LTX-2.5 የHugging Face quota ለመጠቀም read-only token ይፈልጋል፤ FLUX ግን ያለ token ሊሞከር ይችላል።" : "LTX-2.5 needs a read-only token to use your account quota; FLUX can be tried without one."}</p>
     </details>
     <div class="grid grid-2 cloud-model-grid">
       <section class="panel">
@@ -169,7 +154,7 @@ export function renderCloudMediaLab(lang = "am", project = {}) {
         <div class="field" id="cloudImageSizeWrap"><label for="cloudImageSize">${am ? "የምስል መጠን" : "Image size"}</label><select id="cloudImageSize"><option value="1024">1024 × 1024</option><option value="768">768 × 768</option><option value="512">512 × 512</option></select></div>
         <div class="field" id="cloudVideoEngineWrap" hidden>
           <label for="cloudVideoEngine">${am ? "የቪዲዮ ሞዴል" : "Video engine"}</label>
-          <select id="cloudVideoEngine"><option value="ltx25" selected>LTX-2.5 · High Quality</option><option value="wan22">Wan2.2 TI2V-5B · Lighter fallback</option></select>
+          <select id="cloudVideoEngine" aria-label="Video model"><option value="ltx25" selected>LTX-2.5 · High Quality</option></select>
           <small id="cloudVideoEngineInfo">${am ? "LTX-2.5 ሁለት-ደረጃ ጥራት ማሻሻያ እና ተመሳሰለ ድምፅ ይጠቀማል።" : "LTX-2.5 uses two-stage latent upscaling and synchronized audio."}</small>
         </div>
         <div class="field" id="cloudVideoDurationWrap" hidden>
@@ -216,12 +201,12 @@ export function renderCloudMediaLab(lang = "am", project = {}) {
       <div class="grid grid-2">
         <div class="tool-card"><h3>FLUX.1 Schnell · Text to Image</h3><p>Apache-2.0 model weights. The hosted Space wrapper is MIT. 12B model; image generation runs on provider-managed inference infrastructure.</p><a href="https://huggingface.co/black-forest-labs/FLUX.1-schnell" target="_blank" rel="noopener noreferrer">Official model card ↗</a> · <a href="https://huggingface.co/spaces/AhmedAbdelrazik/FLUX.1-schnell" target="_blank" rel="noopener noreferrer">Hosted Space ↗</a></div>
         <div class="tool-card"><h3>LTX-2.5 Distilled · 22B</h3><p>Two-stage video generation with x2 latent upscaling, native 24 FPS and synchronized audio. Supports text-to-video and image-to-video. Governed by the LTX-2.x Community License.</p><a href="https://huggingface.co/Lightricks/LTX-2.5-Diffusers" target="_blank" rel="noopener noreferrer">Official model ↗</a> · <a href="https://huggingface.co/spaces/Lightricks/LTX-2.5" target="_blank" rel="noopener noreferrer">Official hosted Space ↗</a> · <a href="https://github.com/Lightricks/LTX-2/blob/main/LICENSE-2_x" target="_blank" rel="noopener noreferrer">License ↗</a></div>
-        <div class="tool-card"><h3>Wan2.2 TI2V-5B · Fallback</h3><p>Apache-2.0 model weights. Short 832×480 image-to-video path for cases where the high-quality model is unavailable or quota is limited.</p><a href="https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B" target="_blank" rel="noopener noreferrer">Official model card ↗</a> · <a href="https://huggingface.co/spaces/petrovic111/wanvideo-studio" target="_blank" rel="noopener noreferrer">Hosted Space ↗</a></div>
+        <div class="tool-card"><h3>Multi-shot film workflow</h3><p>Generate short LTX-2.5 scenes, keep the same approved character reference images, then assemble the clips in Final Video Editor or the optional Kaggle workflow. No secondary hosted fallback is currently enabled.</p><a href="https://huggingface.co/spaces/Lightricks/LTX-2.5" target="_blank" rel="noopener noreferrer">LTX-2.5 hosted model ↗</a></div>
       </div>
       <div class="notice">${am ? "LTX-2.5 ከፍተኛ የcompute መጠን ይጠቀማል። ከ2 ሰከንድ ጀምር፤ የዕለት ገደብና queue ሊኖር ይችላል።" : "LTX-2.5 uses a larger compute allocation. Start with a 2-second clip; provider daily limits and queue availability apply."}</div>
       <p class="muted">${am ? "የርቀት አገልግሎቱ ሊዘገይ ወይም ለጊዜው ሊቆም ይችላል። የተፈጠሩ ፋይሎችን በጊዜው አውርድና በመሣሪያህ ላይ አስቀምጥ።" : "Remote services may queue or temporarily fail. Download generated outputs promptly because hosted files may expire."}</p>
     </section>
-    <section class="panel"><h2>Advanced local workflow (optional)</h2><p>${am ? "PC እና GPU ካለህ የቀድሞው ComfyUI workflow አሁንም በrepo ውስጥ አለ። ይህ የCloud mode አያስፈልገውም።" : "The original ComfyUI workflows remain in the repository for users with a GPU PC. They are not required for cloud mode."}</p><a href="https://github.com/antenehemasresha4-rgb/antenehe-ai-studio/tree/feature/supabase-public-access/workflows" target="_blank" rel="noopener noreferrer">ComfyUI workflow files ↗</a></section>
+    <section class="panel"><h2>Advanced local workflow (optional)</h2><p>${am ? "PC እና GPU ካለህ የቀድሞው ComfyUI workflow አሁንም በrepo ውስጥ አለ። ይህ የCloud mode አያስፈልገውም።" : "The original ComfyUI workflows remain optional local experiments for users with a GPU PC. They are not required for cloud mode."}</p><a href="https://github.com/antenehemasresha4-rgb/antenehe-ai-studio/tree/feature/supabase-public-access/workflows" target="_blank" rel="noopener noreferrer">ComfyUI workflow files ↗</a></section>
   `;
 }
 
@@ -277,7 +262,7 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
   };
   const syncVideoEngine = () => {
     const isVideo = mode.value === "video";
-    const isLtx = videoEngine.value === "ltx25";
+    const isLtx = true;
     $("#cloudVideoEngineWrap").hidden = !isVideo;
     $("#cloudVideoDurationWrap").hidden = !isVideo;
     $("#cloudVideoAspectWrap").hidden = !isVideo || !isLtx;
@@ -289,8 +274,8 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
       : (am ? "የመነሻ ምስል (አስፈላጊ)" : "Source image (required)");
     $("#cloudSourceImageHelp").textContent = isLtx
       ? (am ? "LTX-2.5 ጽሑፍ-ወደ-ቪዲዮ እና ምስል-ወደ-ቪዲዮ ይደግፋል። JPG/PNG/WebP፣ ከ10MB በታች።" : "LTX-2.5 supports text-to-video and image-to-video. JPG/PNG/WebP, under 10 MB.")
-      : (am ? "Wan2.2 መነሻ ምስል ይፈልጋል። JPG/PNG/WebP፣ ከ10MB በታች።" : "Wan2.2 requires a source image. JPG/PNG/WebP, under 10 MB.");
-    $("#cloudVideoEngineInfo").textContent = providerText("video", language, videoEngine.value);
+      : (am ? "LTX-2.5 ምስል አማራጭ ነው። JPG/PNG/WebP፣ ከ10MB በታች።" : "A source image is optional for LTX-2.5. JPG/PNG/WebP, under 10 MB.");
+    $("#cloudVideoEngineInfo").textContent = providerText("video", language);
     const fiveSeconds = $("#cloudDuration option[value='5']");
     fiveSeconds.hidden = !isLtx;
     if (!isLtx && Number($("#cloudDuration").value) > 4) $("#cloudDuration").value = "2";
@@ -300,7 +285,7 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
   };
   const syncMode = () => {
     const isVideo = mode.value === "video";
-    $("#cloudModeInfo").textContent = providerText(mode.value, language, videoEngine.value);
+    $("#cloudModeInfo").textContent = providerText(mode.value, language);
     $("#cloudImageSizeWrap").hidden = isVideo;
     syncVideoEngine();
     $("#cloudGenerate").textContent = isVideo ? (am ? "✦ ቪዲዮ ፍጠር" : "✦ Generate video") : (am ? "✦ ምስል ፍጠር" : "✦ Generate image");
@@ -352,10 +337,6 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
     const provider = getProvider(selectedMode, selectedEngine);
     const isLtxVideo = selectedMode === "video" && selectedEngine === "ltx25";
     const source = sourceInput.files[0];
-    if (selectedMode === "video" && selectedEngine === "wan22" && !source) {
-      setStatus(am ? "Wan2.2 ለመጠቀም መነሻ ምስል ጫን።" : "Upload a source image for Wan2.2.", "danger");
-      return;
-    }
     if (isLtxVideo && !token.value.trim()) {
       const advanced = token.closest("details");
       if (advanced) advanced.open = true;
@@ -488,12 +469,8 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
         if (selectedMode === "video") {
           const info = document.createElement("p");
           info.className = "tiny";
-          if (isLtxVideo) {
-            info.textContent = "LTX-2.5 · " + (result?.data?.[3] || (Number($("#cloudDuration").value) + " seconds")) +
-              " · 24 FPS · seed " + (result?.data?.[2] ?? value) + " · synchronized audio";
-          } else {
-            info.textContent = "Wan2.2 TI2V-5B · 832×480 · 32 FPS output";
-          }
+          info.textContent = "LTX-2.5 · " + (result?.data?.[3] || (Number($("#cloudDuration").value) + " seconds")) +
+        " · 24 FPS · seed " + (result?.data?.[2] ?? value) + " · synchronized audio";
           output.append(info);
         }
       } else {
@@ -506,9 +483,7 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
       const link = document.createElement("a");
       link.className = "button";
       link.href = fileUrl;
-      link.download = selectedMode === "video"
-        ? (isLtxVideo ? "antenehe-ai-ltx25-video.mp4" : "antenehe-ai-wan22-video.mp4")
-        : "antenehe-ai-image.png";
+      link.download = selectedMode === "video" ? "antenehe-ai-ltx25-video.mp4" : "antenehe-ai-image.png";
       link.target = "_blank";
       link.rel = "noopener noreferrer";
       link.textContent = am ? "↓ ውጤቱን አውርድ" : "↓ Download result";
