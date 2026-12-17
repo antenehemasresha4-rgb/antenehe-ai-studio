@@ -4,6 +4,13 @@ All notable changes to Antenehe AI STUDIO are documented here.
 
 ## [0.13.4] - 2026-12-17
 
+### Added
+- Add AI Storyboard Batch in Movie Creator to create 8–12 distinct shots for an existing scene, validate JSON/scene IDs/English prompts/unique frames, and append the result without overwriting project records.
+- Add backend task allowlisting and a dedicated token budget for structured storyboard batches.
+- Extend Film Factory with subtitle-timecode voice placement, actual generated-frame duration accounting, optional consent-based character voice profiles and Ethiopic subtitle burn-in with an SRT fallback.
+- Record the selected Amharic TTS model, license and timed voice tracks in the render manifest without exposing private audio paths.
+- Negotiate multiple H.264 browser codec profiles instead of relying on a single fixed profile.
+
 ### Fixed
 - Use the official, running `Lightricks/LTX-2.5` ZeroGPU Space and its real `/run` Gradio API (10 inputs, 4 outputs).
 - Match the official Space's exact `/run` parameter order, 832-minor-side dimensions, 1–5 second manual duration, 15-second auto-length cap and output metadata indexes.
@@ -14,7 +21,7 @@ All notable changes to Antenehe AI STUDIO are documented here.
 - Rotate PWA cache to v27 and align app/package/core version at 0.13.4.
 
 ### Validation boundary
-- CI validates code, notebook syntax and scene-audio FFmpeg construction; a synthetic FFmpeg test confirms valid H.264/AAC output. It cannot certify Kaggle GPU availability, real Amharic pronunciation, frame-accurate lip-sync or a full-length MP4. A fresh in-app browser generation acceptance test is still required.
+- CI validates code, structured storyboard import, notebook JSON/Python syntax and responsive application flows. A separate synthetic FFmpeg test confirms H.264/AAC assembly and Ethiopic subtitle burn-in. These checks do not run LTX-2.5 or OmniVoice inference, execute the Kaggle notebook on a real GPU, certify voice quality/lip-sync or prove a complete feature-length MP4.
 
 ## [0.13.3] - 2026-12-17
 
