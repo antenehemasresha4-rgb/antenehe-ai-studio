@@ -305,3 +305,14 @@ test("feature-film coverage is not ready when all unique shots are concentrated 
   assert.equal(plan.scenes[2].missingShots, 60);
   assert.equal(plan.missingShots, 120);
 });
+
+test("feature-film coverage rejects targets with fewer shots than saved scenes", () => {
+  const p = {
+    scenes: Array.from({ length: 8 }, (_, i) => ({ id: "s" + i, name: "Scene " + i })),
+    records: { storyboards: [] }
+  };
+  assert.throws(
+    () => createStoryboardCoveragePlan(p, { targetDurationMinutes: 1, shotDurationSeconds: 10 }),
+    /provide 6 shots for 8 saved scenes/i
+  );
+});
