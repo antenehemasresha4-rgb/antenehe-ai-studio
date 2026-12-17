@@ -161,6 +161,7 @@ export function renderCloudMediaLab(lang = "am", project = {}) {
           <label for="cloudDuration">${am ? "የቪዲዮ ርዝመት" : "Clip duration"}</label>
           <select id="cloudDuration"><option value="1">1 second</option><option value="2" selected>2 seconds</option><option value="3">3 seconds</option><option value="4">4 seconds</option><option value="5">5 seconds</option></select>
         </div>
+        <label class="field" id="cloudAutoLengthWrap"><span>${am ? 'AI ቆይታ ይምረጥ (እስከ 15 ሰከንድ)' : 'Let AI choose the duration (up to 15 seconds)'}</span><span class="row"><input id="cloudAutoLength" type="checkbox"> <small>${am ? 'የLTX-2.5 duration head በprompt መሰረት ቆይታ ይመርጣል። ይህ ሙሉ 15 ሰከንድ GPU quota ሊያስይዝ ይችላል።' : 'LTX-2.5 duration head chooses a length from the prompt. The provider may reserve GPU quota for the full 15-second maximum.'}</small></span></label>
         <div class="field" id="cloudVideoAspectWrap" hidden>
           <label for="cloudVideoAspect">${am ? "የፊልም ቅርጽ" : "Video aspect ratio"}</label>
           <select id="cloudVideoAspect"><option value="source" selected>${am ? "የመነሻ ምስሉን ተከተል" : "Follow source image"}</option><option value="landscape">16:9 · Landscape</option><option value="portrait">9:16 · Portrait</option></select>
@@ -210,7 +211,7 @@ export function renderCloudMediaLab(lang = "am", project = {}) {
   `;
 }
 
-export function bindCloudMediaLab(root, { language = "am", toast = () => {}, project = null, onChange = () => {} } = {}) {
+export function bindCloudMediaLab(root, { language = "am", toast = () => {}, project = null, onChange = () => {}, onGeneratedMedia = null, onOpenEditor = null } = {}) {
   const $ = selector => root.querySelector(selector);
   const mode = $("#cloudMode");
   const token = $("#cloudToken");
@@ -278,6 +279,7 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
     $("#cloudVideoEngineInfo").textContent = providerText("video", language);
     const fiveSeconds = $("#cloudDuration option[value='5']");
     fiveSeconds.hidden = !isLtx;
+    $("#cloudAutoLengthWrap").hidden = !isVideo || !isLtx;
     if (!isLtx && Number($("#cloudDuration").value) > 4) $("#cloudDuration").value = "2";
     $("#cloudLtxTermsWrap").hidden = !isLtx;
     $("#cloudConnectionBadge").textContent = am ? "ሞዴል ይምረጡ" : "Select a model";
@@ -337,6 +339,7 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
     const provider = getProvider(selectedMode, selectedEngine);
     const isLtxVideo = selectedMode === "video" && selectedEngine === "ltx25";
     const source = sourceInput.files[0];
+    const autoLength = isLtxVideo && $("#cloudAutoLength").checked;
     if (isLtxVideo && !token.value.trim()) {
       const advanced = token.closest("details");
       if (advanced) advanced.open = true;
@@ -408,11 +411,12 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
             duration,
             value,
             decoder,
-            false,
+            autoLength,
             false,
             $("#cloudLtxEnhance").checked
           ];
           setStatus("LTX-2.5 · " + dimensions.width + "×" + dimensions.height + " · 24 FPS · " +
+            (autoLength ? "AI length ≤15s (quota reservation may use full maximum)" : duration + " seconds") + " · " +
             (decoder === "diffusion" ? "High-detail decoder" : "Fast decoder"));
         } else {
           const file = await handle_file(source);
@@ -488,8 +492,41 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
       link.rel = "noopener noreferrer";
       link.textContent = am ? "↓ ውጤቱን አውርድ" : "↓ Download result";
       output.append(link);
+      if (typeof onGeneratedMedia === "function") {
+        const editorButton = document.createElement("button");
+        editorButton.type = "button";
+        editorButton.className = "button button-ghost";
+        editorButton.textContent = am ? "በFinal Editor ውስጥ አስቀምጥ" : "Save to Final Editor";
+        editorButton.disabled = true;
+        editorButton.textContent = am ? "ወደ Editor በማስቀመጥ ላይ..." : "Saving to Editor...";
+        output.append(editorButton);
+        try {
+          const response = await fetch(fileUrl);
+          if (!response.ok) throw new Error("Generated media download returned HTTP " + response.status);
+          const blob = await response.blob();
+          if (!blob.size) throw new Error("Generated media file is empty.");
+          const kind = file.mediaType === "video" ? "video" : "image";
+          await onGeneratedMedia(blob, {
+            name: kind === "video" ? "antenehe-ai-ltx25-video.mp4" : "antenehe-ai-flux-image.png",
+            kind,
+            mime: blob.type || (kind === "video" ? "video/mp4" : "image/png")
+          });
+          editorButton.disabled = false;
+          editorButton.textContent = am ? "🎞 Editor ክፈት" : "🎞 Open Final Editor";
+          editorButton.onclick = () => onOpenEditor?.();
+          setStatus(am ? "AI ውጤቱ ተፈጥሯል፣ በProject ተቀምጧል እና ወደ Editor timeline ገብቷል።" : "AI output generated, saved locally and added to the Editor timeline.", "good");
+        } catch (saveError) {
+          editorButton.disabled = true;
+          editorButton.textContent = am ? "Auto-save አልተሳካም፤ Download አድርግ" : "Auto-save unavailable — download the file";
+          editorButton.title = saveError.message || String(saveError);
+          setStatus(am
+            ? "AI ውጤቱ ተፈጥሯል፤ ግን ወደ Editor auto-save አልተሳካም። ፋይሉን Download አድርገህ በEditor አስገባ።"
+            : "AI output generated, but automatic Editor storage failed. Download it and import it manually.", "good");
+        }
+      } else {
+        setStatus(am ? "ማመንጨቱ ተጠናቋል። ውጤቱን አውርድ።" : "Generation complete. Download your output.", "good");
+      }
       setProgress(100);
-      setStatus(am ? "ማመንጨቱ ተጠናቋል። ውጤቱን አውርድ።" : "Generation complete. Download your output.", "good");
       toast(am ? "ውጤት ተፈጥሯል።" : "Generation completed.");
     } catch (error) {
       setStatus(error.message || String(error), "danger");
