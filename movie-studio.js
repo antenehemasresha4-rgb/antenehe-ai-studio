@@ -26,6 +26,10 @@ const TASKS = {
     label: { am: "Storyboard / Previs", en: "Storyboard & previs" },
     instruction: "Create a shot-by-shot storyboard plan for the selected scene. For each frame specify action, composition, subject placement, shot size, lens, camera movement, lighting, color, emotion and continuity. Include a separate image-generation prompt in English for each frame. Do not claim an image was generated."
   },
+  storyboardBatch: {
+    label: { am: "AI የStoryboard Batch ፍጠር", en: "AI storyboard batch (JSON import)" },
+    instruction: "Create one batch of 8–12 distinct, production-usable storyboard shots for ONE scene already present in the Project Context. Use that scene's exact existing scene ID; never invent a scene ID or create a new scene. Return ONLY valid JSON, with no Markdown fences or commentary, in this exact structure: { \"shots\": [ { \"scene_id\": \"exact existing scene ID\", \"scene_name\": \"existing scene name\", \"frame\": 1, \"visual_am\": \"clear visual description in natural Amharic\", \"generation_prompt\": \"detailed English visual-generation prompt, at least 35 words, no text or logos\", \"camera\": \"shot size, lens and movement\", \"lighting\": \"specific lighting\", \"continuity\": \"character, wardrobe, prop and screen-direction lock\" } ] }. Number frames from 1 inside this batch. Each prompt must describe a different visible action or composition, not paraphrase another prompt. Preserve character appearance, wardrobe, props, location, time of day and screen direction from the Project Context. Include establishing, medium, close-up, insert and reaction coverage where appropriate. Do not claim images or video were generated. Do not include more than 12 shots.";
+  },
   shotlist: {
     label: { am: "Cinematography Shot List", en: "Cinematography shot list" },
     instruction: "Prepare a practical cinematography shot list with numbered shots, shot size, focal length, camera angle, movement, lensing, lighting, sound perspective, dramatic purpose and approximate shot duration."
@@ -50,6 +54,68 @@ export function getMovieTask(taskId) {
 }
 
 
+export function parseStoryboardBatch(value, project, { maxShots = 12 } = {}) {
+  const source = String(value ?? "").trim()
+    .replace(/^\s*```(?:json)?\s*/i, "")
+    .replace(/\s*```\s*$/i, "");
+  const first = source.indexOf("{");
+  const last = source.lastIndexOf("}");
+  if (first < 0 || last <= first) throw new Error("Storyboard output must be a JSON object.");
+  let payload;
+  try {
+    payload = JSON.parse(source.slice(first, last + 1));
+  } catch {
+    throw new Error("Storyboard JSON is invalid. Regenerate the batch or correct the JSON before import.");
+  }
+  if (!Array.isArray(payload?.shots)) throw new Error("Storyboard JSON must contain a shots array.");
+  if (payload.shots.length < 1 || payload.shots.length > maxShots) {
+    throw new Error("Storyboard batch must contain between 1 and " + maxShots + " shots.");
+  }
+
+  const scenes = new Map((project?.scenes ?? []).filter(scene => scene?.id).map(scene => [String(scene.id), scene]));
+  if (!scenes.size) throw new Error("Add at least one saved scene before importing storyboard shots.");
+  const seen = new Set();
+  return payload.shots.map((item, index) => {
+    if (!item || typeof item !== "object" || Array.isArray(item)) {
+      throw new Error("Storyboard shot " + (index + 1) + " is not an object.");
+    }
+    const sceneId = String(item.scene_id ?? item.sceneId ?? "").trim();
+    const scene = scenes.get(sceneId);
+    if (!scene) throw new Error("Storyboard shot " + (index + 1) + " refers to an unknown scene ID.");
+    const frame = Number(item.frame ?? index + 1);
+    if (!Number.isInteger(frame) || frame < 1) {
+      throw new Error("Storyboard shot " + (index + 1) + " has an invalid frame number.");
+    }
+    const visual = String(item.visual_am ?? item.visual_description_am ?? item.visual ?? "").trim();
+    const prompt = String(item.generation_prompt ?? item.generation_prompt_en ?? item.prompt ?? "").trim();
+    if (!visual) throw new Error("Storyboard shot " + (index + 1) + " needs an Amharic visual description.");
+    if (prompt.length < 40 || prompt.length > 3000) {
+      throw new Error("Storyboard shot " + (index + 1) + " needs a detailed English prompt (40–3,000 characters).");
+    }
+    const letters = Array.from(prompt).filter(character => /\p{L}/u.test(character));
+    const ethiopic = letters.filter(character => {
+      const point = character.codePointAt(0) || 0;
+      return point >= 0x1200 && point <= 0x137f;
+    }).length;
+    if (!letters.length || ethiopic / letters.length > 0.18) {
+      throw new Error("Storyboard shot " + (index + 1) + " generation prompt must be English; keep Amharic in visual_am.");
+    }
+    const fingerprint = prompt.toLowerCase().replace(/\s+/g, " ").trim();
+    if (seen.has(fingerprint)) throw new Error("Storyboard batch contains duplicate generation prompts.");
+    seen.add(fingerprint);
+    return {
+      sceneId: scene.id,
+      scene: scene.name || String(item.scene_name || ""),
+      frame,
+      visual,
+      prompt,
+      camera: String(item.camera ?? "").trim(),
+      lighting: String(item.lighting ?? "").trim(),
+      continuity: String(item.continuity ?? "").trim()
+    };
+  });
+}
+
 export function validateMovieRequest({ task, language = "am", direction = "" } = {}) {
   if (!TASKS[task]) return "Select a valid movie-production task.";
   if (!["am", "en"].includes(language)) return "Language must be am or en.";
@@ -64,7 +130,7 @@ function projectContext(project) {
       .filter(Boolean).join(" | ")
   ).join("\n");
   const scenes = (project.scenes ?? []).slice(0, 16).map(s =>
-    "- " + [s.number, s.name, s.location, s.time, s.cast, s.summary, s.props]
+    "- " + ["ID: " + (s.id || ""), s.number, s.name, s.location, s.time, s.cast, s.summary, s.props]
       .filter(Boolean).join(" | ")
   ).join("\n");
   const acts = (project.acts ?? []).map(a => a.name + ": " + (a.summary || "")).join("\n");
@@ -174,6 +240,7 @@ export function renderMovieStudio(language = "am", project = {}) {
         <button class="button button-ghost" id="movieAppendScript" disabled>${am ? "ወደ Screenplay ጨምር" : "Append to screenplay"}</button>
         <button class="button button-ghost" id="movieApplySynopsis" disabled>${am ? "Synopsis አዘምን" : "Set as synopsis"}</button>
         <button class="button button-ghost" id="movieUseMedia" disabled>${am ? "ወደ AI Media Lab ላክ" : "Use as image prompt"}</button>
+        <button class="button button-ghost" id="movieImportStoryboard" disabled>${am ? "Storyboard ወደ Project ጨምር" : "Add storyboard to Project"}</button>
         <button class="button button-ghost" id="movieCopy" disabled>${am ? "Copy" : "Copy"}</button>
         <button class="button button-ghost" id="movieDownload" disabled>${am ? "TXT አውርድ" : "Download TXT"}</button>
       </div>
@@ -212,10 +279,15 @@ export function bindMovieStudio(root, { language = "am", project, onChange = () 
     badge.textContent = kind === "good" ? (language === "am" ? "ተጠናቋል" : "Complete") : kind === "danger" ? (language === "am" ? "ስህተት" : "Error") : (language === "am" ? "በሂደት ላይ" : "Working");
     badge.className = "tag " + (kind === "good" ? "good" : kind === "danger" ? "off" : "warn");
   };
-  const outputReady = (enabled, generated = enabled, mediaReady = false) => {
+  const outputReady = (enabled, generated = enabled, mediaReady = false, storyboardReady = false) => {
     for (const id of ["#movieSaveDraft", "#movieAppendScript", "#movieApplySynopsis"]) $(id).disabled = !generated;
     $("#movieUseMedia").disabled = !mediaReady;
+    $("#movieImportStoryboard").disabled = !storyboardReady;
     for (const id of ["#movieCopy", "#movieDownload"]) $(id).disabled = !enabled;
+  };
+  const storyboardBatchRows = () => {
+    if (currentTask !== "storyboardBatch") return [];
+    return parseStoryboardBatch(output.value, project);
   };
   const updateHistory = () => {
     const host = $("#movieDraftList");
@@ -236,7 +308,9 @@ export function bindMovieStudio(root, { language = "am", project, onChange = () 
       task.value = currentTask;
       currentLanguage = draft.language || "am";
       lang.value = currentLanguage;
-      outputReady(Boolean(output.value.trim()), true, currentTask === "visual");
+      let canImportStoryboard = false;
+      try { canImportStoryboard = storyboardBatchRows().length > 0; } catch { /* keep import disabled for invalid drafts */ }
+      outputReady(Boolean(output.value.trim()), true, currentTask === "visual", canImportStoryboard);
       setStatus(am ? "Draft ተከፍቷል።" : "Draft loaded.", "good");
     }));
     host.querySelectorAll("[data-movie-delete]").forEach(button => button.addEventListener("click", () => {
@@ -295,8 +369,18 @@ export function bindMovieStudio(root, { language = "am", project, onChange = () 
       if (!response.ok || !data.ok) throw new Error(data.error || ("AI request failed (" + response.status + ")."));
       if (typeof data.content !== "string" || !data.content.trim()) throw new Error("The AI Space returned an empty result.");
       output.value = data.content.trim();
-      outputReady(true, true, currentTask === "visual");
-      setStatus((language === "am" ? "AI ጽሑፍ ተፈጥሯል · " : "AI text generated · ") + (data.model || "Gemma 4 E4B"), "good");
+      let storyboardRows = [];
+      let storyboardError = "";
+      if (currentTask === "storyboardBatch") {
+        try { storyboardRows = storyboardBatchRows(); }
+        catch (validationError) { storyboardError = validationError.message; }
+      }
+      outputReady(true, true, currentTask === "visual", storyboardRows.length > 0);
+      if (storyboardError) {
+        setStatus((language === "am" ? "AI ጽሑፍ መጥቷል፤ ግን Storyboard JSON ለImport አልተረጋገጠም፦ " : "AI text arrived, but the storyboard JSON did not pass import validation: ") + storyboardError, "danger");
+      } else {
+        setStatus((language === "am" ? "AI ጽሑፍ ተፈጥሯል · " : "AI text generated · ") + (data.model || "Gemma 4 E4B"), "good");
+      }
       toast(language === "am" ? "የAI ምላሽ መጥቷል።" : "AI response received.");
     } catch (error) {
       const reason = error instanceof TypeError ? (language === "am" ? "የSupabase AI የጽሑፍ አገልግሎት ወይም Internet ግንኙነት አልተገናኘም።" : "The Supabase AI writing service or network connection is unavailable.") : error.message;
@@ -346,6 +430,46 @@ export function bindMovieStudio(root, { language = "am", project, onChange = () 
     anchor.download = (project.title || "antenehe-film").replace(/[^\p{L}\p{N}-]+/gu, "-") + "-" + currentTask + ".txt";
     anchor.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+  $("#movieImportStoryboard").addEventListener("click", () => {
+    let rows;
+    try { rows = storyboardBatchRows(); }
+    catch (error) { setStatus(error.message, "danger"); return; }
+
+    project.records ??= {};
+    project.records.storyboards ??= [];
+    const promptKey = value => String(value ?? "").toLowerCase().replace(/\s+/g, " ").trim();
+    const existingPrompts = new Set(project.records.storyboards.map(item => promptKey(item.prompt)));
+    const frameOffsets = new Map();
+    for (const item of project.records.storyboards) {
+      const key = String(item.sceneId || "");
+      frameOffsets.set(key, Math.max(frameOffsets.get(key) || 0, Number(item.frame) || 0));
+    }
+
+    const additions = [];
+    for (const row of rows) {
+      const fingerprint = promptKey(row.prompt);
+      if (existingPrompts.has(fingerprint)) continue;
+      existingPrompts.add(fingerprint);
+      const nextFrame = (frameOffsets.get(row.sceneId) || 0) + row.frame;
+      frameOffsets.set(row.sceneId, nextFrame);
+      additions.push({
+        id: "storyboard_ai_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8),
+        ...row,
+        frame: nextFrame,
+        source: "ai-storyboard-batch"
+      });
+    }
+
+    if (!additions.length) {
+      setStatus(language === "am" ? "በዚህ batch ውስጥ ያሉ prompts ቀድሞ ተጨምረዋል፤ ምንም አልተደገመም።" : "Every prompt in this batch already exists; nothing was duplicated.", "info");
+      return;
+    }
+    project.records.storyboards.push(...additions);
+    onChange();
+    outputReady(true, true, false, false);
+    setStatus((language === "am" ? additions.length + " አዲስ storyboard shots ወደ Project ተጨምረዋል።" : additions.length + " new storyboard shots were added to the project."), "good");
+    toast(language === "am" ? "Storyboard batch ተቀምጧል።" : "Storyboard batch saved.");
   });
   $("#movieUseMedia").addEventListener("click", () => {
     const content = output.value.trim();
