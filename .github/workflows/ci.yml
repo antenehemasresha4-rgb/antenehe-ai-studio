@@ -23,7 +23,7 @@ jobs:
         run: npm test
       - name: Check JavaScript syntax
         run: npm run check
-      - name: Build Netlify production bundle
+      - name: Build Cloudflare PWA assets
         run: npm run build
       - name: Install Chromium for responsive browser QA
         run: npx playwright install --with-deps chromium
@@ -38,8 +38,6 @@ jobs:
           name: Antenehe-AI-STUDIO-responsive-qa
           path: qa-artifacts/
           if-no-files-found: ignore
-      - name: Validate Netlify TOML configuration
-        run: python3 -c 'import tomllib; tomllib.load(open("netlify.toml", "rb")); print("Netlify config valid.")'
       - name: Verify bridge and workflow JSON
         run: |
           python3 -m py_compile media-bridge/server.py
@@ -53,7 +51,6 @@ jobs:
           test -s app.js
           test -s core.js
           test -s cloud-media-lab.js
-          test -s netlify.toml
           test -s scripts/build.mjs
           test -s scripts/provider-smoke.mjs
           test -s dist/index.html
@@ -71,7 +68,6 @@ jobs:
           test -s src/hold-worker.js
           test -s wrangler.jsonc
           test -s wrangler.hold.jsonc
-          test -s netlify/functions/movie-ai.mjs
           test -s media-bridge/server.py
           test -s workflows/z-image-turbo-api.json
           test -s workflows/wan2.2-ti2v-5b-api.json
@@ -115,14 +111,39 @@ jobs:
           path: artifacts/Antenehe-AI-STUDIO-v${{ steps.release.outputs.version }}-FULL.zip
           if-no-files-found: error
           retention-days: 30
-      - name: Deploy public online Studio after CI passes
-        if: github.ref == 'refs/heads/feature/supabase-public-access'
+      - name: Deploy public Cloudflare Worker after CI passes
+        if: github.ref == 'refs/heads/main'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: "55436500264cdb79526d840cf0b833d6"
         run: |
           if [[ -z "$CLOUDFLARE_API_TOKEN" ]]; then
-            echo "::error::Deployment blocked: add the least-privilege CLOUDFLARE_API_TOKEN repository secret. All CI checks passed, but no deployment was attempted."
-            exit 1
+            echo "::warning::Automatic production deploy skipped. Add a least-privilege CLOUDFLARE_API_TOKEN as a GitHub Actions repository secret; the currently deployed Worker remains online."
+            exit 0
           fi
+          python3 - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+
+          commit = os.environ["GITHUB_SHA"]
+          if not re.fullmatch(r"[0-9a-f]{40}", commit):
+              raise SystemExit("Invalid GitHub commit SHA.")
+          path = Path("src/github-source-proxy.js")
+          source = path.read_text()
+          base = "https://raw.githubusercontent.com/antenehemasresha4-rgb/antenehe-ai-studio/" + commit
+          source, base_count = re.subn(
+              r'const BASE = "https://raw.githubusercontent.com/antenehemasresha4-rgb/antenehe-ai-studio/[0-9a-f]{40}";',
+              'const BASE = "' + base + '";',
+              source,
+          )
+          source, rev_count = re.subn(
+              r'const CACHE_REV = "[0-9a-f]{40}";',
+              'const CACHE_REV = "' + commit + '";',
+              source,
+          )
+          if base_count != 1 or rev_count != 1:
+              raise SystemExit("Expected exactly one immutable source pin and cache revision.")
+          path.write_text(source)
+          PY
           npx wrangler deploy --config wrangler.proxy.jsonc
