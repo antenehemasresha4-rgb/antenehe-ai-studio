@@ -42,7 +42,7 @@ export function renderAudioStudio(language = "am", project = {}) {
         <span class="tag info">CLOUD AUDIO ENGINE</span>
       </div>
       <div class="notice info">
-        ${am ? "የVoice እና Sound FX ጥያቄዎች ወደ ተዋቀሩ የርቀት የድምፅ አገልግሎቶች ይሄዳሉ። Reference voice ለvoice cloning ይጠቀማል፤ የሌላ ሰው ድምፅ ከመጠቀምህ በፊት ፈቃድ አግኝ። የተፈጠረውን ድምፅ በጊዜው አውርድ።" : "Voice and sound prompts are sent to configured remote audio services. An uploaded reference voice can be used for voice cloning; get permission before using another person's voice. Download outputs promptly because hosted files may be temporary."}
+        ${am ? "የአማርኛ Voice እና Sound FX ውጤቶች ወደ ተዋቀሩ የርቀት የድምፅ አገልግሎቶች ይሄዳሉ። Reference voice ለvoice cloning ይጠቀማል፤ የሌላ ሰው ድምፅ ከመጠቀምህ በፊት ፈቃድ አግኝ። የተፈጠረውን ድምፅ በጊዜው አውርድ።" : "Voice and sound prompts are sent to configured remote audio services. An uploaded reference voice can be used for voice cloning; get permission before using another person's voice. Generated audio is saved to the Final Editor timeline when file retrieval succeeds; hosted URLs may expire."}
       </div>
       <details class="provider-settings">
         <summary style="cursor:pointer">Advanced provider connection (optional)</summary>
