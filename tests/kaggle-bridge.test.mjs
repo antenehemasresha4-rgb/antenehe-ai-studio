@@ -89,6 +89,9 @@ test("Kaggle Film Factory consumes the Studio render plan and protects resumable
   assert.match(source, /create_voice_clone_prompt/);
   assert.match(source, /voice_clone_prompt/);
   assert.match(source, /profile_duration < 10\.0/);
+  assert.match(source, /BURN_AMHARIC_SUBTITLES = True/);
+  assert.match(source, /NotoSansEthiopic-Regular\.ttf/);
+  assert.match(source, /subtitlesBurnedIn/);
 });
 
 test("Kaggle voice tracks are limited to rendered scenes and mixed at scene offsets", async () => {
