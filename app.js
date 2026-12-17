@@ -196,12 +196,12 @@ function renderOverview(){
  '<section class="simple-steps"><button class="simple-step" data-go="movie"><span>01</span><b>'+$t("ፊልም ፍጠር","Create your film")+'</b><small>'+$t("ታሪክ፣ ስክሪፕትና ትዕይንቶች","Story, script and scenes")+'</small><em>→</em></button><button class="simple-step" data-go="media"><span>02</span><b>'+$t("AI ቪዲዮ አመንጭ","Generate AI video")+'</b><small>'+$t("ትዕይንቶችን ወደ clips ቀይር","Turn scenes into video clips")+'</small><em>→</em></button><button class="simple-step" data-go="editor"><span>03</span><b>'+$t("አርትዕ እና Download","Edit and download")+'</b><small>'+$t("Clips አገናኝ፣ MP4 አውጣ","Join clips and export MP4")+'</small><em>→</em></button></section>'+
  '<section class="panel current-project"><div><div class="eyebrow">'+$t("የአሁኑ ፕሮጀክት","CURRENT PROJECT")+'</div><h2>'+esc(project.title||$t("አዲስ ፊልም","Untitled film"))+'</h2><p>'+$t("የተዘጋጁ ትዕይንቶች፦ ","Scenes ready: ")+project.scenes.length+' · '+$t("QC፦ ","QC: ")+q.score+'/100</p></div><button class="button button-ghost" data-go="movie">'+$t("ቀጥል","Continue")+'</button></section>'+
  sampleOffer+
+ '<div class="panel">'+renderInstallPanel()+'</div>'+
  '<details class="advanced-tools"><summary>'+$t("ተጨማሪ መሳሪያዎችና የፕሮጀክት ቅንብሮች","More tools and project settings")+'</summary>'+
  '<div class="grid grid-4" style="margin-top:14px">'+stat($t("የሂደት ማጠናቀቅ","Workflow completion"),r.percent+"%",r.done+" / "+r.total+" "+$t("ደረጃዎች","milestones"),"gold")+stat($t("ትዕይንቶች","Scenes"),project.scenes.length,$t("የተመዘገቡ","registered"))+stat($t("QC ነጥብ","QC score"),q.score+"/100",q.checked+"/"+q.count)+stat($t("የተዘጋጁ መዝገቦች","Production records"),DEPARTMENTS.reduce((n,d)=>n+(d.collection?(project.records[d.collection]||[]).length:0),0),$t("በ14 ክፍሎች","across departments"))+'</div>'+
  '<div class="panel" style="margin-top:14px"><h2>'+$t("የፕሮጀክት መረጃ","Project details")+'</h2>'+identity+'<div class="field"><label>Logline</label><textarea data-project="logline">'+esc(project.logline)+'</textarea></div></div>'+
  '<section class="panel workflow-panel"><h2>'+$t("የምርት ሂደት","Production pipeline")+'</h2><div class="metric-bar"><span style="width:'+r.percent+'%"></span></div><div class="list">'+r.items.map(([id,name,done])=>'<div class="list-row"><strong>'+name+'</strong><span class="tag '+(done?"good":"warn")+'">'+(done?"Ready":"Pending")+'</span></div>').join("")+'</div></section>'+
  '<div class="section-title">PRODUCTION DEPARTMENTS</div><div class="module-grid">'+departments+'</div>'+
- '<div class="panel">'+renderInstallPanel()+'</div>'+
  '<div class="notice info">'+$t("የተቀመጡ ፕሮጀክቶችህ በዚህ browser ውስጥ ይቆያሉ።","Your saved projects remain in this browser.")+'</div></details>'+sampleConfirm;
 }
 function renderDirector(){
