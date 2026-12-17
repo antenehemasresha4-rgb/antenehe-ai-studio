@@ -134,6 +134,11 @@ test("storyboard batch parser rejects incomplete or non-English generation promp
   );
   const amharic = storyboardBatch({ generation_prompt: "ይህ በአማርኛ ብቻ የተጻፈ የምስል መግለጫ ነው፤ ገጸ ባህሪው በጎዳና ላይ በዝናብ መካከል ቁልፍ እያነሳ ይታያል። ብርሃኑ ሞቅ ያለ ነው። በጀርባ የከተማው መብራቶች ይታያሉ። ካሜራው በቀስታ ይንቀሳቀሳል። የውሃ ጠብታዎች በመንገዱ ላይ ያንጸባርቃሉ። ገጸ ባህሪው ጥቁር ሹራብ ለብሷል። ድምፁ ዝም ነው። የጀርባው ብርሃን እና ጥላ በጥሩ ሁኔታ ይደራጃሉ።" });
   assert.throws(() => parseStoryboardBatch(JSON.stringify(amharic), storyboardProject), /must be English/i);
+  const exactlyThirtyFiveWords = [ "Cinematic", ...Array(34).fill("visual") ].join(" ");
+  assert.equal(parseStoryboardBatch(
+    JSON.stringify(storyboardBatch({ generation_prompt: exactlyThirtyFiveWords })),
+    storyboardProject
+  ).length, 1);
 });
 
 test("storyboard batch parser rejects duplicated prompts and oversized batches", () => {
