@@ -48,7 +48,7 @@ test("Kaggle refuses full-film readiness when all shots are concentrated in one 
       ...project.records,
       storyboards: Array.from({ length: 180 }, (_, i) => ({
         sceneId: "scene_1", frame: i + 1,
-        prompt: "A distinct cinematic action prompt with visual composition and camera direction number " + i
+        prompt: "A distinct cinematic action shot showing an Ethiopian character performing a precise movement in a detailed location, with clear foreground and background composition, continuous wardrobe and props, deliberate 35mm lens framing, natural human motion, motivated lighting, realistic skin texture, restrained color grading, and no text or logos. Variation " + i
       }))
     }
   };
