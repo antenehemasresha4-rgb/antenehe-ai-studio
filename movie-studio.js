@@ -29,7 +29,7 @@ const TASKS = {
   },
   storyboardBatch: {
     label: { am: "AI የStoryboard Batch ፍጠር", en: "AI storyboard batch (JSON import)" },
-    instruction: "Create one batch of 8–12 distinct, production-usable storyboard shots for ONE scene already present in the Project Context. Use that scene's exact existing scene ID; never invent a scene ID or create a new scene. Return ONLY valid JSON, with no Markdown fences or commentary, in this exact structure: { \"shots\": [ { \"scene_id\": \"exact existing scene ID\", \"scene_name\": \"existing scene name\", \"frame\": 1, \"visual_am\": \"clear visual description in natural Amharic\", \"generation_prompt\": \"detailed English visual-generation prompt, at least 35 words, no text or logos\", \"camera\": \"shot size, lens and movement\", \"lighting\": \"specific lighting\", \"continuity\": \"character, wardrobe, prop and screen-direction lock\" } ] }. Number frames from 1 inside this batch. Each prompt must describe a different visible action or composition, not paraphrase another prompt. Preserve character appearance, wardrobe, props, location, time of day and screen direction from the Project Context. Include establishing, medium, close-up, insert and reaction coverage where appropriate. Do not claim images or video were generated. Do not include more than 12 shots.",
+    instruction: "Create exactly the requested number (1–12) of distinct, production-usable storyboard shots for ONE scene already present in the Project Context. A normal batch should contain 8–12 shots; a final coverage batch may contain fewer. Use that scene's exact existing scene ID; never invent a scene ID or create a new scene. Return ONLY valid JSON, with no Markdown fences or commentary, in this exact structure: { \"shots\": [ { \"scene_id\": \"exact existing scene ID\", \"scene_name\": \"existing scene name\", \"frame\": 1, \"visual_am\": \"clear visual description in natural Amharic\", \"generation_prompt\": \"detailed English visual-generation prompt, at least 35 words, no text or logos\", \"camera\": \"shot size, lens and movement\", \"lighting\": \"specific lighting\", \"continuity\": \"character, wardrobe, prop and screen-direction lock\" } ] }. Number frames from 1 inside this batch. Each prompt must describe a different visible action or composition, not paraphrase another prompt. Preserve character appearance, wardrobe, props, location, time of day and screen direction from the Project Context. Include establishing, medium, close-up, insert and reaction coverage where appropriate. Do not claim images or video were generated. Do not include more than 12 shots.",
   },
   shotlist: {
     label: { am: "Cinematography Shot List", en: "Cinematography shot list" },
@@ -55,7 +55,7 @@ export function getMovieTask(taskId) {
 }
 
 
-export function parseStoryboardBatch(value, project, { maxShots = 12, targetSceneId = "" } = {}) {
+export function parseStoryboardBatch(value, project, { minShots = 1, maxShots = 12, expectedShots = null, targetSceneId = "" } = {}) {
   const source = String(value ?? "").trim()
     .replace(/^\s*```(?:json)?\s*/i, "")
     .replace(/\s*```\s*$/i, "");
@@ -69,8 +69,11 @@ export function parseStoryboardBatch(value, project, { maxShots = 12, targetScen
     throw new Error("Storyboard JSON is invalid. Regenerate the batch or correct the JSON before import.");
   }
   if (!Array.isArray(payload?.shots)) throw new Error("Storyboard JSON must contain a shots array.");
-  if (payload.shots.length < 1 || payload.shots.length > maxShots) {
-    throw new Error("Storyboard batch must contain between 1 and " + maxShots + " shots.");
+  if (payload.shots.length < minShots || payload.shots.length > maxShots) {
+    throw new Error("Storyboard batch must contain between " + minShots + " and " + maxShots + " shots.");
+  }
+  if (Number.isInteger(expectedShots) && payload.shots.length !== expectedShots) {
+    throw new Error("Storyboard batch must contain exactly " + expectedShots + " shots.");
   }
 
   const scenes = new Map((project?.scenes ?? []).filter(scene => scene?.id).map(scene => [String(scene.id), scene]));
@@ -444,7 +447,7 @@ export function bindMovieStudio(root, { language = "am", project, onChange = () 
     if (currentTask !== "storyboardBatch") return [];
     const targetSceneId = storyboardSceneSelect.value;
     if (!targetSceneId) throw new Error(language === "am" ? "ለStoryboard batch ትዕይንት ምረጥ።" : "Choose a scene for this storyboard batch.");
-    return parseStoryboardBatch(output.value, project, { targetSceneId });
+    return parseStoryboardBatch(output.value, project, { targetSceneId, minShots: 1, maxShots: 12, expectedShots: 10 });
   };
   const updateHistory = () => {
     const host = $("#movieDraftList");
@@ -465,6 +468,16 @@ export function bindMovieStudio(root, { language = "am", project, onChange = () 
       task.value = currentTask;
       currentLanguage = draft.language || "am";
       lang.value = currentLanguage;
+      syncStoryboardSceneControl();
+      if (currentTask === "storyboardBatch") {
+        try {
+          const savedBatch = JSON.parse(String(draft.content || ""));
+          const savedSceneId = savedBatch.shots?.[0]?.scene_id;
+          if (project.scenes?.some(scene => String(scene.id) === String(savedSceneId))) {
+            storyboardSceneSelect.value = String(savedSceneId);
+          }
+        } catch { /* malformed drafts stay visible but cannot be imported */ }
+      }
       let canImportStoryboard = false;
       try { canImportStoryboard = storyboardBatchRows().length > 0; } catch { /* keep import disabled for invalid drafts */ }
       outputReady(Boolean(output.value.trim()), true, currentTask === "visual", canImportStoryboard);
@@ -697,7 +710,7 @@ export function bindMovieStudio(root, { language = "am", project, onChange = () 
         if (data.truncated === true) throw new Error(data.error || "The storyboard batch was incomplete. No partial shots were imported.");
         if (!response.ok || !data.ok) throw new Error(data.error || ("AI request failed (" + response.status + ")."));
         if (typeof data.content !== "string" || !data.content.trim()) throw new Error("The AI service returned an empty storyboard batch.");
-        const rows = parseStoryboardBatch(data.content, project, { targetSceneId: nextScene.sceneId, maxShots: batchSize });
+        const rows = parseStoryboardBatch(data.content, project, { targetSceneId: nextScene.sceneId, minShots: batchSize, maxShots: batchSize, expectedShots: batchSize });
         const imported = buildStoryboardImportRecords(project.records?.storyboards || [], rows);
         if (!imported.records.length) {
           throw new Error(language === "am" ? "AI batch አዲስ unique prompts አላመጣም። ድግግሞሹ ተከልክሏል።" : "The AI batch added no new unique prompts; duplicates were rejected.");
