@@ -129,7 +129,7 @@ export function createGeneratedMediaAsset(project,file,{name="AI-generated media
   if(!Number.isFinite(duration)||duration<=0)throw new Error("Generated media duration could not be read.");
   project.videoEdit=normalizeVideoEdit(project.videoEdit);
   const assets=project.videoEdit.assets;
-  const offset=resolvedKind==="audio"?0:getTimelineDuration(assets.filter(a=>a.track!=="audio"));
+  const offset=resolvedKind==="audio"?getTimelineDuration(assets.filter(a=>a.track==="audio")):getTimelineDuration(assets.filter(a=>a.track!=="audio"));
   const asset={id,blobId:id,name:String(name||"AI-generated media").slice(0,180),kind:resolvedKind,mime:resolvedMime,size,
     mediaDuration:duration,sourceIn:0,duration,offset,track:resolvedKind==="audio"?"audio":"video",volume:1,text:"",fontSize:44};
   return asset;
