@@ -276,7 +276,7 @@ try {
   assert.equal(results.audioStudio.soundFxGenerate, true);
   assert.equal(results.audioStudio.voiceOutput, true);
   assert.equal(results.audioStudio.soundFxOutput, true);
-  assert.match(results.audioStudio.editorHandoffCopy, /Final Editor timeline|Final Editor timeline/);
+  assert.match(results.audioStudio.editorHandoffCopy, /Final Editor timeline/);
 
   // Final Video Editor route and initialization smoke test.
   await page.setViewportSize({ width: 390, height: 844 });
