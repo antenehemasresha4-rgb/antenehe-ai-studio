@@ -81,7 +81,7 @@ function storyboardBatch(overrides = {}) {
       scene_name: "EXT. Addis Ababa street",
       frame: 1,
       visual_am: "ያሬድ በዝናብ ውስጥ ቁልፉን ያነሳል።",
-      generation_prompt: "Cinematic close-up of a fictional Ethiopian man lifting a small brass key from wet pavement after rain, natural skin texture, shallow depth of field, realistic 35mm film still, no text, no logos, no watermark.",
+      generation_prompt: "Cinematic close-up of a fictional Ethiopian man lifting a small brass key from wet pavement after rain, natural skin texture, shallow depth of field, realistic 35mm film still, no text, no logos, no watermark, with balanced cinematic composition.",
       camera: "85mm close-up, slow push-in",
       lighting: "Soft blue-hour ambient with warm street practicals",
       continuity: "Same brass key, charcoal rain jacket and wet pavement",
@@ -125,7 +125,7 @@ test("storyboard batch parser rejects invented scene IDs", () => {
 test("storyboard batch parser rejects incomplete or non-English generation prompts", () => {
   const missing = storyboardBatch({ generation_prompt: "too short" });
   assert.throws(() => parseStoryboardBatch(JSON.stringify(missing), storyboardProject), /detailed English prompt/i);
-  const amharic = storyboardBatch({ generation_prompt: "ይህ በአማርኛ ብቻ የተጻፈ የምስል መግለጫ ነው፤ ገጸ ባህሪው በጎዳና ላይ በዝናብ መካከል ቁልፍ እያነሳ ይታያል። ብርሃኑ ሞቅ ያለ ነው።" });
+  const amharic = storyboardBatch({ generation_prompt: "ይህ በአማርኛ ብቻ የተጻፈ የምስል መግለጫ ነው፤ ገጸ ባህሪው በጎዳና ላይ በዝናብ መካከል ቁልፍ እያነሳ ይታያል። ብርሃኑ ሞቅ ያለ ነው። በጀርባ የከተማው መብራቶች ይታያሉ። ካሜራው በቀስታ ይንቀሳቀሳል። የውሃ ጠብታዎች በመንገዱ ላይ ያንጸባርቃሉ። ገጸ ባህሪው ጥቁር ሹራብ ለብሷል። ድምፁ ዝም ነው። የጀርባው ብርሃን እና ጥላ በጥሩ ሁኔታ ይደራጃሉ።" });
   assert.throws(() => parseStoryboardBatch(JSON.stringify(amharic), storyboardProject), /must be English/i);
 });
 
@@ -149,7 +149,7 @@ test("storyboard batch parser rejects malformed JSON and invalid frame numbers",
   const repeatedFrames = storyboardBatch();
   repeatedFrames.shots.push({
     ...repeatedFrames.shots[0],
-    generation_prompt: "A completely different camera composition and dramatic reaction shot inside the same street scene, using a 50mm lens and warm practical lighting with unique action and framing."
+    generation_prompt: "A completely different camera composition and dramatic reaction shot inside the same street scene, using a 50mm lens and warm practical lighting with unique action and framing, while preserving the same character identity and wardrobe across every cut with believable film continuity and natural proportions."
   });
   assert.throws(() => parseStoryboardBatch(JSON.stringify(repeatedFrames), storyboardProject), /repeats frame 1/i);
 });
@@ -315,4 +315,11 @@ test("feature-film coverage rejects targets with fewer shots than saved scenes",
     () => createStoryboardCoveragePlan(p, { targetDurationMinutes: 1, shotDurationSeconds: 10 }),
     /provide 6 shots for 8 saved scenes/i
   );
+});
+
+test("storyboard batch parser rejects English prompts with insufficient visual detail", () => {
+  const brief = storyboardBatch({
+    generation_prompt: "A man walks through rain at night. A cinematic shot with a camera and light."
+  });
+  assert.throws(() => parseStoryboardBatch(JSON.stringify(brief), storyboardProject), /at least 35 English words/i);
 });
