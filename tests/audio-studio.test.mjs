@@ -22,6 +22,7 @@ test("Audio Studio renders in-app TTS, optional reference voice and SFX controls
   assert.match(page, /voiceReferenceAudio/);
   assert.match(page, /voiceGenerate/);
   assert.match(page, /OmniVoice/);
+  assert.match(page, /ወደ Final Editor timeline/);
   assert.match(renderAudioStudio("en", {}), /Final Editor timeline/);
   assert.match(page, /sfxGenerate/);
   assert.match(page, /MOSS/);
