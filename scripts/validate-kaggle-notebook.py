@@ -28,7 +28,7 @@ for marker in (
     "render-plan.csv", "renderPlanReady", "fingerprint", ", hashlib", "hashlib.sha256",
     "ENABLE_AMHARIC_TTS = True", "OmniVoice.from_pretrained",
     "Character identity and wardrobe continuity", "voice_lines = []", "MAX_SHOTS == 0 and not voice_lines",
-    "tpad=stop_mode=clone", "antenehe-kaggle-result.zip"
+    "tpad=stop_mode=clone", "rendered_scene_ids", "scene_cursors", "adelay=", "amix=inputs=", "not frame-accurate lip-synced", "antenehe-kaggle-result.zip"
 ):
     assert marker in factory_text, f"Current Film Factory missing: {marker}"
 

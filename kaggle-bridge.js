@@ -40,12 +40,20 @@ export function buildStoryboardCsv(project) {
 }
 
 export function buildVoiceLinesCsv(project) {
-  const rows = [["scene_id", "scene", "speaker", "voice_type", "text_am", "notes"]];
+  const rows = [["scene_id", "scene", "speaker", "voice_type", "text_am", "start", "end", "notes"]];
+  const subtitles = project.records?.subtitles || [];
   for (const cue of project.records?.soundCues || []) {
     const type = String(cue.type || "").toLowerCase();
     if (!["dialogue", "adr", "voiceover", "narration"].includes(type)) continue;
+    const text = String(cue.text || cue.cue || "").trim();
     const scene = (project.scenes || []).find(item => item.id === cue.sceneId);
-    rows.push([cue.sceneId || "", scene?.name || cue.scene || "", cue.speaker || "", cue.type || "", cue.text || cue.cue || "", cue.notes || ""]);
+    const subtitle = subtitles.find(item =>
+      item.sceneId === cue.sceneId && String(item.text || "").trim() === text
+    );
+    rows.push([
+      cue.sceneId || "", scene?.name || cue.scene || "", cue.speaker || "",
+      cue.type || "", text, subtitle?.start || "", subtitle?.end || "", cue.notes || ""
+    ]);
   }
   return csv(rows);
 }

@@ -14,6 +14,7 @@ const project = {
     storyboards: [{id:"board_1",sceneId:"scene_1",frame:1,visual:"ጨለማ ጎዳና",prompt:"A cinematic night street in Addis Ababa",camera:"35mm",lighting:"Street lamps",continuity:"Black coat"}],
     characters: [{name:"ANTENEH",role:"Lead",appearance:"Fictional Ethiopian man, medium-brown skin.",wardrobe:"Black hoodie, dark jeans.",personality:"Thoughtful.",arc:"Learns to act."}],
     locations: [{name:"Addis tea house",district:"Addis Ababa",kind:"Interior",time:"Night",art:"Wood tables",props:"Tea glasses",notes:"Warm practical lights."}],
+    subtitles: [{sceneId:"scene_1",text:"እኔ እመለሳለሁ።",start:"00:00:02,000",end:"00:00:04,000"}],
     soundCues: [
       {type:"Dialogue",sceneId:"scene_1",speaker:"ANTENEH",cue:"እኔ እመለሳለሁ።"},
       {type:"Ambience",sceneId:"scene_1",cue:"የከተማ ድምፅ"}
@@ -31,6 +32,8 @@ test("Kaggle storyboard CSV keeps Amharic and English generation prompts",()=>{
 test("Kaggle voice CSV exports only dialogue and ADR type records",()=>{
   const value=buildVoiceLinesCsv(project);
   assert.match(value,/እኔ እመለሳለሁ/);
+  assert.match(value,/00:00:02,000/);
+  assert.match(value,/00:00:04,000/);
   assert.doesNotMatch(value,/የከተማ ድምፅ/);
 });
 
@@ -81,4 +84,14 @@ test("Kaggle Film Factory consumes the Studio render plan and protects resumable
   assert.match(source, /Character identity and wardrobe continuity/);
   assert.match(source, /tpad=stop_mode=clone/);
   assert.match(source, /not lip-synced/);
+});
+
+test("Kaggle voice tracks are limited to rendered scenes and mixed at scene offsets", async () => {
+  const notebook = JSON.parse(await readFile(new URL("../kaggle/antenehe_film_factory.ipynb", import.meta.url), "utf8"));
+  const source = notebook.cells.map(cell => Array.isArray(cell.source) ? cell.source.join("") : String(cell.source || "")).join("\\n");
+  assert.match(source, /rendered_scene_ids/);
+  assert.match(source, /scene_cursors/);
+  assert.match(source, /adelay=/);
+  assert.match(source, /amix=inputs=/);
+  assert.match(source, /not frame-accurate lip-synced/);
 });
