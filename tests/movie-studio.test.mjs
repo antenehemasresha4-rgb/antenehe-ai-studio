@@ -126,8 +126,8 @@ test("storyboard batch parser rejects incomplete or non-English generation promp
   const missing = storyboardBatch({ generation_prompt: "too short" });
   assert.throws(() => parseStoryboardBatch(JSON.stringify(missing), storyboardProject), /detailed English prompt/i);
 
-  const thirtyFourWords = "Cinematic " + Array(33).fill("visual").join(" ");
-  assert.equal(thirtyFourWords.split(/\\s+/u).length, 34);
+  const thirtyFourWords = ["Cinematic", ...Array(33).fill("visual")].join(" ");
+  assert.equal(thirtyFourWords.split(" ").length, 34);
   assert.throws(
     () => parseStoryboardBatch(JSON.stringify(storyboardBatch({ generation_prompt: thirtyFourWords })), storyboardProject),
     /at least 35 English words/i
