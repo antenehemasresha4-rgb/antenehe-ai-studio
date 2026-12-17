@@ -122,7 +122,7 @@ test("storyboard batch parser rejects invented scene IDs", () => {
 test("storyboard batch parser rejects incomplete or non-English generation prompts", () => {
   const missing = storyboardBatch({ generation_prompt: "too short" });
   assert.throws(() => parseStoryboardBatch(JSON.stringify(missing), storyboardProject), /detailed English prompt/i);
-  const amharic = storyboardBatch({ generation_prompt: "ይህ በአማርኛ ብቻ የተጻፈ የምስል መግለጫ ነው።" });
+  const amharic = storyboardBatch({ generation_prompt: "ይህ በአማርኛ ብቻ የተጻፈ የምስል መግለጫ ነው፤ ገጸ ባህሪው በጎዳና ላይ በዝናብ መካከል ቁልፍ እያነሳ ይታያል። ብርሃኑ ሞቅ ያለ ነው።" });
   assert.throws(() => parseStoryboardBatch(JSON.stringify(amharic), storyboardProject), /must be English/i);
 });
 
