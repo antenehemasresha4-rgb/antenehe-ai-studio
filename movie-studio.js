@@ -75,6 +75,7 @@ export function parseStoryboardBatch(value, project, { maxShots = 12 } = {}) {
   const scenes = new Map((project?.scenes ?? []).filter(scene => scene?.id).map(scene => [String(scene.id), scene]));
   if (!scenes.size) throw new Error("Add at least one saved scene before importing storyboard shots.");
   const seen = new Set();
+  const seenFrames = new Set();
   return payload.shots.map((item, index) => {
     if (!item || typeof item !== "object" || Array.isArray(item)) {
       throw new Error("Storyboard shot " + (index + 1) + " is not an object.");
@@ -86,6 +87,11 @@ export function parseStoryboardBatch(value, project, { maxShots = 12 } = {}) {
     if (!Number.isInteger(frame) || frame < 1) {
       throw new Error("Storyboard shot " + (index + 1) + " has an invalid frame number.");
     }
+    const frameKey = sceneId + ":" + frame;
+    if (seenFrames.has(frameKey)) {
+      throw new Error("Storyboard batch repeats frame " + frame + " in the same scene.");
+    }
+    seenFrames.add(frameKey);
     const visual = String(item.visual_am ?? item.visual_description_am ?? item.visual ?? "").trim();
     const prompt = String(item.generation_prompt ?? item.generation_prompt_en ?? item.prompt ?? "").trim();
     if (!visual) throw new Error("Storyboard shot " + (index + 1) + " needs an Amharic visual description.");
