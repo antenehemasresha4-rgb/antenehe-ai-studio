@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildMovieMessages, getMovieTask, parseStoryboardBatch, renderMovieStudio, validateMovieRequest } from "../movie-studio.js";
+import { buildMovieMessages, buildStoryboardImportRecords, getMovieTask, parseStoryboardBatch, renderMovieStudio, validateMovieRequest } from "../movie-studio.js";
 
 const project = {
   title: "ቀሪው",
@@ -143,4 +143,24 @@ test("storyboard batch parser rejects malformed JSON and invalid frame numbers",
   assert.throws(() => parseStoryboardBatch("{bad json}", storyboardProject), /JSON is invalid/i);
   const invalidFrame = storyboardBatch({ frame: 0 });
   assert.throws(() => parseStoryboardBatch(JSON.stringify(invalidFrame), storyboardProject), /invalid frame number/i);
+});
+
+test("storyboard batch import is append-only, deduplicates prompts and offsets scene frame numbers", () => {
+  const existing = [
+    { id: "old_1", sceneId: "scene_01", frame: 5, prompt: "An existing unique visual prompt for this scene." }
+  ];
+  const original = structuredClone(existing);
+  let sequence = 0;
+  const result = buildStoryboardImportRecords(existing, [
+    { sceneId: "scene_01", scene: "Street", frame: 1, prompt: "A new first shot with an establishing cinematic composition." },
+    { sceneId: "scene_01", scene: "Street", frame: 2, prompt: "A new second shot showing a different close-up reaction." },
+    { sceneId: "scene_01", scene: "Street", frame: 3, prompt: "An existing unique visual prompt for this scene." }
+  ], () => "new_" + (++sequence));
+
+  assert.deepEqual(existing, original);
+  assert.equal(result.records.length, 2);
+  assert.equal(result.skippedDuplicates, 1);
+  assert.deepEqual(result.records.map(row => row.id), ["new_1", "new_2"]);
+  assert.deepEqual(result.records.map(row => row.frame), [6, 7]);
+  assert.ok(result.records.every(row => row.source === "ai-storyboard-batch"));
 });
