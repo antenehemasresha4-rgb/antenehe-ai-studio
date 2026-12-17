@@ -9,7 +9,7 @@ const PROVIDERS = {
     license: "Model: Apache-2.0 · Space wrapper: MIT",
     url: "https://huggingface.co/spaces/AhmedAbdelrazik/FLUX.1-schnell"
   },
-  // High-fidelity 19B two-stage model with native 24 FPS and synchronized audio.
+  // High-fidelity 22B two-stage model with native 24 FPS and synchronized audio.
   video: {
     id: "ChopperBlu/ltx-2-5-demo",
     api: "/generate_video",
@@ -112,8 +112,8 @@ export async function loadGradioClient() {
 function providerText(mode, lang) {
   if (mode === "video") {
     return lang === "am"
-      ? "LTX-2.5 Distilled · 19B፣ 2-stage latent upscaling፣ 24 FPS፣ ከቪዲዮ ጋር የተመሳሰለ ድምፅ። Text-to-video እና image-to-video። የአማርኛ ንግግር በAudio Studio OmniVoice በተለየ ይመነጫል፤ በራሱ lip-sync አያደርግም።"
-      : "LTX-2.5 Distilled · 19B two-stage latent upscaling, native 24 FPS and synchronized audio. Text-to-video and image-to-video. Amharic spoken dialogue is generated separately with OmniVoice in Audio Studio; automatic lip-sync is not provided.";
+      ? "LTX-2.5 Distilled · 22B፣ 2-stage latent upscaling፣ 24 FPS፣ ከቪዲዮ ጋር የተመሳሰለ ድምፅ። Text-to-video እና image-to-video። የአማርኛ ንግግር በAudio Studio OmniVoice በተለየ ይመነጫል፤ በራሱ lip-sync አያደርግም።"
+      : "LTX-2.5 Distilled · 22B two-stage latent upscaling, native 24 FPS and synchronized audio. Text-to-video and image-to-video. Amharic spoken dialogue is generated separately with OmniVoice in Audio Studio; automatic lip-sync is not provided.";
   }
   return lang === "am"
     ? "FLUX.1 Schnell · ከጽሑፍ ወደ ምስል። 1024×1024 በ4 steps ይጀምራል።"
@@ -203,7 +203,7 @@ export function renderCloudMediaLab(lang = "am", project = {}) {
       <div class="panel-head"><h2>Generation engine details</h2><span class="tag info">Capacity varies</span></div>
       <div class="grid grid-2">
         <div class="tool-card"><h3>FLUX.1 Schnell · Text to Image</h3><p>Apache-2.0 model weights. The hosted Space wrapper is MIT. 12B model; image generation runs on provider-managed inference infrastructure.</p><a href="https://huggingface.co/black-forest-labs/FLUX.1-schnell" target="_blank" rel="noopener noreferrer">Official model card ↗</a> · <a href="https://huggingface.co/spaces/AhmedAbdelrazik/FLUX.1-schnell" target="_blank" rel="noopener noreferrer">Hosted Space ↗</a></div>
-        <div class="tool-card"><h3>LTX-2.5 Distilled · 19B</h3><p>Two-stage video generation with x2 latent upscaling, native 24 FPS and synchronized audio. Supports text-to-video and image-to-video. Governed by the LTX-2.x Community License.</p><a href="https://huggingface.co/Lightricks/LTX-2.5-Diffusers" target="_blank" rel="noopener noreferrer">Official model ↗</a> · <a href="https://huggingface.co/spaces/ChopperBlu/ltx-2-5-demo" target="_blank" rel="noopener noreferrer">Community ZeroGPU demo ↗</a> · <a href="https://github.com/Lightricks/LTX-2/blob/main/LICENSE-2_x" target="_blank" rel="noopener noreferrer">License ↗</a></div>
+        <div class="tool-card"><h3>LTX-2.5 Distilled · 22B</h3><p>Two-stage video generation with x2 latent upscaling, native 24 FPS and synchronized audio. Supports text-to-video and image-to-video. Governed by the LTX-2.x Community License.</p><a href="https://huggingface.co/Lightricks/LTX-2.5-Diffusers" target="_blank" rel="noopener noreferrer">Official model ↗</a> · <a href="https://huggingface.co/spaces/ChopperBlu/ltx-2-5-demo" target="_blank" rel="noopener noreferrer">Community ZeroGPU demo ↗</a> · <a href="https://github.com/Lightricks/LTX-2/blob/main/LICENSE-2_x" target="_blank" rel="noopener noreferrer">License ↗</a></div>
         <div class="tool-card"><h3>Multi-shot film workflow</h3><p>Generate short LTX-2.5 scenes, keep the same approved character reference images, then assemble the clips in Final Video Editor or the optional Kaggle workflow. No secondary hosted fallback is currently enabled.</p><a href="https://huggingface.co/spaces/ChopperBlu/ltx-2-5-demo" target="_blank" rel="noopener noreferrer">LTX-2.5 hosted model ↗</a></div>
       </div>
       <div class="notice">${am ? "LTX-2.5 ከፍተኛ የcompute መጠን ይጠቀማል። ከ2 ሰከንድ ጀምር፤ የዕለት ገደብና queue ሊኖር ይችላል።" : "LTX-2.5 uses a larger compute allocation. Start with a 2-second clip; provider daily limits and queue availability apply."}</div>
