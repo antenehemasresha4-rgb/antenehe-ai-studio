@@ -202,8 +202,8 @@ export function renderKaggleBridge(language, project) {
   const kaggleUrl = "https://www.kaggle.com/code/new";
   const title = "Kaggle Film Factory";
   const description = am
-    ? "የStudio ፕሮጀክትህን ወደ Kaggle GPU አስገባ፤ Wan2.1 1.3B በ16fps ትዕይንት በትዕይንት ያመነጫል እና OmniVoice የአማርኛ ድምፅ ያዘጋጃል፣ ከዚያ MP4 master-ን ወደ Final Video Editor መልስ።"
-    : "Send your Studio project to Kaggle GPU; Wan2.1 1.3B renders shot-by-shot at 16 fps; OmniVoice creates Amharic voice-over, then FFmpeg assembles the MP4 master.";
+    ? "የStudio ፕሮጀክትህን ወደ Kaggle GPU አስገባ፤ Wan2.1 1.3B በ16fps ትዕይንት በትዕይንት ያመነጫል፣ OmniVoice የአማርኛ ውይይትን በትዕይንቱ ውስጥ ያስቀምጣል፣ FFmpeg MP4 master ያዘጋጃል። ይህ frame-accurate lip-sync አይደለም።"
+    : "Send your Studio project to Kaggle GPU; Wan2.1 1.3B renders shot-by-shot at 16 fps; OmniVoice dialogue is placed within its scene and FFmpeg assembles the MP4 master. This is not frame-accurate lip-sync.";
   return '<section class="panel" id="kaggleBridge"><div class="panel-head"><h2>▣ ' + title + '</h2><span class="tag good">GPU production</span></div>' +
     '<p>' + description + '</p>' +
     '<div class="grid grid-4">' +

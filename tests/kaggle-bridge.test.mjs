@@ -70,6 +70,7 @@ test("Kaggle UI links the notebook source and project export without replacing t
   assert.match(html, /kaggleExport/);
   assert.match(html, /kaggleOpenEditor/);
   assert.match(html, /character\/location bible/);
+  assert.match(html, /not frame-accurate lip-sync/);
 });
 
 
