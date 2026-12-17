@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildMovieMessages, buildStoryboardImportRecords, getMovieTask, parseStoryboardBatch, renderMovieStudio, validateMovieRequest } from "../movie-studio.js";
+import { buildMovieMessages, buildStoryboardImportRecords, buildStoryboardCoverageDirection, createStoryboardCoveragePlan, getMovieTask, parseStoryboardBatch, renderMovieStudio, validateMovieRequest } from "../movie-studio.js";
 
 const project = {
   title: "ቀሪው",
@@ -170,3 +170,60 @@ test("storyboard batch import is append-only, deduplicates prompts and offsets s
   assert.deepEqual(result.records.map(row => row.frame), [6, 7]);
   assert.ok(result.records.every(row => row.source === "ai-storyboard-batch"));
 });
+
+test("feature-film storyboard coverage distributes 180 unique shots across existing scenes", () => {
+  const scenes = Array.from({ length: 5 }, (_, i) => ({
+    id: "scene_" + (i + 1), number: i + 1, name: "Scene " + (i + 1),
+    location: "Addis Ababa", time: "Day", summary: "Scene action " + (i + 1)
+  }));
+  const projectWithCoverage = {
+    ...project,
+    scenes,
+    records: {
+      ...project.records,
+      storyboards: Array.from({ length: 8 }, (_, i) => ({
+        id: "board_" + i,
+        sceneId: scenes[i % scenes.length].id,
+        frame: Math.floor(i / scenes.length) + 1,
+        prompt: "A unique cinematic action shot prompt with detailed English visual direction number " + i
+      }))
+    }
+  };
+  const plan = createStoryboardCoveragePlan(projectWithCoverage, {
+    targetDurationMinutes: 15,
+    shotDurationSeconds: 5
+  });
+  assert.equal(plan.requiredShots, 180);
+  assert.equal(plan.availableStoryboardShots, 8);
+  assert.equal(plan.missingShots, 172);
+  assert.equal(plan.scenes.reduce((sum, scene) => sum + scene.targetShots, 0), 180);
+  assert.equal(plan.scenes.reduce((sum, scene) => sum + scene.missingShots, 0), 172);
+  assert.ok(plan.scenes.every(scene => scene.targetShots === 36));
+});
+
+test("coverage direction locks one existing scene and lists previous shots to avoid", () => {
+  const p = {
+    scenes: [{ id: "scene_01", name: "EXT. Addis Ababa street" }],
+    records: { storyboards: [{
+      sceneId: "scene_01", frame: 1,
+      prompt: "A unique establishing shot of a fictional Ethiopian street after rain at blue hour."
+    }] }
+  };
+  const prompt = buildStoryboardCoverageDirection(p, "scene_01", 2, 10);
+  assert.match(prompt, /exactly 10 NEW shots/i);
+  assert.match(prompt, /scene_01/);
+  assert.match(prompt, /A unique establishing shot/);
+  assert.match(prompt, /avoid/i);
+  assert.throws(() => buildStoryboardCoverageDirection(p, "missing_scene", 1, 10), /no longer exists/i);
+});
+
+test("Movie Studio exposes resumable automatic feature-film storyboard coverage", () => {
+  const page = renderMovieStudio("am", project);
+  assert.match(page, /movieCoverageBuilder/);
+  assert.match(page, /movieCoverageMinutes/);
+  assert.match(page, /movieCoverageShotSeconds/);
+  assert.match(page, /movieCoverageBatches/);
+  assert.match(page, /movieCoverageGenerate/);
+  assert.match(page, /movieCoverageStatus/);
+});
+
