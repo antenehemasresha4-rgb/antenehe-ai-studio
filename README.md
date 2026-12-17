@@ -115,11 +115,11 @@ Tests cover the department registry, project migration, Ethiopic Unicode, relati
 
 ## Deployment status
 
-**Cloudflare Worker deployed; GitHub CI passed.** GitHub Actions reports 95 automated tests passing, six responsive browser widths, all 19 Film Studio views, zero browser console/page errors, project save/reload, Account dialog and the five public AI provider API contracts. CI does not run GPU inference.
+**v0.13.1 Cloudflare Preview is deployed; Production is unchanged.** The preview Build uses `npm run build` and `npx wrangler preview`. Check GitHub CI and browser QA against the exact latest branch commit before release. Provider API-contract checks do not run GPU inference. A separate LTX-2.5 smoke test previously produced a short MP4; this is not acceptance of the 15-minute workflow.
 
-- Development branch: `ux/simple-film-workflow-v0-13-0`. `main` and `cloudflare-production-hold` remain unchanged.
+- Development branch: `ux/simple-film-workflow-v0-13-0`. Cloudflare Production still tracks `main`; the feature branch is a Preview and has not been merged into Production.
 - Public URL: https://antenehe-ai-studio.antenehemasresha4.workers.dev/ . Cloudflare reports the Worker deployment active at 100% traffic and the `workers.dev` hostname enabled.
-- The current Worker proxies an explicit asset allowlist from immutable GitHub commit `64d45f8e219afccadc70e02d8ae3ad31cecc93bf`, with edge caching. This is the live low-cost hosting path; it still depends on GitHub raw-content origin for cache misses. A native Cloudflare Static Assets upload is a follow-up optimization.
+- The v0.13.1 Preview is built from the feature branch by Cloudflare Workers Builds and serves generated `dist/` assets. The public Production Worker remains on its existing `main` deployment; Preview builds do not replace it.
 - The GitHub Actions deploy workflow uses `wrangler.proxy.jsonc`. Automatic production deploy requires a least-privilege `CLOUDFLARE_API_TOKEN` repository secret; never commit or share the token.
 - The repository is PUBLIC. A public site deployment does not hide source code.
 
@@ -133,7 +133,7 @@ The Antenehe AI STUDIO application code is MIT licensed. Third-party models, dat
 
 - Built into Post-production as a separate Final Video Editor view.
 - Uses [WebAV 1.2.8](https://github.com/WebAV-Tech/WebAV), MIT-licensed and based on browser WebCodecs. Its pinned modules load from esm.sh on first use; internet access is needed to load the SDK.
-- Imports local video, image and audio files and stores source media in a dedicated IndexedDB object store. Media files are not uploaded to Netlify or Hugging Face.
+- Imports local video, image and audio files and stores source media in a dedicated IndexedDB object store. Local imports stay on-device. When AI generation is requested, selected prompts/reference files go to the configured Hugging Face Space; generated files are fetched back and stored locally when browser retrieval succeeds.
 - Supports timeline start, source IN, duration, volume, reorder and split-at-playhead; add Amharic title/subtitle overlays; preview and export MP4.
 - H.264/AAC export requires the Android browser/device codecs to pass the live capability check. Output is streamed to OPFS where available; a bounded in-memory fallback is used otherwise.
 - Project JSON backup contains edit metadata, not source media bytes. Keep a separate copy of original footage/audio/images.
@@ -145,7 +145,7 @@ The Antenehe AI STUDIO application code is MIT licensed. Third-party models, dat
 
 The optional Kaggle workflow moves batch video generation off the Android phone and into the user's own Kaggle Notebook session. It uses **LTX-Video 2B 0.9.8 Distilled**, a separate earlier model generation; it is not the LTX-2.5 hosted engine.
 
-- Main notebook: [`kaggle/antenehe_cinema_production.ipynb`](https://github.com/antenehemasresha4-rgb/antenehe-ai-studio/blob/feature/supabase-public-access/kaggle/antenehe_cinema_production.ipynb).
+- Main notebook: [`kaggle/antenehe_cinema_production.ipynb`](https://github.com/antenehemasresha4-rgb/antenehe-ai-studio/blob/ux/simple-film-workflow-v0-13-0/kaggle/antenehe_cinema_production.ipynb).
 - Studio bridge: `kaggle-bridge.js` exports project JSON, screenplay, storyboard prompts, character/location bibles, voice lines, shots and subtitles into a versioned ZIP.
 - Model: [Lightricks/LTX-Video 2B 0.9.8 Distilled](https://huggingface.co/Lightricks/LTX-Video), 768×512, 24 FPS, optional image conditioning and the official spatial upscaler.
 - Reference images are not copied from browser IndexedDB. Attach them separately as a private Kaggle Dataset; accepted names include `<scene_id>.png` and `<scene_id>_frame_01.png`.
@@ -171,4 +171,4 @@ The Kaggle Project ZIP now includes `film-bible.json`, `character-bible.csv` and
 
 ## Supabase integration branch — public access and quotas
 
-See [SUPABASE-AUTH-SETUP.md](SUPABASE-AUTH-SETUP.md) for Auth dashboard settings, owner sign-up, and release steps. Public guest limits through the Studio are one attempt per feature/day. Registered member limits through the Studio are Text 5 successful responses/day, Image 2 attempts/day, Video 1 attempt/day, Voice 3 attempts/day, and Sound FX 3 attempts/day. Owner bypasses application-level quotas; provider limits are not bypassed. The public Hugging Face Spaces used by browser media tools remain independently accessible outside the app. The `feature/supabase-public-access` branch includes the Account dialog and server-mediated text generation; it does not change production until explicitly merged/deployed.
+See [SUPABASE-AUTH-SETUP.md](SUPABASE-AUTH-SETUP.md) for Auth dashboard settings, owner sign-up, and release steps. Public guest limits through the Studio are one attempt per feature/day. Registered member limits through the Studio are Text 5 successful responses/day, Image 2 attempts/day, Video 1 attempt/day, Voice 3 attempts/day, and Sound FX 3 attempts/day. Owner bypasses application-level quotas; provider limits are not bypassed. The public Hugging Face Spaces used by browser media tools remain independently accessible outside the app. The `ux/simple-film-workflow-v0-13-0` branch includes the simplified UI and generated-media handoff; it does not change production until explicitly merged/deployed.
