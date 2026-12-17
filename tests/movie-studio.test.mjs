@@ -200,7 +200,7 @@ test("feature-film storyboard coverage distributes 180 unique shots across exist
         id: "board_" + i,
         sceneId: scenes[i % scenes.length].id,
         frame: Math.floor(i / scenes.length) + 1,
-        prompt: "A unique cinematic action shot prompt with detailed English visual direction number " + i
+        prompt: "A unique cinematic film shot showing an Ethiopian character performing a specific action in a detailed location, with layered foreground and background composition, natural human movement, consistent wardrobe and props, a deliberate 35mm lens, motivated lighting, realistic skin texture, restrained color grading, and no text or logos. Variation " + i
       }))
     }
   };
@@ -300,7 +300,7 @@ test("feature-film coverage is not ready when all unique shots are concentrated 
         id: "board_" + i,
         sceneId: "scene_1",
         frame: i + 1,
-        prompt: "A unique filmable English prompt with different visual direction and shot action number " + i
+        prompt: "A unique filmable cinematic shot showing a specific Ethiopian character action in a detailed location, with careful foreground and background framing, continuous wardrobe and prop details, natural human motion, a deliberate 35mm lens, motivated lighting, realistic skin texture, restrained color grading, and no text or logos. Variation " + i
       }))
     }
   };
