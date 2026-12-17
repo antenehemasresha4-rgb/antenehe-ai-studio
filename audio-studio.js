@@ -42,7 +42,7 @@ export function renderAudioStudio(language = "am", project = {}) {
         <span class="tag info">CLOUD AUDIO ENGINE</span>
       </div>
       <div class="notice info">
-        ${am ? "የአማርኛ Voice እና Sound FX ውጤቶች ወደ ተዋቀሩ የርቀት የድምፅ አገልግሎቶች ይሄዳሉ። Reference voice ለvoice cloning ይጠቀማል፤ የሌላ ሰው ድምፅ ከመጠቀምህ በፊት ፈቃድ አግኝ። የተፈጠረውን ድምፅ በጊዜው አውርድ።" : "Voice and sound prompts are sent to configured remote audio services. An uploaded reference voice can be used for voice cloning; get permission before using another person's voice. Generated audio is saved to the Final Editor timeline when file retrieval succeeds; hosted URLs may expire."}
+        ${am ? "የአማርኛ Voice እና Sound FX ያመንጫል። ውጤቱ ከተመለሰ በኋላ በProject ውስጥ ይቀመጣል እና ወደ Final Editor timeline ይጨመራል። Reference voice ለvoice cloning ይጠቀማል፤ የሌላ ሰው ድምፅ ከመጠቀምህ በፊት ፈቃድ አግኝ።" : "Voice and sound prompts are sent to configured remote audio services. An uploaded reference voice can be used for voice cloning; get permission before using another person's voice. Generated audio is saved to the Final Editor timeline when file retrieval succeeds; hosted URLs may expire."}
       </div>
       <details class="provider-settings">
         <summary style="cursor:pointer">Advanced provider connection (optional)</summary>
@@ -283,10 +283,17 @@ export function bindAudioStudio(root, { language = "am", project = {}, toast = (
   const getToken = () => setHuggingFaceToken(token.value.trim());
   const saveAudioToEditor = async (payload, host, filename) => {
     if (typeof onGeneratedMedia !== "function") return false;
-    const url = audioUrl(payload, host);
-    const response = await fetch(url);
-    if (!response.ok) throw new Error("Could not retrieve generated audio for local Editor storage.");
-    const blob = await response.blob();
+    let blob;
+    if (payload?.blob instanceof Blob) {
+      blob = payload.blob;
+    } else if (payload?.samples) {
+      blob = wavBlob(payload.sampleRate, payload.samples);
+    } else {
+      const url = audioUrl(payload, host);
+      const response = await fetch(url);
+      if (!response.ok) throw new Error("Could not retrieve generated audio for local Editor storage.");
+      blob = await response.blob();
+    }
     if (!blob.size) throw new Error("The generated audio file is empty.");
     await onGeneratedMedia(blob, { name: filename, kind: "audio", mime: blob.type || "audio/wav" });
     return true;
