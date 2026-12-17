@@ -49,10 +49,6 @@ export function getMovieTask(taskId) {
   return TASKS[taskId] ?? null;
 }
 
-export function movieApiPath(hostname = "") {
-  const host = String(hostname || "").toLowerCase();
-  return host.endsWith(".netlify.app") ? "/.netlify/functions/movie-ai" : "/api/movie-ai";
-}
 
 export function validateMovieRequest({ task, language = "am", direction = "" } = {}) {
   if (!TASKS[task]) return "Select a valid movie-production task.";

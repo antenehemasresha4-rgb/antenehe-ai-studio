@@ -134,14 +134,14 @@ export function renderCloudMediaLab(lang = "am", project = {}) {
       <summary class="panel-head" style="cursor:pointer;list-style:none"><h2>Advanced connection</h2><span id="cloudConnectionBadge" class="tag warn">${am ? "አልተገናኘም" : "Not connected"}</span></summary>
       <div class="field"><label for="cloudToken">${am ? "Hugging Face access token (read-only)" : "Hugging Face access token (read-only)"}</label>
         <input id="cloudToken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="hf_••••••••••••••••">
-        <small>${am ? "በBrowser memory ብቻ ይቆያል፤ localStorage ወይም Studio server ላይ አይቀመጥም። LTX-2.5 ለመጠቀም read-only token ያስፈልጋል። FLUX image generation ያለ token ሊሞከር ይችላል።" : "Held in browser memory only; never persisted or sent to the Studio backend. LTX-2.5 requires a read-only token; FLUX image generation can be tried without one."}</small>
+        <small>${am ? "በBrowser memory ብቻ ይቆያል፤ localStorage ወይም Studio server ላይ አይቀመጥም። LTX-2.5 ያለ token ሊሞከር ይችላል፤ optional read-only token የAccount ግንኙነትን ያሻሽላል። FLUX image generation ያለ token ይሰራል።" : "Held in browser memory only; never persisted or sent to the Studio backend. LTX-2.5 can be tried without a token; an optional read-only token can associate requests with your account. FLUX image generation can also be tried without one."}</small>
       </div>
       <div class="row">
         <button class="button" id="cloudConnect">${am ? "ግንኙነት ፈትሽ" : "Connect & verify"}</button>
         <a class="button button-ghost" href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener noreferrer">${am ? "Token አስተዳድር" : "Manage token"} ↗</a>
         <button class="button button-ghost" id="cloudForgetToken">${am ? "Token አጥፋ" : "Clear token"}</button>
       </div>
-      <p id="cloudConnectionInfo" class="muted">${am ? "LTX-2.5 የHugging Face quota ለመጠቀም read-only token ይፈልጋል፤ FLUX ግን ያለ token ሊሞከር ይችላል።" : "LTX-2.5 needs a read-only token to use your account quota; FLUX can be tried without one."}</p>
+      <p id="cloudConnectionInfo" class="muted">${am ? "LTX-2.5 ያለ token ሊሞከር ይችላል፤ optional read-only token የAccount ግንኙነትን ሊያሻሽል ይችላል። FLUX ያለ token ይሰራል።" : "LTX-2.5 needs a read-only token to use your account quota; FLUX can be tried without one."}</p>
     </details>
     <div class="grid grid-2 cloud-model-grid">
       <section class="panel">

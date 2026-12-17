@@ -1,4 +1,4 @@
-export const APP_VERSION = "0.13.3";
+export const APP_VERSION = "0.13.4";
 export const MODEL_CATALOG = {
   llm: {
     id:"google/gemma-4-e4b-it",

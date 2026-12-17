@@ -8,7 +8,7 @@ A responsive browser-based production management workspace for Ethiopian filmmak
 
 ## Product architecture
 
-The Command Center plus 14 production departments form the 15-department workspace. Post-production includes a separate Final Video Editor tool. The AI Movie Creator sends Amharic-first writing tasks (concept, outline, scenes, screenplay, characters and art direction) through the Supabase studio-generate Edge Function. AI drafts are stored in the local project and can be appended to the screenplay. A generated visual-direction prompt can be handed off directly to AI Media Lab, where FLUX creates the still image and LTX-2.5 is the high-quality video engine. Audio Studio adds Amharic voice-over with OmniVoice and ambience/Foley sound effects with MOSS-SoundEffect. The separate AI Film Director still compiles specialist prompts; it is not a text inference engine.
+The Command Center plus 14 production departments form the 15-department workspace. Post-production includes a separate Final Video Editor tool. The AI Movie Creator sends Amharic-first writing tasks (concept, outline, scenes, screenplay, characters and art direction) through the Supabase studio-generate Edge Function. AI drafts are stored in the local project and can be appended to the screenplay. A generated visual-direction prompt can be handed off directly to AI Media Lab, where FLUX creates still images and a public community ZeroGPU Space runs LTX-2.5 video/audio clips; this is not an official Lightricks-hosted demo. Audio Studio adds Amharic voice-over with OmniVoice and ambience/Foley sound effects with MOSS-SoundEffect. The separate AI Film Director still compiles specialist prompts; it is not a text inference engine.
 
 1. Command Center — project progress, readiness and department overview.
 2. AI Writers' Room — story beats, stakes, turning points and dramatic structure.
@@ -46,7 +46,7 @@ The app links out to tools; the tools are not bundled into the static site.
 | [OmniVoice Amharic Specialist](https://huggingface.co/Lab-et/omnivoice-amharic) | Apache-2.0 | Integrated Amharic voice-over model via the EPFL LIGHT Lab Space; pronunciation still needs human review. |
 | [MOSS-SoundEffect v2.0](https://huggingface.co/OpenMOSS-Team/MOSS-SoundEffect-v2.0) | Apache-2.0 | Integrated text-to-audio ambience and Foley generation (1–30 seconds). |
 | [FLUX.1 Schnell](https://huggingface.co/black-forest-labs/FLUX.1-schnell) | Apache-2.0 model weights | Hosted text-to-image through an inspected public ZeroGPU Space. |
-| [LTX-2.5](https://huggingface.co/Lightricks/LTX-2.5-Diffusers) | LTX-2.x Community License (not Apache) | High-quality 22B two-stage video generation, native 24 FPS and synchronized audio through the official public Space. Commercial-use obligations apply by entity revenue; review the linked license before production use. |
+| [LTX-2.5](https://huggingface.co/Lightricks/LTX-2.5-Diffusers) | LTX-2.x Community License (not Apache) | High-quality 22B two-stage video generation, native 24 FPS and synchronized audio through the inspected public community Space `ChopperBlu/ltx-2-5-demo` (not an official Lightricks Space). Commercial-use obligations apply by entity revenue; review the linked license before production use. |
 | [Wan2.2 TI2V-5B](https://huggingface.co/Wan-AI/Wan2.2-TI2V-5B) | Apache-2.0 model weights | Optional self-hosted/local GPU experiment only. No public Wan Space is configured as a fallback in AI Media Lab. |
 | [Wan2.1 T2V 1.3B](https://huggingface.co/Wan-AI/Wan2.1-T2V-1.3B) | Apache 2.0 open weights | Local video generation candidate. The model card reports 8.19 GB VRAM for the 1.3B model; not a cloud-free or phone-ready service. |
 | [Ollama](https://github.com/ollama/ollama) | MIT | Local model runtime on a compatible computer. |
@@ -72,10 +72,10 @@ The AI Media Lab and Sound Department Audio Studio offer phone-first cloud gener
 - On iPhone/iPad, open the Studio in Safari, tap **Share → Add to Home Screen**, enable **Open as Web App**, then tap **Add**.
 - On desktop Chrome/Edge, use the Install icon in the address bar or the browser menu's install action.
 - The installed PWA opens in its own app window. It is not an Android APK and does not require a Play Store listing; installation is handled by the browser and operating system.
-- The v0.13.3 Service Worker precaches the app shell, first-party JavaScript modules, manifest and launch icons; cache revision v26 forces an update of the simplified UI and media handoff. After the first successful online load, the shell and local IndexedDB project can reopen offline. AI generation, Supabase account features, remote model inference and first-time remote SDK downloads still require internet.
+- The v0.13.4 Service Worker precaches the app shell, first-party JavaScript modules, manifest and launch icons; cache revision v27 forces an update of the simplified UI and media handoff. After the first successful online load, the shell and local IndexedDB project can reopen offline. AI generation, Supabase account features, remote model inference and first-time remote SDK downloads still require internet.
 - Project and media data remain in this browser's IndexedDB/localStorage. Installing the PWA does not create a cloud backup or move data to another phone. Export a JSON Backup before clearing browser data, uninstalling or changing devices.
 - LTX-2.5 uses the LTX-2.x Community License, not Apache-2.0. The model creator states commercial use is available without a separate paid agreement for entities below US$10M annual revenue; entities at or above that threshold need a commercial agreement. The app requires users to acknowledge the license and links the full agreement.
-- LTX-2.5 requires a Hugging Face read-only token for its high-quality path; the token is kept in page memory only. Its `xlarge` GPU allocation consumes 2× quota. A Free Hugging Face account includes 5 minutes of daily ZeroGPU quota; an unauthenticated visitor gets 2 minutes, which is often insufficient for the default 2-second high-quality clip. Start with 2 seconds. Do not add pre-paid credits if you want to avoid provider charges. Prompt enhancement is enabled by default and runs on a separate helper Space before video inference; it may add queue latency and falls back to the original prompt if unavailable.
+- LTX-2.5 public Space access can be tried without a token; an optional Hugging Face read-only token stays in page memory only and may associate requests with the user's account. Its `xlarge` GPU allocation consumes 2× quota. A Free Hugging Face account includes 5 minutes of daily ZeroGPU quota; an unauthenticated visitor gets 2 minutes, which is often insufficient for the default 2-second high-quality clip. Start with 2 seconds. Do not add pre-paid credits if you want to avoid provider charges. Prompt enhancement is enabled by default and runs on a separate helper Space before video inference; it may add queue latency and falls back to the original prompt if unavailable.
 - Cloudflare Workers is the sole public release host. The unused Netlify adapter and duplicate Cloudflare Access AI proxy have been removed; current AI writing runs through the Supabase Edge Function.
 - Public access is provided by the Cloudflare `workers.dev` endpoint. The deployed Worker serves an allowlisted, immutable GitHub commit and caches version-pinned assets at the edge. A direct Cloudflare Static Assets upload remains a future hosting optimization.
 - The browser can generate without a local PC/GPU when the selected Hugging Face Space is running and the account has quota. Hugging Face Spaces/ZeroGPU availability and limits may change; hosted inference is not represented as unlimited.
@@ -115,11 +115,11 @@ Tests cover the department registry, project migration, Ethiopic Unicode, relati
 
 ## Deployment status
 
-**v0.13.3 branch Preview is live and verified for the new film-planner files; Production remains on its previous revision.** The preview serves Service Worker cache v26 and the new render-plan module. Provider API-contract checks do not run GPU inference. A separate LTX-2.5 smoke test previously produced a short MP4; this is not acceptance of the 15-minute workflow.
+**v0.13.4 branch Preview is live and verified for the new film-planner files; Production remains on its previous revision.** The preview serves Service Worker cache v27 and the new render-plan module. Provider API-contract checks do not run GPU inference. A separate LTX-2.5 smoke test previously produced a short MP4; this is not acceptance of the 15-minute workflow.
 
 - Development branch: `ux/simple-film-workflow-v0-13-0`. Cloudflare Production still tracks `main`; the feature branch is a Preview and has not been merged into Production.
 - Public URL: https://antenehe-ai-studio.antenehemasresha4.workers.dev/ . Cloudflare reports the Worker deployment active at 100% traffic and the `workers.dev` hostname enabled.
-- [Open v0.13.3 Cloudflare Preview](https://ux-simple-film-workflow-v0-13-0-antenehe-ai-studio.antenehemasresha4.workers.dev/). The preview serves the current planner and Kaggle bridge files; the public Production Worker was not modified.
+- [Open v0.13.4 Cloudflare Preview](https://ux-simple-film-workflow-v0-13-0-antenehe-ai-studio.antenehemasresha4.workers.dev/). The preview serves the current planner and Kaggle bridge files; the public Production Worker was not modified.
 - The GitHub Actions deploy workflow uses `wrangler.proxy.jsonc`. Automatic production deploy requires a least-privilege `CLOUDFLARE_API_TOKEN` repository secret; never commit or share the token.
 - The repository is PUBLIC. A public site deployment does not hide source code.
 
@@ -141,20 +141,20 @@ The Antenehe AI STUDIO application code is MIT licensed. Third-party models, dat
 - Advanced colour grading, multicam, keyframe automation, proxies and professional VFX remain outside this lightweight browser editor.
 
 
-## Kaggle Cinema Production — v0.13.3
+## Kaggle Film Factory — v0.13.4
 
-The optional Kaggle workflow moves batch video generation off the Android phone and into the user's own Kaggle Notebook session. It uses **LTX-Video 2B 0.9.8 Distilled**, a separate earlier model generation; it is not the LTX-2.5 hosted engine.
+The optional Kaggle workflow moves batch video generation off the Android phone and into the user's own Kaggle Notebook session. It uses **Wan2.1 T2V 1.3B** as a smaller local-GPU fallback and **OmniVoice Amharic** for narration/dialogue. The primary in-app video model remains LTX-2.5 via the shared ZeroGPU Space.
 
-- Main notebook: [`kaggle/antenehe_cinema_production.ipynb`](https://github.com/antenehemasresha4-rgb/antenehe-ai-studio/blob/ux/simple-film-workflow-v0-13-0/kaggle/antenehe_cinema_production.ipynb).
+- Main notebook: [`kaggle/antenehe_film_factory.ipynb`](https://github.com/antenehemasresha4-rgb/antenehe-ai-studio/blob/ux/simple-film-workflow-v0-13-0/kaggle/antenehe_film_factory.ipynb).
 - Studio bridge: `kaggle-bridge.js` exports project JSON, screenplay, storyboard prompts, character/location bibles, voice lines, shots, subtitles and a validated `render-plan.json` / `render-plan.csv` into a versioned ZIP.
 - Feature-film coverage: default target is 15 minutes at 5 seconds per shot (180 distinct English visual prompts). Duplicate prompts and Amharic-only visual descriptions do not count. The Notebook consumes the validated render-plan CSV, and full-film mode stops when genuine prompt coverage is incomplete; it never pads runtime with repeated prompts.
-- Model: [Lightricks/LTX-Video 2B 0.9.8 Distilled](https://huggingface.co/Lightricks/LTX-Video), 768×512, 24 FPS, optional image conditioning and the official spatial upscaler.
+- Model: [Lightricks/Wan2.1 T2V 1.3B](https://huggingface.co/Lightricks/LTX-Video), 832×480, 16 FPS, text-to-video; Amharic narration is generated with OmniVoice.
 - Reference images are not copied from browser IndexedDB. Attach them separately as a private Kaggle Dataset; accepted names include `<scene_id>.png` and `<scene_id>_frame_01.png`.
 - First run is capped at two shots and 45 minutes. The notebook checkpoints validated clips, so a session can resume without regenerating successful shots. Increase `MAX_SHOTS` and `RUN_BUDGET_MINUTES` only after reviewing the first clips.
 - LTX-Video's PixArt T5 text encoder is large (~19 GB). The notebook checks for at least 32 GiB of free ephemeral model-cache space before downloading weights and keeps model cache outside Kaggle's 20 GB auto-saved working disk. It uses dependency pins aligned with the official LTX-Video v0.9.x package requirements.
 - The notebook rejects storyboard shots without a usable English visual generation prompt instead of silently creating generic footage; Amharic screenplay and dialogue remain preserved in the project package.
 - The notebook emits a silent MP4 master, individual scene clips, UTF-8 subtitles and a result manifest. Use Studio Audio Studio for Amharic dialogue/voice-over and the Final Video Editor for sound mixing, titles and editing.
-- The LTX-Video 2B 0.9.8 weights are governed by the [LTX-Video Open Weights License 0.X](https://huggingface.co/Lightricks/LTX-Video/blob/main/LTX-Video-Open-Weights-License-0.X.txt), not Apache-2.0. The notebook requires explicit license acceptance. Entities with annual revenue of at least US$10M need a separate commercial-use agreement.
+- Wan2.1 T2V 1.3B weights are published under Apache-2.0; the OmniVoice Amharic specialist is also Apache-2.0. Confirm individual repository licenses before redistributing modified weights.
 - A published Kaggle 2×T4 benchmark measured the LTX 2B 0.9.8 distilled path at 768×512 and 121 frames in 131.4 seconds cold, then 90.1 seconds per clip warm at eight steps. A separate four-step, 49-frame fast profile measured 27.4 seconds per warm clip. This notebook retains the official two-stage eight-step quality profile rather than the faster four-step profile; results vary by account and runtime. [Benchmark report](https://github.com/instax-dutta/T4-Bench/blob/main/benchmarks/video-generation/docs/BENCHMARK-RESULTS.md).
 - The user's quota panel currently showed 30 available GPU hours. Kaggle's public guide describes up to 30 GPU hours per week, with floating quota depending on demand; always follow the live balance in the account. The notebook does not use Kaggle AI Benchmark dollar balances. [Kaggle GPU quota guide](https://www.kaggle.com/docs/efficient-gpu-usage).
 
@@ -167,7 +167,7 @@ The Command Center offers an original sample project titled **የተመለሰው
 
 On an empty project, the Command Center displays the sample offer. On a project containing user data, choosing **Load sample film** opens an in-page replacement confirmation; Cancel or Escape leaves the current project unchanged. Export a JSON Backup before intentionally replacing a project.
 
-The Kaggle Project ZIP now includes `film-bible.json`, `character-bible.csv` and `location-bible.csv` alongside storyboard prompts, voice lines, shots and subtitles. The old Media Lab notebook redirects to the main Cinema Production notebook.
+The Kaggle Project ZIP now includes `film-bible.json`, `character-bible.csv` and `location-bible.csv` alongside storyboard prompts, voice lines, shots and subtitles. The retired Cinema Production notebook now redirects to the Film Factory notebook. The Kaggle notebook concatenates voice lines as a narration track; it does not claim automatic lip-sync or precise per-shot dialogue alignment.
 
 
 ## Supabase integration branch — public access and quotas

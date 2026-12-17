@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildMovieMessages, getMovieTask, movieApiPath, renderMovieStudio, validateMovieRequest } from "../movie-studio.js";
+import { buildMovieMessages, getMovieTask, renderMovieStudio, validateMovieRequest } from "../movie-studio.js";
 
 const project = {
   title: "ቀሪው",
@@ -63,8 +63,4 @@ test("movie page escapes project title in HTML", () => {
   assert.doesNotMatch(page, /<img src=x onerror=alert\(1\)>/);
 });
 
-test("Movie Creator selects the matching hosting API route", () => {
-  assert.equal(movieApiPath("antenehe-ai-studio.netlify.app"), "/.netlify/functions/movie-ai");
-  assert.equal(movieApiPath("7a1b2c3d.antenehe-ai-studio.pages.dev"), "/api/movie-ai");
-  assert.equal(movieApiPath("localhost"), "/api/movie-ai");
-});
+

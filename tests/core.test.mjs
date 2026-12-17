@@ -7,7 +7,7 @@ import {
 } from "../core.js";
 
 test("Platinum version contains command center plus fourteen production departments",()=>{
- assert.equal(APP_VERSION,"0.13.3"); assert.equal(DEPARTMENTS.length,14);
+ assert.equal(APP_VERSION,"0.13.4"); assert.equal(DEPARTMENTS.length,14);
  assert.equal(DEPARTMENTS.filter(d=>d.collection).length,13); // Screenplay is stored in the project.screenplay field, not a record collection.
  assert.ok(DEPARTMENTS.some(d=>d.id==="finance")); assert.ok(DEPARTMENTS.some(d=>d.id==="localization"));
 });

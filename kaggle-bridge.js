@@ -119,7 +119,7 @@ export function makeKaggleManifest(project) {
     filmBible: "film-bible.json",
     characterBible: "character-bible.csv",
     locationBible: "location-bible.csv",
-    videoPipeline: "Lightricks/LTX-Video 2B 0.9.8 Distilled",
+    videoPipeline: "Wan-AI/Wan2.1-T2V-1.3B-Diffusers (Kaggle fallback); LTX-2.5 hosted ZeroGPU (primary)",
     voiceLines: "voice-lines.csv",
     shots: "shots.csv",
     subtitlesSrt: "subtitles.srt",
@@ -128,7 +128,7 @@ export function makeKaggleManifest(project) {
     notes: [
       "This package contains project data and production prompts, not local media binaries.",
       "Source files remain on the user's device and must be added separately to Kaggle as a private dataset if required.",
-      "Use English generation_prompt values for best compatibility with LTX-Video 2B; Amharic dialogue and subtitles remain UTF-8.",
+      "Use English generation_prompt values for Wan2.1; Amharic dialogue and subtitles remain UTF-8 and are synthesized separately with OmniVoice.",
       "The film and character bibles provide visual-continuity context. Optional reference images must be attached separately as a private Kaggle Dataset."
     ]
   };
@@ -167,7 +167,7 @@ export async function exportKaggleProject(project) {
   zip.file(folder + "/README-AM.md", [
     "# Antenehe AI STUDIO — Kaggle Film Package",
     "",
-    "1. Download kaggle/antenehe_cinema_production.ipynb from the Antenehe GitHub repository and import it into Kaggle.",
+    "1. Download kaggle/antenehe_film_factory.ipynb from the Antenehe GitHub repository and import it into Kaggle.",
     "2. Upload this ZIP as a Kaggle Dataset and attach it to that notebook.",
     "3. Enable GPU and Internet in Notebook Settings; start with the default 2-shot validation run.",
     "4. Review every Amharic prompt, voice line and generated clip before the final render.",
@@ -194,8 +194,8 @@ export function renderKaggleBridge(language, project) {
   const kaggleUrl = "https://www.kaggle.com/code/new";
   const title = "Kaggle Cinema Production";
   const description = am
-    ? "የStudio ፕሮጀክትህን ወደ Kaggle GPU አስገባ፤ LTX-Video 2B በ24fps ትዕይንት በትዕይንት ያመነጫል፣ ከዚያ MP4 master-ን ወደ Final Video Editor መልስ።"
-    : "Send your Studio project to Kaggle GPU; LTX-Video 2B generates shot-by-shot at 24 fps, then bring the MP4 master back to Final Video Editor.";
+    ? "የStudio ፕሮጀክትህን ወደ Kaggle GPU አስገባ፤ Wan2.1 1.3B በ16fps ትዕይንት በትዕይንት ያመነጫል እና OmniVoice የአማርኛ ድምፅ ያዘጋጃል፣ ከዚያ MP4 master-ን ወደ Final Video Editor መልስ።"
+    : "Send your Studio project to Kaggle GPU; Wan2.1 1.3B renders shot-by-shot at 16 fps; OmniVoice creates Amharic voice-over, then FFmpeg assembles the MP4 master.";
   return '<section class="panel" id="kaggleBridge"><div class="panel-head"><h2>▣ ' + title + '</h2><span class="tag good">GPU production</span></div>' +
     '<p>' + description + '</p>' +
     '<div class="grid grid-4">' +
@@ -207,7 +207,7 @@ export function renderKaggleBridge(language, project) {
       ? "የProject ZIP ውስጥ screenplay፣ shot prompts፣ character/location bible፣ voice lines እና subtitles ይካተታሉ። የስልክህ የሚዲያ ፋይሎች አይጫኑም፤ reference images ካሉ በተለየ Kaggle Dataset አያይዝ።"
       : "The ZIP includes screenplay, shot prompts, character/location bibles, voice lines and subtitles. Local media is not embedded; attach reference images separately as a private Kaggle Dataset.") + '</div>' +
     '<div class="panel" id="featureFilmPlan"><div class="panel-head"><h3>' + (am ? "የFeature Film የምርት እቅድ" : "Feature-film production plan") + '</h3><span class="tag info">15 min target</span></div><div class="field-grid"><div class="field"><label for="kaggleTargetMinutes">' + (am ? "የፊልም ርዝመት (ደቂቃ)" : "Target runtime (minutes)") + '</label><input id="kaggleTargetMinutes" type="number" min="1" max="180" step="1" value="' + defaultTarget + '"></div><div class="field"><label for="kaggleShotSeconds">' + (am ? "የአንድ shot ርዝመት (ሰከንድ)" : "Seconds per generated shot") + '</label><select id="kaggleShotSeconds"><option value="2" ' + (defaultShot===2?"selected":"") + '>2 sec</option><option value="5" ' + (defaultShot===5?"selected":"") + '>5 sec</option><option value="10" ' + (defaultShot===10?"selected":"") + '>10 sec</option></select></div></div><div class="notice ' + (renderPlan.readyForFullDuration ? "good" : "warn") + '" id="kagglePlanStatus"></div><p class="tiny">' + (am ? "ለ15 ደቂቃ ፊልም በ5 ሰከንድ/shot 180 የተለያዩ English generation prompts ያስፈልጋሉ። አንድ prompt በመድገም ጊዜ አንሙላም።" : "A 15-minute film at 5 seconds per shot requires 180 distinct English generation prompts. Repeating a prompt does not count as real coverage.") + '</p></div>' +
-    '<div class="tool-card"><h3>' + (am ? "የምርት ሂደት" : "Production pipeline") + '</h3><p>LTX-Video 2B 0.9.8 Distilled · T2V / reference-image I2V · 768×512 · 24 FPS · multi-scale model pipeline · resumable shot checkpoints.</p><p>' +
+    '<div class="tool-card"><h3>' + (am ? "የምርት ሂደት" : "Production pipeline") + '</h3><p>Wan2.1 T2V 1.3B · 832×480 · 16 FPS · resumable shot checkpoints · OmniVoice Amharic TTS.</p><p>' +
     (am ? "የመጀመሪያ ሩጫ፦ 2 shots እና 45 ደቂቃ ገደብ። ከሙከራ በኋላ Notebook ውስጥ MAX_SHOTS እና RUN_BUDGET_MINUTES አስተካክል።" : "First run: 2 shots with a 45-minute budget. After validation, adjust MAX_SHOTS and RUN_BUDGET_MINUTES in the notebook.") +
     '</p></div>' +
     '<div class="form-actions"><button class="button" type="button" id="kaggleExport">↓ ' + (am ? "Project ZIP አውርድ" : "Export project ZIP") + '</button>' +

@@ -61,7 +61,7 @@ test("Kaggle film bible retains Amharic story data and English visual continuity
 
 test("Kaggle UI links the notebook source and project export without replacing the editor", () => {
   const html = renderKaggleBridge("am", project);
-  assert.match(html, /antenehe_cinema_production\.ipynb/);
+  assert.match(html, /antenehe_film_factory\.ipynb/);
   assert.match(html, /kaggleExport/);
   assert.match(html, /kaggleOpenEditor/);
   assert.match(html, /character\/location bible/);

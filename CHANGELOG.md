@@ -2,6 +2,20 @@
 
 All notable changes to Antenehe AI STUDIO are documented here.
 
+## [0.13.4] - 2026-12-17
+
+### Fixed
+- Point the LTX-2.5 Gradio client at the inspected live `ChopperBlu/ltx-2-5-demo` community Space, not the nonexistent official model-ID-as-Space hostname.
+- Call the Space's actual `/prepare_prompt` and `/generate_video` endpoints with the documented nine-argument order, width/height order and result metadata indexes.
+- Permit public anonymous Space access; an optional Hugging Face read token remains memory-only. Keep explicit LTX-2.x license acknowledgement.
+- Remove the obsolete Movie Creator `/api/movie-ai` and Netlify route helper after the duplicate Worker proxy was removed.
+- Make Kaggle Film Factory consume exported `render-plan.csv`, guard full-film mode when the plan is incomplete, and enable the Apache-2.0 OmniVoice Amharic TTS step by default.
+- Retire the obsolete LTX-Video 0.9.8 Cinema notebook and point the UI at the smaller Wan2.1 1.3B Kaggle fallback. Clarify that Kaggle voice is a narration track, not lip-sync.
+- Rotate PWA cache to v27 and align app/package/core version at 0.13.4.
+
+### Validation boundary
+- CI can validate code and notebook syntax; it cannot certify Kaggle GPU availability, Amharic pronunciation, dialogue timing or a full-length MP4. A fresh in-app browser generation acceptance test is still required.
+
 ## [0.13.3] - 2026-12-17
 
 ### Fixed
