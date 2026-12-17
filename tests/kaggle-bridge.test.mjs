@@ -91,7 +91,13 @@ test("Kaggle voice tracks are limited to rendered scenes and mixed at scene offs
   const notebook = JSON.parse(await readFile(new URL("../kaggle/antenehe_film_factory.ipynb", import.meta.url), "utf8"));
   const source = notebook.cells.map(cell => Array.isArray(cell.source) ? cell.source.join("") : String(cell.source || "")).join("\\n");
   assert.match(source, /rendered_scene_ids/);
+  assert.match(source, /rendered_duration_seconds/);
+  assert.match(source, /def parse_timecode\(value\):/);
+  assert.match(source, /voice_lines = \[/);
+  assert.match(source, /explicit_start = parse_timecode\(line\.get\("start"\)\)/);
   assert.match(source, /scene_cursors/);
+  assert.match(source, /shot_actual_durations/);
+  assert.match(source, /video_duration = sum\(shot_actual_durations\)/);
   assert.match(source, /adelay=/);
   assert.match(source, /amix=inputs=/);
   assert.match(source, /not frame-accurate lip-synced/);
