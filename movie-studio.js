@@ -423,16 +423,6 @@ export function bindMovieStudio(root, { language = "am", project, onChange = () 
     badge.textContent = kind === "good" ? (language === "am" ? "ተጠናቋል" : "Complete") : kind === "danger" ? (language === "am" ? "ስህተት" : "Error") : (language === "am" ? "በሂደት ላይ" : "Working");
     badge.className = "tag " + (kind === "good" ? "good" : kind === "danger" ? "off" : "warn");
   };
-  task.addEventListener("change", () => {
-    currentTask = task.value;
-    currentLanguage = lang.value;
-    syncStoryboardSceneControl();
-    outputReady(Boolean(output.value.trim()), false, false, false);
-  });
-  storyboardSceneSelect.addEventListener("change", () => {
-    outputReady(Boolean(output.value.trim()), false, false, false);
-  });
-  syncStoryboardSceneControl();
   const outputReady = (enabled, generated = enabled, mediaReady = false, storyboardReady = false) => {
     $("#movieSaveDraft").disabled = !generated;
     $("#movieAppendScript").disabled = !generated || currentTask === "storyboardBatch";
@@ -454,6 +444,16 @@ export function bindMovieStudio(root, { language = "am", project, onChange = () 
     if (!targetSceneId) throw new Error(language === "am" ? "ለStoryboard batch ትዕይንት ምረጥ።" : "Choose a scene for this storyboard batch.");
     return parseStoryboardBatch(output.value, project, { targetSceneId, minShots: 1, maxShots: 12, expectedShots: 10 });
   };
+  task.addEventListener("change", () => {
+    currentTask = task.value;
+    currentLanguage = lang.value;
+    syncStoryboardSceneControl();
+    outputReady(Boolean(output.value.trim()), false, false, false);
+  });
+  storyboardSceneSelect.addEventListener("change", () => {
+    outputReady(Boolean(output.value.trim()), false, false, false);
+  });
+  syncStoryboardSceneControl();
   const updateHistory = () => {
     const host = $("#movieDraftList");
     const am = language === "am";
