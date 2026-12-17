@@ -55,6 +55,30 @@ export function createFilmRenderPlan(project, options = {}) {
   const plannedSeconds = rows.reduce((sum, row) => sum + row.durationSeconds, 0);
   const missingShots = Math.max(0, requiredShots - rows.length);
   const excessShots = Math.max(0, rows.length - requiredShots);
+
+  // A feature film is not covered merely because the total shot count is high.
+  // Allocate at least one coverage target to every saved scene.
+  const sceneIds = Array.from(scenes.keys());
+  const sceneCounts = new Map(sceneIds.map(id => [id, 0]));
+  for (const row of rows) {
+    const id = String(row.sceneId || "");
+    if (sceneCounts.has(id)) sceneCounts.set(id, sceneCounts.get(id) + 1);
+  }
+  const baseSceneTarget = sceneIds.length ? Math.floor(requiredShots / sceneIds.length) : 0;
+  const sceneRemainder = sceneIds.length ? requiredShots % sceneIds.length : 0;
+  const sceneCoverage = sceneIds.map((sceneId, index) => {
+    const targetShots = baseSceneTarget + (index < sceneRemainder ? 1 : 0);
+    const availableShots = sceneCounts.get(sceneId) || 0;
+    return {
+      sceneId,
+      scene: String(scenes.get(sceneId)?.name || "Scene"),
+      targetShots,
+      availableShots,
+      missingShots: Math.max(0, targetShots - availableShots)
+    };
+  });
+  const sceneCoverageMissingShots = sceneCoverage.reduce((sum, scene) => sum + scene.missingShots, 0);
+  const sceneCoverageReady = sceneCoverage.length > 0 && sceneCoverageMissingShots === 0;
   return {
     format: "antenehe-feature-film-render-plan",
     version: 1,
@@ -70,7 +94,10 @@ export function createFilmRenderPlan(project, options = {}) {
     plannedDurationMinutes: Number((plannedSeconds / 60).toFixed(2)),
     missingShots,
     excessShots,
-    readyForFullDuration: missingShots === 0,
+    sceneCoverage,
+    sceneCoverageMissingShots,
+    sceneCoverageReady,
+    readyForFullDuration: missingShots === 0 && sceneCoverageReady,
     shots: rows
   };
 }
