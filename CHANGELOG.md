@@ -5,8 +5,9 @@ All notable changes to Antenehe AI STUDIO are documented here.
 ## [0.13.4] - 2026-12-17
 
 ### Added
-- Add AI Storyboard Batch in Movie Creator to create 8–12 distinct shots for an existing scene, validate JSON/scene IDs/English prompts/unique frames, and append the result without overwriting project records.
+- Add AI Storyboard Batch in Movie Creator with an explicit scene selector; validate JSON, exact scene ID, exact requested batch size, unique frames, English prompts and duplicate detection before append-only project import. Normal batches use 8–12 shots; the final coverage batch may contain fewer.
 - Add backend task allowlisting and a dedicated token budget for structured storyboard batches.
+- Add resumable feature-film coverage generation that distributes required shots across saved scenes, stores each successful batch immediately and resumes from the remaining unique coverage.
 - Extend Film Factory with subtitle-timecode voice placement, actual generated-frame duration accounting, optional consent-based character voice profiles and Ethiopic subtitle burn-in with an SRT fallback.
 - Record the selected Amharic TTS model, license and timed voice tracks in the render manifest without exposing private audio paths.
 - Negotiate multiple H.264 browser codec profiles instead of relying on a single fixed profile.
