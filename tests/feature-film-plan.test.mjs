@@ -69,6 +69,42 @@ test("the shipped sample film reports its real 15-minute coverage gap", () => {
   assert.equal(plan.readyForFullDuration, false);
 });
 
+test("180 prompts concentrated in one scene do not unlock a five-scene feature render", () => {
+  const scenes = Array.from({ length: 5 }, (_, i) => ({
+    id: "scene_" + (i + 1), number: i + 1, name: "Scene " + (i + 1)
+  }));
+  const p = {
+    id: "film-1", title: "Coverage gate", language: "am", scenes,
+    records: { storyboards: Array.from({ length: 180 }, (_, i) => ({
+      sceneId: "scene_1", frame: i + 1,
+      prompt: "A unique cinematic action shot with specific composition and camera direction number " + i
+    })) }
+  };
+  const plan = createFilmRenderPlan(p);
+  assert.equal(plan.availableStoryboardShots, 180);
+  assert.equal(plan.missingShots, 0);
+  assert.equal(plan.sceneCoverageMissingShots, 144);
+  assert.equal(plan.sceneCoverageReady, false);
+  assert.equal(plan.readyForFullDuration, false);
+});
+
+test("evenly distributed scene coverage unlocks a feature render", () => {
+  const scenes = Array.from({ length: 3 }, (_, i) => ({
+    id: "scene_" + (i + 1), number: i + 1, name: "Scene " + (i + 1)
+  }));
+  const p = {
+    id: "film-1", title: "Coverage gate", language: "am", scenes,
+    records: { storyboards: Array.from({ length: 180 }, (_, i) => ({
+      sceneId: scenes[Math.floor(i / 60)].id, frame: (i % 60) + 1,
+      prompt: "A distinct cinematic action shot with specific camera composition direction number " + i
+    })) }
+  };
+  const plan = createFilmRenderPlan(p);
+  assert.equal(plan.sceneCoverageMissingShots, 0);
+  assert.equal(plan.sceneCoverageReady, true);
+  assert.equal(plan.readyForFullDuration, true);
+});
+
 test("Amharic-only storyboard text is not counted as an English video-generation prompt", () => {
   const p = project(1);
   p.records.storyboards[0].prompt = "ይህ የአማርኛ ትዕይንት መግለጫ ነው እና በቂ ርዝመት አለው።";
