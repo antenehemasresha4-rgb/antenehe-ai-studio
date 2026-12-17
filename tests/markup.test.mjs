@@ -63,7 +63,7 @@ test("canonical Wrangler configs preserve private preview, public proxy and prod
  const holdWorker=readFileSync(new URL("../src/hold-worker.js",import.meta.url),"utf8");
  const pkg=JSON.parse(readFileSync(new URL("../package.json",import.meta.url),"utf8"));
  assert.equal(current.main,"./src/worker.js");
- assert.equal(current.previews,undefined);
+ assert.deepEqual(current.previews,{});
  assert.equal(current.vars,undefined);
  assert.deepEqual(current.assets.run_worker_first,["/api/*"]);
  assert.equal(proxy.main,"./src/github-source-proxy.js");
