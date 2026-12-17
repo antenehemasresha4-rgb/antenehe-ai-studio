@@ -1,10 +1,10 @@
-const CACHE_NAME = "antenehe-studio-shell-v23";
+const CACHE_NAME = "antenehe-studio-shell-v24";
 const CACHE_PREFIX = "antenehe-studio-shell-";
 const REQUIRED_ASSETS = [
   "./",
   "./index.html",
-  "./styles.css?v=20261217-pwa-v23",
-  "./app.js?v=20261217-pwa-v23",
+  "./styles.css?v=20261217-pwa-v24",
+  "./app.js?v=20261217-pwa-v24",
   "./manifest.json",
   "./studio-auth.js",
   "./core.js",
