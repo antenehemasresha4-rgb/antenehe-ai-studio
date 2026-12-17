@@ -13,7 +13,7 @@ import {
 } from "./generation-core.js";
 
 const SPACE_ID = "huggingface-projects/gemma-4-e4b-it";
-const ALLOWED_TASKS = new Set(["concept", "outline", "screenplay", "scene", "characters", "storyboard", "shotlist", "visual", "dialogue"]);
+const ALLOWED_TASKS = new Set(["concept", "outline", "screenplay", "scene", "characters", "storyboard", "storyboardBatch", "shotlist", "visual", "dialogue"]);
 const ALLOWED_LANGUAGES = new Set(["am", "en"]);
 const MAX_PROMPT_CHARS = 28000;
 const MAX_BODY_BYTES = 110000;
