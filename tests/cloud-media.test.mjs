@@ -45,6 +45,8 @@ test("mobile media page includes token safety notice and cloud modes", () => {
   assert.doesNotMatch(page,/value="wan22"|Wan2\.2|wanvideo-studio/i);
   assert.match(page, /cloudLtxTerms/);
   assert.match(page, /cloudVideoAspect/);
+  assert.match(page, /cloudAutoLength/);
+  assert.match(page, /up to 15 seconds/);
   assert.match(page, /cloudSourceImage/);
   assert.match(page, /Advanced connection/);
   assert.match(page, /<details class="panel cloud-auth">/);
@@ -75,6 +77,10 @@ test("Gradio file URLs preserve absolute paths and resolve against the Space hos
   assert.equal(resolveGradioFileUrl("tmp/output.mp4", host), "https://lightricks-ltx-2-5.hf.space/gradio_api/file=/tmp/output.mp4");
 });
 
+
+test("AI video offers local Final Editor handoff", () => {
+  assert.match(renderCloudMediaLab("en"), /Save to Final Editor/);
+});
 
 test("LTX-2.5 media generation requires an authenticated read token and explicit model license acceptance", () => {
   const page = renderCloudMediaLab("en");
