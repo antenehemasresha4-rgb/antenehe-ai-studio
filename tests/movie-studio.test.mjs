@@ -274,3 +274,34 @@ test("storyboard scene selector lists existing scene IDs and escapes visible sce
   assert.match(page, /<option value="scene_02">2 · &lt;script&gt;alert\(1\)&lt;\/script&gt; · Night<\/option>/);
   assert.doesNotMatch(page, /<script>alert\(1\)<\/script>/);
 });
+
+
+test("feature-film coverage is not ready when all unique shots are concentrated in one scene", () => {
+  const scenes = Array.from({ length: 3 }, (_, i) => ({
+    id: "scene_" + (i + 1), number: i + 1, name: "Scene " + (i + 1),
+    location: "Addis Ababa", time: "Day", summary: "Scene action " + (i + 1)
+  }));
+  const projectWithConcentratedShots = {
+    scenes,
+    records: {
+      storyboards: Array.from({ length: 180 }, (_, i) => ({
+        id: "board_" + i,
+        sceneId: "scene_1",
+        frame: i + 1,
+        prompt: "A unique filmable English prompt with different visual direction and shot action number " + i
+      }))
+    }
+  };
+  const plan = createStoryboardCoveragePlan(projectWithConcentratedShots, {
+    targetDurationMinutes: 15,
+    shotDurationSeconds: 5
+  });
+  assert.equal(plan.availableStoryboardShots, 180);
+  assert.equal(plan.requiredShots, 180);
+  assert.equal(plan.readyForFullDuration, false);
+  assert.equal(plan.scenes[0].targetShots, 60);
+  assert.equal(plan.scenes[0].missingShots, 0);
+  assert.equal(plan.scenes[1].missingShots, 60);
+  assert.equal(plan.scenes[2].missingShots, 60);
+  assert.equal(plan.missingShots, 120);
+});
