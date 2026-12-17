@@ -82,7 +82,7 @@ The AI Media Lab and Sound Department Audio Studio offer phone-first cloud gener
 - The token field is memory-only and cleared when the page is reloaded or the user taps Clear token. Use a read-only Hugging Face token, never a write token.
 - The app does not upload the complete studio database to Hugging Face. Each feature sends only its necessary context: the selected film-writing context to Gemma, prompt + source image to Media Lab, and narration text/reference audio or SFX prompt to Audio Studio.
 
-## Generated media handoff — v0.13.3
+## Generated media handoff — v0.13.4
 
 - LTX-2.5 fixed-duration mode exposes the Space's 1–5 second control. Optional Auto length lets the model duration head choose a clip up to 15 seconds. Auto length reserves GPU capacity for the 15-second worst case, even when the model returns a shorter clip.
 - When a generated MP4 or image file can be fetched from the Space, the Studio stores the media bytes in the project's IndexedDB `mediaAssets` store and creates a Final Editor timeline asset. The Editor opens with the clip already present.
@@ -129,7 +129,7 @@ The Antenehe AI STUDIO application code is MIT licensed. Third-party models, dat
 
 
 
-## Final Video Editor — v0.13.3
+## Final Video Editor — v0.13.4
 
 - Built into Post-production as a separate Final Video Editor view.
 - Uses [WebAV 1.2.8](https://github.com/WebAV-Tech/WebAV), MIT-licensed and based on browser WebCodecs. Its pinned modules load from esm.sh on first use; internet access is needed to load the SDK.
@@ -155,7 +155,7 @@ The optional Kaggle workflow moves batch video generation off the Android phone 
 - The notebook rejects storyboard shots without a usable English visual generation prompt instead of silently creating generic footage; Amharic screenplay and dialogue remain preserved in the project package.
 - The notebook emits a silent MP4 master, individual scene clips, UTF-8 subtitles and a result manifest. Use Studio Audio Studio for Amharic dialogue/voice-over and the Final Video Editor for sound mixing, titles and editing.
 - Wan2.1 T2V 1.3B weights are published under Apache-2.0; the OmniVoice Amharic specialist is also Apache-2.0. Confirm individual repository licenses before redistributing modified weights.
-- A published Kaggle 2×T4 benchmark measured the LTX 2B 0.9.8 distilled path at 768×512 and 121 frames in 131.4 seconds cold, then 90.1 seconds per clip warm at eight steps. A separate four-step, 49-frame fast profile measured 27.4 seconds per warm clip. This notebook retains the official two-stage eight-step quality profile rather than the faster four-step profile; results vary by account and runtime. [Benchmark report](https://github.com/instax-dutta/T4-Bench/blob/main/benchmarks/video-generation/docs/BENCHMARK-RESULTS.md).
+- Wan2.1 T2V 1.3B is the Kaggle fallback and uses the notebook's GPU offload path. Its real speed and stability depend on the assigned GPU; the first 1–3-shot Kaggle run is the hardware acceptance test.
 - The user's quota panel currently showed 30 available GPU hours. Kaggle's public guide describes up to 30 GPU hours per week, with floating quota depending on demand; always follow the live balance in the account. The notebook does not use Kaggle AI Benchmark dollar balances. [Kaggle GPU quota guide](https://www.kaggle.com/docs/efficient-gpu-usage).
 
 The repository validates notebook JSON and compiles every Python code cell in CI. GitHub CI does not run the notebook on the user's Kaggle account; the first two-shot notebook run is the actual hardware acceptance test.

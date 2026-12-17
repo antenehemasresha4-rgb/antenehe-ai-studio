@@ -192,7 +192,7 @@ export function renderKaggleBridge(language, project) {
   const notebookUrl = "https://raw.githubusercontent.com/antenehemasresha4-rgb/antenehe-ai-studio/ux/simple-film-workflow-v0-13-0/kaggle/antenehe_cinema_production.ipynb";
   const sourceUrl = "https://github.com/antenehemasresha4-rgb/antenehe-ai-studio/tree/ux/simple-film-workflow-v0-13-0/kaggle";
   const kaggleUrl = "https://www.kaggle.com/code/new";
-  const title = "Kaggle Cinema Production";
+  const title = "Kaggle Film Factory";
   const description = am
     ? "የStudio ፕሮጀክትህን ወደ Kaggle GPU አስገባ፤ Wan2.1 1.3B በ16fps ትዕይንት በትዕይንት ያመነጫል እና OmniVoice የአማርኛ ድምፅ ያዘጋጃል፣ ከዚያ MP4 master-ን ወደ Final Video Editor መልስ።"
     : "Send your Studio project to Kaggle GPU; Wan2.1 1.3B renders shot-by-shot at 16 fps; OmniVoice creates Amharic voice-over, then FFmpeg assembles the MP4 master.";
@@ -202,7 +202,7 @@ export function renderKaggleBridge(language, project) {
     '<div class="stat-card"><div class="stat-label">' + (am ? "ትዕይንቶች" : "Scenes") + '</div><div class="stat-value">' + sceneCount + '</div></div>' +
     '<div class="stat-card"><div class="stat-label">' + (am ? "Storyboard frames" : "Storyboard frames") + '</div><div class="stat-value">' + storyboardCount + '</div></div>' +
     '<div class="stat-card"><div class="stat-label">' + (am ? "ገጸ ባህሪያት" : "Characters") + '</div><div class="stat-value">' + characterCount + '</div></div>' +
-    '<div class="stat-card"><div class="stat-label">Video model</div><div class="stat-value" style="font-size:16px">LTX 2B</div><div class="stat-foot">768×512 · 24 FPS</div></div></div>' +
+    '<div class="stat-card"><div class="stat-label">Video model</div><div class="stat-value" style="font-size:16px">Wan2.1 1.3B</div><div class="stat-foot">832×480 · 16 FPS</div></div></div>' +
     '<div class="notice info">' + (am
       ? "የProject ZIP ውስጥ screenplay፣ shot prompts፣ character/location bible፣ voice lines እና subtitles ይካተታሉ። የስልክህ የሚዲያ ፋይሎች አይጫኑም፤ reference images ካሉ በተለየ Kaggle Dataset አያይዝ።"
       : "The ZIP includes screenplay, shot prompts, character/location bibles, voice lines and subtitles. Local media is not embedded; attach reference images separately as a private Kaggle Dataset.") + '</div>' +

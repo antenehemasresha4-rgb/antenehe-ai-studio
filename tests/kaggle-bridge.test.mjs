@@ -40,6 +40,7 @@ test("Kaggle manifest is versioned and explicitly marks media as excluded",()=>{
   assert.equal(value.projectId,"project_test");
   assert.equal(value.targetDurationMinutes,15);
   assert.equal(value.containsSourceMedia,false);
+  assert.ok(value.videoPipeline.includes("Wan-AI/Wan2.1-T2V-1.3B"));
 });
 
 
