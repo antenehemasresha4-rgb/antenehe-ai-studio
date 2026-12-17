@@ -52,7 +52,7 @@ test("Final Video Editor is wired into navigation, offline shell and production 
  assert.ok(html.includes('data-view="editor"'));assert.ok(app.includes("renderVideoEditor(language,project)"));
  assert.ok(app.includes("bindVideoEditor("));assert.ok(worker.includes("./video-editor.js"));
  assert.ok(build.includes('"video-editor.js"'));assert.ok(pkg.scripts.check.includes("video-editor.js"));
- assert.ok(video.includes("Combinator.isSupported"));assert.ok(video.includes("combo.output"));
+ assert.ok(video.includes("chooseSupportedVideoCodec"));assert.ok(video.includes("Combinator"));assert.ok(video.includes("editor.videoCodec"));assert.ok(video.includes("combo.output"));
  assert.ok(video.includes("Split at playhead"));assert.ok(video.includes("mediaAssets"));
 });
 
