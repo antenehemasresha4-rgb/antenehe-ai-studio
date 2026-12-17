@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { buildStoryboardCsv, buildVoiceLinesCsv, buildCharacterBibleCsv, buildLocationBibleCsv, buildFilmBibleJson, makeKaggleManifest, renderKaggleBridge } from "../kaggle-bridge.js";
 
 const project = {
@@ -66,4 +67,18 @@ test("Kaggle UI links the notebook source and project export without replacing t
   assert.match(html, /kaggleExport/);
   assert.match(html, /kaggleOpenEditor/);
   assert.match(html, /character\/location bible/);
+});
+
+
+test("Kaggle Film Factory consumes the Studio render plan and protects resumable Amharic renders", async () => {
+  const notebook = JSON.parse(await readFile(new URL("../kaggle/antenehe_film_factory.ipynb", import.meta.url), "utf8"));
+  const source = notebook.cells.map(cell => Array.isArray(cell.source) ? cell.source.join("") : String(cell.source || "")).join("\n");
+  assert.match(source, /render-plan\.csv/);
+  assert.match(source, /renderPlanReady/);
+  assert.match(source, /fingerprint/);
+  assert.match(source, /ENABLE_AMHARIC_TTS = True/);
+  assert.match(source, /OmniVoice\.from_pretrained/);
+  assert.match(source, /Character identity and wardrobe continuity/);
+  assert.match(source, /tpad=stop_mode=clone/);
+  assert.match(source, /not lip-synced/);
 });
