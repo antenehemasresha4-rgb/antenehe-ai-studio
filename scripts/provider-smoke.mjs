@@ -42,22 +42,9 @@ async function connectAndInspect(item) {
   };
 }
 
-async function inspectTextApi() {
-  const url = "https://kenken999-gemma-4-e4b-it-gm.hf.space/openapi.json";
-  const response = await fetch(url, { signal: AbortSignal.timeout(20000) });
-  assert.equal(response.status, 200, "Gemma text API OpenAPI should be available");
-  const spec = await response.json();
-  const chat = spec?.paths?.["/v1/chat/completions"]?.post;
-  const models = spec?.paths?.["/v1/models"]?.get;
-  assert.ok(chat, "Gemma Space must expose POST /v1/chat/completions");
-  assert.ok(models, "Gemma Space must expose GET /v1/models");
-  return {
-    name: "Amharic film text generation",
-    space: "kenken999/gemma-4-e4b-it-gm",
-    endpoint: "POST /v1/chat/completions",
-    modelDiscovery: "GET /v1/models",
-    status: "API contract verified",
-  };
+async function inspectGemmaSpace() {
+  const item = { name: "Amharic film text generation", space: "huggingface-projects/gemma-4-e4b-it", endpoint: "/chat", minInputs: 11, minOutputs: 1 };
+  return await connectAndInspect(item);
 }
 
 const results = [];
@@ -65,8 +52,8 @@ for (const item of GRADIO_SPACES) {
   results.push(await connectAndInspect(item));
   console.log("PASS", item.name, item.endpoint);
 }
-results.push(await inspectTextApi());
-console.log("PASS", "Gemma 4 text API");
+results.push(await inspectGemmaSpace());
+console.log("PASS", "Official Gemma 4 Gradio chat API");
 console.log(JSON.stringify({
   type: "provider-contract-smoke-test",
   inferenceExecuted: false,
