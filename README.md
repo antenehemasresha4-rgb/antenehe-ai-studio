@@ -72,7 +72,7 @@ The AI Media Lab and Sound Department Audio Studio offer phone-first cloud gener
 - On iPhone/iPad, open the Studio in Safari, tap **Share → Add to Home Screen**, enable **Open as Web App**, then tap **Add**.
 - On desktop Chrome/Edge, use the Install icon in the address bar or the browser menu's install action.
 - The installed PWA opens in its own app window. It is not an Android APK and does not require a Play Store listing; installation is handled by the browser and operating system.
-- The v0.13.1 Service Worker precaches the app shell, first-party JavaScript modules, manifest and launch icons; cache revision v24 forces an update of the simplified UI and media handoff. After the first successful online load, the shell and local IndexedDB project can reopen offline. AI generation, Supabase account features, remote model inference and first-time remote SDK downloads still require internet.
+- The v0.13.2 Service Worker precaches the app shell, first-party JavaScript modules, manifest and launch icons; cache revision v24 forces an update of the simplified UI and media handoff. After the first successful online load, the shell and local IndexedDB project can reopen offline. AI generation, Supabase account features, remote model inference and first-time remote SDK downloads still require internet.
 - Project and media data remain in this browser's IndexedDB/localStorage. Installing the PWA does not create a cloud backup or move data to another phone. Export a JSON Backup before clearing browser data, uninstalling or changing devices.
 - LTX-2.5 uses the LTX-2.x Community License, not Apache-2.0. The model creator states commercial use is available without a separate paid agreement for entities below US$10M annual revenue; entities at or above that threshold need a commercial agreement. The app requires users to acknowledge the license and links the full agreement.
 - LTX-2.5 requires a Hugging Face read-only token for its high-quality path; the token is kept in page memory only. Its `xlarge` GPU allocation consumes 2× quota. A Free Hugging Face account includes 5 minutes of daily ZeroGPU quota; an unauthenticated visitor gets 2 minutes, which is often insufficient for the default 2-second high-quality clip. Start with 2 seconds. Do not add pre-paid credits if you want to avoid provider charges. Prompt enhancement is enabled by default and runs on a separate helper Space before video inference; it may add queue latency and falls back to the original prompt if unavailable.
@@ -82,7 +82,7 @@ The AI Media Lab and Sound Department Audio Studio offer phone-first cloud gener
 - The token field is memory-only and cleared when the page is reloaded or the user taps Clear token. Use a read-only Hugging Face token, never a write token.
 - The app does not upload the complete studio database to Hugging Face. Each feature sends only its necessary context: the selected film-writing context to Gemma, prompt + source image to Media Lab, and narration text/reference audio or SFX prompt to Audio Studio.
 
-## Generated media handoff — v0.13.1
+## Generated media handoff — v0.13.2
 
 - LTX-2.5 fixed-duration mode exposes the Space's 1–5 second control. Optional Auto length lets the model duration head choose a clip up to 15 seconds. Auto length reserves GPU capacity for the 15-second worst case, even when the model returns a shorter clip.
 - When a generated MP4 or image file can be fetched from the Space, the Studio stores the media bytes in the project's IndexedDB `mediaAssets` store and creates a Final Editor timeline asset. The Editor opens with the clip already present.
@@ -115,11 +115,11 @@ Tests cover the department registry, project migration, Ethiopic Unicode, relati
 
 ## Deployment status
 
-**v0.13.1 Cloudflare Preview is deployed; Production is unchanged.** The preview Build uses `npm run build` and `npx wrangler preview`. Check GitHub CI and browser QA against the exact latest branch commit before release. Provider API-contract checks do not run GPU inference. A separate LTX-2.5 smoke test previously produced a short MP4; this is not acceptance of the 15-minute workflow.
+**v0.13.2 Cloudflare Preview is deployed; Production is unchanged.** The preview Build uses `npm run build` and `npx wrangler preview`. Check GitHub CI and browser QA against the exact latest branch commit before release. Provider API-contract checks do not run GPU inference. A separate LTX-2.5 smoke test previously produced a short MP4; this is not acceptance of the 15-minute workflow.
 
 - Development branch: `ux/simple-film-workflow-v0-13-0`. Cloudflare Production still tracks `main`; the feature branch is a Preview and has not been merged into Production.
 - Public URL: https://antenehe-ai-studio.antenehemasresha4.workers.dev/ . Cloudflare reports the Worker deployment active at 100% traffic and the `workers.dev` hostname enabled.
-- The v0.13.1 Preview is built from the feature branch by Cloudflare Workers Builds and serves generated `dist/` assets. The public Production Worker remains on its existing `main` deployment; Preview builds do not replace it.
+- The v0.13.2 Preview is built from the feature branch by Cloudflare Workers Builds and serves generated `dist/` assets. The public Production Worker remains on its existing `main` deployment; Preview builds do not replace it.
 - The GitHub Actions deploy workflow uses `wrangler.proxy.jsonc`. Automatic production deploy requires a least-privilege `CLOUDFLARE_API_TOKEN` repository secret; never commit or share the token.
 - The repository is PUBLIC. A public site deployment does not hide source code.
 
@@ -129,7 +129,7 @@ The Antenehe AI STUDIO application code is MIT licensed. Third-party models, dat
 
 
 
-## Final Video Editor — v0.13.1
+## Final Video Editor — v0.13.2
 
 - Built into Post-production as a separate Final Video Editor view.
 - Uses [WebAV 1.2.8](https://github.com/WebAV-Tech/WebAV), MIT-licensed and based on browser WebCodecs. Its pinned modules load from esm.sh on first use; internet access is needed to load the SDK.
@@ -141,12 +141,13 @@ The Antenehe AI STUDIO application code is MIT licensed. Third-party models, dat
 - Advanced colour grading, multicam, keyframe automation, proxies and professional VFX remain outside this lightweight browser editor.
 
 
-## Kaggle Cinema Production — v0.13.1
+## Kaggle Cinema Production — v0.13.2
 
 The optional Kaggle workflow moves batch video generation off the Android phone and into the user's own Kaggle Notebook session. It uses **LTX-Video 2B 0.9.8 Distilled**, a separate earlier model generation; it is not the LTX-2.5 hosted engine.
 
 - Main notebook: [`kaggle/antenehe_cinema_production.ipynb`](https://github.com/antenehemasresha4-rgb/antenehe-ai-studio/blob/ux/simple-film-workflow-v0-13-0/kaggle/antenehe_cinema_production.ipynb).
-- Studio bridge: `kaggle-bridge.js` exports project JSON, screenplay, storyboard prompts, character/location bibles, voice lines, shots and subtitles into a versioned ZIP.
+- Studio bridge: `kaggle-bridge.js` exports project JSON, screenplay, storyboard prompts, character/location bibles, voice lines, shots, subtitles and a validated `render-plan.json` / `render-plan.csv` into a versioned ZIP.
+- Feature-film coverage: default target is 15 minutes at 5 seconds per shot (180 distinct English visual prompts). Duplicate prompts and Amharic-only visual descriptions do not count. The Notebook consumes the validated render-plan CSV, and full-film mode stops when genuine prompt coverage is incomplete; it never pads runtime with repeated prompts.
 - Model: [Lightricks/LTX-Video 2B 0.9.8 Distilled](https://huggingface.co/Lightricks/LTX-Video), 768×512, 24 FPS, optional image conditioning and the official spatial upscaler.
 - Reference images are not copied from browser IndexedDB. Attach them separately as a private Kaggle Dataset; accepted names include `<scene_id>.png` and `<scene_id>_frame_01.png`.
 - First run is capped at two shots and 45 minutes. The notebook checkpoints validated clips, so a session can resume without regenerating successful shots. Increase `MAX_SHOTS` and `RUN_BUDGET_MINUTES` only after reviewing the first clips.
@@ -162,7 +163,7 @@ The repository validates notebook JSON and compiles every Python code cell in CI
 
 ## Original Amharic sample film
 
-The Command Center offers an original sample project titled **የተመለሰው ቁልፍ**. It includes five scenes, three fictional characters with locked wardrobe and voice notes, eight storyboard frames with English image-generation prompts, eight camera shots, dialogue and ambience cues, Amharic SRT subtitles, fictional locations, production tasks and a sample ETB 20,200 planning budget. It is validated against project schema v5 and deliberately leaves human quality-control evidence unchecked.
+The Command Center offers an original sample project titled **የተመለሰው ቁልፍ**. It includes five scenes, three fictional characters with locked wardrobe and voice notes, eight storyboard frames with English image-generation prompts, eight camera shots, dialogue and ambience cues, Amharic SRT subtitles, fictional locations, production tasks and a sample ETB 20,200 planning budget. It is validated against project schema v5 and deliberately leaves human quality-control evidence unchecked. Its eight unique prompts cover only 40 seconds at the default five-second shot length; it is a workflow sample, not a ready-made 15-minute film.
 
 On an empty project, the Command Center displays the sample offer. On a project containing user data, choosing **Load sample film** opens an in-page replacement confirmation; Cancel or Escape leaves the current project unchanged. Export a JSON Backup before intentionally replacing a project.
 

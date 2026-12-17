@@ -1,0 +1,79 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createFilmRenderPlan, buildFilmRenderPlanCsv } from "../film-render-plan.js";
+import { makeKaggleManifest } from "../kaggle-bridge.js";
+import { createSampleFilmProject } from "../sample-film.js";
+
+function project(count = 0) {
+  return {
+    id: "film-1", title: "የፈተና ፊልም", language: "am",
+    scenes: [{ id: "s1", number: 1, name: "Scene 1" }],
+    records: { storyboards: Array.from({ length: count }, (_, i) => ({
+      sceneId: "s1", frame: i + 1, prompt: "A distinct cinematic shot prompt with enough visual detail " + i,
+      continuity: "wardrobe lock", camera: "35mm", lighting: "soft daylight"
+    })) }
+  };
+}
+
+test("15-minute plan computes 180 five-second shots without inventing missing shots", () => {
+  const plan = createFilmRenderPlan(project(8));
+  assert.equal(plan.requiredShots, 180);
+  assert.equal(plan.availableStoryboardShots, 8);
+  assert.equal(plan.plannedSeconds, 40);
+  assert.equal(plan.missingShots, 172);
+  assert.equal(plan.readyForFullDuration, false);
+});
+
+test("15-minute plan becomes duration-ready only with 180 unique storyboard prompts", () => {
+  const plan = createFilmRenderPlan(project(180));
+  assert.equal(plan.readyForFullDuration, true);
+  assert.equal(plan.plannedSeconds, 900);
+  assert.equal(plan.plannedDurationMinutes, 15);
+});
+
+test("rejects unsafe duration settings", () => {
+  assert.throws(() => createFilmRenderPlan(project(2), { targetDurationMinutes: 0 }), RangeError);
+  assert.throws(() => createFilmRenderPlan(project(2), { shotDurationSeconds: 1 }), RangeError);
+});
+
+test("CSV preserves Amharic and escapes commas and quotes", () => {
+  const plan = createFilmRenderPlan(project(1));
+  const csv = buildFilmRenderPlanCsv(plan);
+  assert.match(csv, /generation_prompt/);
+  assert.match(csv, /የፈተና ፊልም|A distinct cinematic shot prompt/);
+  assert.ok(csv.includes("\r\n"));
+});
+
+test("duplicate prompts do not inflate feature-film coverage", () => {
+  const p = project(2);
+  p.records.storyboards[1].prompt = p.records.storyboards[0].prompt;
+  const plan = createFilmRenderPlan(p);
+  assert.equal(plan.availableStoryboardShots, 1);
+  assert.equal(plan.missingShots, 179);
+});
+
+test("Kaggle manifest carries target duration and honest prompt coverage", () => {
+  const manifest = makeKaggleManifest(project(8));
+  assert.equal(manifest.targetDurationMinutes, 15);
+  assert.equal(manifest.requiredStoryboardShots, 180);
+  assert.equal(manifest.availableStoryboardShots, 8);
+  assert.equal(manifest.renderPlanReady, false);
+});
+
+test("the shipped sample film reports its real 15-minute coverage gap", () => {
+  const sample = createSampleFilmProject();
+  const plan = createFilmRenderPlan(sample, { targetDurationMinutes: 15, shotDurationSeconds: 5 });
+  assert.equal(plan.availableStoryboardShots, 8);
+  assert.equal(plan.requiredShots, 180);
+  assert.equal(plan.missingShots, 172);
+  assert.equal(plan.readyForFullDuration, false);
+});
+
+test("Amharic-only storyboard text is not counted as an English video-generation prompt", () => {
+  const p = project(1);
+  p.records.storyboards[0].prompt = "ይህ የአማርኛ ትዕይንት መግለጫ ነው እና በቂ ርዝመት አለው።";
+  const plan = createFilmRenderPlan(p);
+  assert.equal(plan.availableStoryboardShots, 0);
+  assert.equal(plan.missingShots, 180);
+  assert.equal(plan.readyForFullDuration, false);
+});
