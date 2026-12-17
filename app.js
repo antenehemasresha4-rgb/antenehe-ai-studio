@@ -183,8 +183,12 @@ function render(){
  }
  const onGeneratedMedia=async(blob,options={})=>{
   const asset=await addGeneratedMediaToProject(project,openDb,blob,options);
-  scheduleSave();
-  toast($t("የተፈጠረው ሚዲያ በEditor ውስጥ ተቀምጧል።","Generated media saved to the Editor timeline."));
+  clearTimeout(saveTimer);
+  project.updatedAt=new Date().toISOString();
+  await dbPut(project);
+  const savedStatus=$("#saveStatus");
+  if(savedStatus)savedStatus.textContent=$t("● በመሳሪያህ ተቀምጧል","● Saved on this device");
+  toast($t("የተፈጠረው ሚዲያ ተቀምጦ ወደ Editor timeline ገብቷል።","Generated media saved locally and added to the Editor timeline."));
   return asset;
  };
  if(view==="media")bindCloudMediaLab(app,{language,toast,project,onChange:scheduleSave,onGeneratedMedia,onOpenEditor:()=>go("editor")});
