@@ -116,6 +116,39 @@ export function parseStoryboardBatch(value, project, { maxShots = 12 } = {}) {
   });
 }
 
+export function buildStoryboardImportRecords(existingRecords = [], rows = [], createId = null) {
+  const makeId = typeof createId === "function"
+    ? createId
+    : () => "storyboard_ai_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8);
+  const promptKey = value => String(value ?? "").toLowerCase().replace(/\s+/g, " ").trim();
+  const existingPrompts = new Set((existingRecords || []).map(item => promptKey(item.prompt)));
+  const frameOffsets = new Map();
+  for (const item of existingRecords || []) {
+    const key = String(item.sceneId || "");
+    frameOffsets.set(key, Math.max(frameOffsets.get(key) || 0, Number(item.frame) || 0));
+  }
+  const baseFrameOffsets = new Map(frameOffsets);
+  const records = [];
+  let skippedDuplicates = 0;
+  for (const row of rows || []) {
+    const fingerprint = promptKey(row.prompt);
+    if (!fingerprint || existingPrompts.has(fingerprint)) {
+      skippedDuplicates += 1;
+      continue;
+    }
+    existingPrompts.add(fingerprint);
+    const nextFrame = (baseFrameOffsets.get(row.sceneId) || 0) + Number(row.frame || 1);
+    frameOffsets.set(row.sceneId, Math.max(frameOffsets.get(row.sceneId) || 0, nextFrame));
+    records.push({
+      id: makeId(),
+      ...row,
+      frame: nextFrame,
+      source: "ai-storyboard-batch"
+    });
+  }
+  return { records, skippedDuplicates };
+}
+
 export function validateMovieRequest({ task, language = "am", direction = "" } = {}) {
   if (!TASKS[task]) return "Select a valid movie-production task.";
   if (!["am", "en"].includes(language)) return "Language must be am or en.";
@@ -280,7 +313,9 @@ export function bindMovieStudio(root, { language = "am", project, onChange = () 
     badge.className = "tag " + (kind === "good" ? "good" : kind === "danger" ? "off" : "warn");
   };
   const outputReady = (enabled, generated = enabled, mediaReady = false, storyboardReady = false) => {
-    for (const id of ["#movieSaveDraft", "#movieAppendScript", "#movieApplySynopsis"]) $(id).disabled = !generated;
+    $("#movieSaveDraft").disabled = !generated;
+    $("#movieAppendScript").disabled = !generated || currentTask === "storyboardBatch";
+    $("#movieApplySynopsis").disabled = !generated || currentTask === "storyboardBatch";
     $("#movieUseMedia").disabled = !mediaReady;
     $("#movieImportStoryboard").disabled = !storyboardReady;
     for (const id of ["#movieCopy", "#movieDownload"]) $(id).disabled = !enabled;
@@ -438,32 +473,10 @@ export function bindMovieStudio(root, { language = "am", project, onChange = () 
 
     project.records ??= {};
     project.records.storyboards ??= [];
-    const promptKey = value => String(value ?? "").toLowerCase().replace(/\s+/g, " ").trim();
-    const existingPrompts = new Set(project.records.storyboards.map(item => promptKey(item.prompt)));
-    const frameOffsets = new Map();
-    for (const item of project.records.storyboards) {
-      const key = String(item.sceneId || "");
-      frameOffsets.set(key, Math.max(frameOffsets.get(key) || 0, Number(item.frame) || 0));
-    }
-
-    const baseFrameOffsets = new Map(frameOffsets);
-    const additions = [];
-    for (const row of rows) {
-      const fingerprint = promptKey(row.prompt);
-      if (existingPrompts.has(fingerprint)) continue;
-      existingPrompts.add(fingerprint);
-      const nextFrame = (baseFrameOffsets.get(row.sceneId) || 0) + row.frame;
-      frameOffsets.set(row.sceneId, Math.max(frameOffsets.get(row.sceneId) || 0, nextFrame));
-      additions.push({
-        id: "storyboard_ai_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8),
-        ...row,
-        frame: nextFrame,
-        source: "ai-storyboard-batch"
-      });
-    }
+    const { records: additions, skippedDuplicates } = buildStoryboardImportRecords(project.records.storyboards, rows);
 
     if (!additions.length) {
-      setStatus(language === "am" ? "በዚህ batch ውስጥ ያሉ prompts ቀድሞ ተጨምረዋል፤ ምንም አልተደገመም።" : "Every prompt in this batch already exists; nothing was duplicated.", "info");
+      setStatus(language === "am" ? "በዚህ batch ውስጥ " + skippedDuplicates + " prompt ቀድሞ ነበር፤ አዲስ አልተጨመረም።" : skippedDuplicates + " prompts already existed in this batch; no duplicate was added.", "info");
       return;
     }
     project.records.storyboards.push(...additions);
