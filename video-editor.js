@@ -117,6 +117,43 @@ async function metadata(file,kind){
     return {duration:media.duration,width:media.videoWidth||0,height:media.videoHeight||0};
   }finally{media.pause?.();media.removeAttribute("src");media.load();URL.revokeObjectURL(url);}
 }
+
+export function createGeneratedMediaAsset(project,file,{name="AI-generated media",kind="",mime=""}={},meta={},id=makeId()){
+  const resolvedKind=kind||kindOf(file);
+  if(!["video","audio","image"].includes(resolvedKind))throw new Error("Generated media must be video, audio or image.");
+  const resolvedMime=String(mime||file?.type||"");
+  const size=Math.max(0,Number(file?.size)||0);
+  if(!size)throw new Error("Generated media file is empty.");
+  if(size>350*1048576)throw new Error("Generated media exceeds the 350 MB per-file limit.");
+  const duration=resolvedKind==="image"?4:Number(meta.duration);
+  if(!Number.isFinite(duration)||duration<=0)throw new Error("Generated media duration could not be read.");
+  project.videoEdit=normalizeVideoEdit(project.videoEdit);
+  const assets=project.videoEdit.assets;
+  const offset=resolvedKind==="audio"?0:getTimelineDuration(assets.filter(a=>a.track!=="audio"));
+  const asset={id,blobId:id,name:String(name||"AI-generated media").slice(0,180),kind:resolvedKind,mime:resolvedMime,size,
+    mediaDuration:duration,sourceIn:0,duration,offset,track:resolvedKind==="audio"?"audio":"video",volume:1,text:"",fontSize:44};
+  return asset;
+}
+
+export async function addGeneratedMediaToProject(project,dbOpen,blob,options={}){
+  if(!project||typeof dbOpen!=="function")throw new Error("Project storage is unavailable.");
+  const kind=options.kind||kindOf(blob);
+  if(!["video","audio","image"].includes(kind))throw new Error("Unsupported generated media type.");
+  const mime=options.mime||blob?.type||({video:"video/mp4",audio:"audio/wav",image:"image/png"}[kind]);
+  const source=blob?.type?blob:new Blob([blob],{type:mime});
+  const meta=await metadata(source,kind);
+  const asset=createGeneratedMediaAsset(project,source,{...options,kind,mime},meta);
+  const db=await dbOpen();
+  await new Promise((resolve,reject)=>{
+    const tx=db.transaction("mediaAssets","readwrite");
+    tx.objectStore("mediaAssets").put(source,project.id+":"+asset.blobId);
+    tx.oncomplete=()=>resolve();
+    tx.onerror=()=>reject(tx.error||new Error("Could not store generated media."));
+    tx.onabort=()=>reject(tx.error||new Error("Generated media storage was cancelled."));
+  }).finally(()=>db.close());
+  project.videoEdit.assets.push(asset);
+  return asset;
+}
 function drawTitle(asset){
   const w=editor.settings.width,h=editor.settings.height,c=document.createElement("canvas");c.width=w;c.height=h;
   const x=c.getContext("2d");if(!x)throw new Error("Canvas rendering is unavailable.");
