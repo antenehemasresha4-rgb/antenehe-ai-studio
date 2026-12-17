@@ -5,8 +5,8 @@ import { readFile } from "node:fs/promises";
 const source = await readFile(new URL("../sw.js", import.meta.url), "utf8");
 
 test("service worker rotates the app-shell cache and versions mandatory browser assets", () => {
-  assert.match(source, /antenehe-studio-shell-v24/);
-  assert.match(source, /20261217-pwa-v24/);
+  assert.match(source, /antenehe-studio-shell-v25/);
+  assert.match(source, /20261217-pwa-v25/);
 });
 
 test("source-only ComfyUI workflows are not precached by the cloud PWA", () => {
@@ -36,7 +36,7 @@ test("offline app shell precaches first-party modules and install icons", () => 
   for (const asset of [
     "./manifest.json", "./studio-auth.js", "./core.js", "./cloud-media-lab.js",
     "./movie-studio.js", "./audio-studio.js", "./video-editor.js",
-    "./kaggle-bridge.js", "./sample-film.js", "./assets/app-icon-192.png",
+    "./kaggle-bridge.js", "./film-render-plan.js", "./sample-film.js", "./assets/app-icon-192.png",
     "./assets/app-icon-512.png", "./assets/apple-touch-icon.png"
   ]) assert.ok(source.includes(JSON.stringify(asset)), "missing offline asset: " + asset);
 });
