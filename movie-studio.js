@@ -243,6 +243,12 @@ export function createStoryboardCoveragePlan(project, options = {}) {
   const shotDurationSeconds = Number(options.shotDurationSeconds ?? DEFAULT_SHOT_DURATION_SECONDS);
   const renderPlan = createFilmRenderPlan(project, { targetDurationMinutes, shotDurationSeconds });
   const scenes = Array.isArray(project?.scenes) ? project.scenes.filter(scene => scene && scene.id) : [];
+  if (scenes.length > renderPlan.requiredShots) {
+    throw new RangeError(
+      "The selected runtime and shot duration provide " + renderPlan.requiredShots +
+      " shots for " + scenes.length + " saved scenes. Increase the runtime or use shorter shots so every scene receives coverage."
+    );
+  }
   const sceneIds = new Set(scenes.map(scene => String(scene.id)));
   const counts = new Map(scenes.map(scene => [String(scene.id), 0]));
   for (const shot of renderPlan.shots) {
