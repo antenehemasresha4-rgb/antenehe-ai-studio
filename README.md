@@ -115,11 +115,11 @@ Tests cover the department registry, project migration, Ethiopic Unicode, relati
 
 ## Deployment status
 
-**v0.13.2 source is committed to the feature branch and remains under CI validation; no Preview or Production deployment was made for this commit.** The public Worker still serves its previously deployed revision. Provider API-contract checks do not run GPU inference. A separate LTX-2.5 smoke test previously produced a short MP4; this is not acceptance of the 15-minute workflow.
+**v0.13.2 branch Preview is live and verified for the new film-planner files; Production remains on its previous revision.** The preview serves Service Worker cache v25 and the new render-plan module. Provider API-contract checks do not run GPU inference. A separate LTX-2.5 smoke test previously produced a short MP4; this is not acceptance of the 15-minute workflow.
 
 - Development branch: `ux/simple-film-workflow-v0-13-0`. Cloudflare Production still tracks `main`; the feature branch is a Preview and has not been merged into Production.
 - Public URL: https://antenehe-ai-studio.antenehemasresha4.workers.dev/ . Cloudflare reports the Worker deployment active at 100% traffic and the `workers.dev` hostname enabled.
-- No current Preview URL is claimed for v0.13.2; the previously shared Preview may not contain this commit. The public Production Worker was not modified.
+- [Open v0.13.2 Cloudflare Preview](https://ux-simple-film-workflow-v0-13-0-antenehe-ai-studio.antenehemasresha4.workers.dev/). The preview serves the current planner and Kaggle bridge files; the public Production Worker was not modified.
 - The GitHub Actions deploy workflow uses `wrangler.proxy.jsonc`. Automatic production deploy requires a least-privilege `CLOUDFLARE_API_TOKEN` repository secret; never commit or share the token.
 - The repository is PUBLIC. A public site deployment does not hide source code.
 
