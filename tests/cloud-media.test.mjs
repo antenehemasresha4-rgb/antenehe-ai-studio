@@ -104,6 +104,6 @@ test("LTX-2.5 client follows the inspected public Space API contract", () => {
 
 test("LTX-2.5 clearly separates synchronized soundtrack from Amharic speech generation", () => {
   const page = renderCloudMediaLab("en");
-  assert.match(page, /Amharic spoken dialogue is generated separately with OmniVoice/);
+  assert.match(page, /spoken Amharic dialogue must be generated separately in Audio Studio with OmniVoice/);
   assert.match(page, /automatic lip-sync is not provided/);
 });
