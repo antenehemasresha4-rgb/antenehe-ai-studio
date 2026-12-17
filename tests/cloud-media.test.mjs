@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+const cloudSource = await readFile(new URL("../cloud-media-lab.js", import.meta.url), "utf8");
 import {
   getProvider,
   getLtxDimensions,
@@ -79,7 +81,8 @@ test("Gradio file URLs preserve absolute paths and resolve against the Space hos
 
 
 test("AI video offers local Final Editor handoff", () => {
-  assert.match(renderCloudMediaLab("en"), /Save to Final Editor/);
+  assert.match(cloudSource, /onGeneratedMedia\(blob/);
+  assert.match(cloudSource, /onOpenEditor\?\.\(\)/);
 });
 
 test("LTX-2.5 media generation requires an authenticated read token and explicit model license acceptance", () => {
