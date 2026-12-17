@@ -14,13 +14,12 @@ import {
 test("cloud providers point to the inspected public Hugging Face Spaces", () => {
   assert.equal(getProvider("image").id, "AhmedAbdelrazik/FLUX.1-schnell");
   assert.equal(getProvider("image").api, "/infer");
-  assert.equal(getProvider("video").id, "ChopperBlu/ltx-2-5-demo");
-  assert.equal(getProvider("video").api, "/generate_video");
-  assert.equal(getProvider("video").prepareApi, "/prepare_prompt");
-  assert.equal(getProvider("video").host, "https://chopperblu-ltx-2-5-demo.hf.space");
+  assert.equal(getProvider("video").id, "Lightricks/LTX-2.5");
+  assert.equal(getProvider("video").api, "/run");
+    assert.equal(getProvider("video").host, "https://lightricks-ltx-2-5.hf.space");
   assert.equal(getProvider("video").title, "LTX-2.5 Distilled");
-  assert.equal(getProvider("video").id, "ChopperBlu/ltx-2-5-demo");
-  assert.equal(getProvider("video").api, "/generate_video");
+  assert.equal(getProvider("video").id, "Lightricks/LTX-2.5");
+  assert.equal(getProvider("video").api, "/run");
   assert.equal(getProvider("unknown"), null);
 });
 
@@ -73,11 +72,11 @@ test("video output discovery identifies MP4 from path when Gradio omits MIME met
 
 
 test("Gradio file URLs preserve absolute paths and resolve against the Space host", () => {
-  const host = "https://chopperblu-ltx-2-5-demo.hf.space";
+  const host = "https://lightricks-ltx-2-5.hf.space";
   assert.equal(resolveGradioFileUrl("https://cdn.example/output.mp4", host), "https://cdn.example/output.mp4");
-  assert.equal(resolveGradioFileUrl("/gradio_api/file=/tmp/output.mp4", host), "https://chopperblu-ltx-2-5-demo.hf.space/gradio_api/file=/tmp/output.mp4");
-  assert.equal(resolveGradioFileUrl("/tmp/output.mp4", host), "https://chopperblu-ltx-2-5-demo.hf.space/gradio_api/file=/tmp/output.mp4");
-  assert.equal(resolveGradioFileUrl("tmp/output.mp4", host), "https://chopperblu-ltx-2-5-demo.hf.space/gradio_api/file=/tmp/output.mp4");
+  assert.equal(resolveGradioFileUrl("/gradio_api/file=/tmp/output.mp4", host), "https://lightricks-ltx-2-5.hf.space/gradio_api/file=/tmp/output.mp4");
+  assert.equal(resolveGradioFileUrl("/tmp/output.mp4", host), "https://lightricks-ltx-2-5.hf.space/gradio_api/file=/tmp/output.mp4");
+  assert.equal(resolveGradioFileUrl("tmp/output.mp4", host), "https://lightricks-ltx-2-5.hf.space/gradio_api/file=/tmp/output.mp4");
 });
 
 
@@ -97,10 +96,11 @@ test("LTX-2.5 public Space access is optional-token and requires explicit model 
 
 
 test("LTX-2.5 client follows the inspected public Space API contract", () => {
-  assert.match(cloudSource, /provider\.prepareApi/);
-  assert.match(cloudSource, /dimensions\.width, dimensions\.height, duration, autoLength, value, false, decoder/);
+  assert.match(cloudSource, /api: "\/run"/);
+  assert.match(cloudSource, /dimensions\.height, dimensions\.width,\s*duration, value, decoder, autoLength, false/);
   assert.match(cloudSource, /client\.submit\(provider\.api, inputs\)/);
-  assert.doesNotMatch(cloudSource, /lightricks-ltx-2-5\.hf\.space|api: "\/run"/);
+  assert.match(cloudSource, /lightricks-ltx-2-5\.hf\.space/);
+  assert.doesNotMatch(cloudSource, /chopperblu-ltx-2-5-demo/);
 });
 
 

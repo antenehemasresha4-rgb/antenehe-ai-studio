@@ -5,8 +5,8 @@ All notable changes to Antenehe AI STUDIO are documented here.
 ## [0.13.4] - 2026-12-17
 
 ### Fixed
-- Point the LTX-2.5 Gradio client at the inspected live `ChopperBlu/ltx-2-5-demo` community Space, not the nonexistent official model-ID-as-Space hostname.
-- Call the Space's actual `/prepare_prompt` and `/generate_video` endpoints with the documented nine-argument order, width/height order and result metadata indexes.
+- Use the official, running `Lightricks/LTX-2.5` ZeroGPU Space and its real `/run` Gradio API (10 inputs, 4 outputs).
+- Match the official Space's exact `/run` parameter order, 832-minor-side dimensions, 1–5 second manual duration, 15-second auto-length cap and output metadata indexes.
 - Permit public anonymous Space access; an optional Hugging Face read token remains memory-only. Keep explicit LTX-2.x license acknowledgement.
 - Remove the obsolete Movie Creator `/api/movie-ai` and Netlify route helper after the duplicate Worker proxy was removed.
 - Make Kaggle Film Factory consume exported `render-plan.csv`, guard full-film mode when the plan is incomplete, and enable the Apache-2.0 OmniVoice Amharic TTS step by default.

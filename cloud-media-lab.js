@@ -11,14 +11,13 @@ const PROVIDERS = {
   },
   // High-fidelity 22B two-stage model with native 24 FPS and synchronized audio.
   video: {
-    id: "ChopperBlu/ltx-2-5-demo",
-    api: "/generate_video",
-    prepareApi: "/prepare_prompt",
+    id: "Lightricks/LTX-2.5",
+    api: "/run",
     title: "LTX-2.5 Distilled",
-    host: "https://chopperblu-ltx-2-5-demo.hf.space",
+    host: "https://lightricks-ltx-2-5.hf.space",
     mode: "Text and Image to Video",
     license: "LTX-2.x Community License",
-    url: "https://huggingface.co/spaces/ChopperBlu/ltx-2-5-demo"
+    url: "https://huggingface.co/spaces/Lightricks/LTX-2.5"
   },
 };
 
@@ -161,7 +160,7 @@ export function renderCloudMediaLab(lang = "am", project = {}) {
         </div>
         <div class="field" id="cloudVideoDurationWrap" hidden>
           <label for="cloudDuration">${am ? "የቪዲዮ ርዝመት" : "Clip duration"}</label>
-          <select id="cloudDuration"><option value="1">1 second</option><option value="2" selected>2 seconds</option><option value="3">3 seconds</option><option value="4">4 seconds</option><option value="5">5 seconds</option><option value="8">8 seconds</option><option value="10">10 seconds</option><option value="15">15 seconds</option><option value="20">20 seconds</option></select>
+          <select id="cloudDuration"><option value="1">1 second</option><option value="2" selected>2 seconds</option><option value="3">3 seconds</option><option value="4">4 seconds</option><option value="5">5 seconds</option></select>
         </div>
         <label class="field" id="cloudAutoLengthWrap"><span>${am ? 'AI ቆይታ ይምረጥ (እስከ 15 ሰከንድ)' : 'Let AI choose the duration (up to 15 seconds)'}</span><span class="row"><input id="cloudAutoLength" type="checkbox"> <small>${am ? 'የLTX-2.5 duration head በprompt መሰረት ቆይታ ይመርጣል። ይህ ሙሉ 15 ሰከንድ GPU quota ሊያስይዝ ይችላል።' : 'LTX-2.5 duration head chooses a length from the prompt. The provider may reserve GPU quota for the full 15-second maximum.'}</small></span></label>
         <div class="field" id="cloudVideoAspectWrap" hidden>
@@ -203,8 +202,8 @@ export function renderCloudMediaLab(lang = "am", project = {}) {
       <div class="panel-head"><h2>Generation engine details</h2><span class="tag info">Capacity varies</span></div>
       <div class="grid grid-2">
         <div class="tool-card"><h3>FLUX.1 Schnell · Text to Image</h3><p>Apache-2.0 model weights. The hosted Space wrapper is MIT. 12B model; image generation runs on provider-managed inference infrastructure.</p><a href="https://huggingface.co/black-forest-labs/FLUX.1-schnell" target="_blank" rel="noopener noreferrer">Official model card ↗</a> · <a href="https://huggingface.co/spaces/AhmedAbdelrazik/FLUX.1-schnell" target="_blank" rel="noopener noreferrer">Hosted Space ↗</a></div>
-        <div class="tool-card"><h3>LTX-2.5 Distilled · 22B</h3><p>Two-stage video generation with x2 latent upscaling, native 24 FPS and synchronized audio. Supports text-to-video and image-to-video. Governed by the LTX-2.x Community License.</p><a href="https://huggingface.co/Lightricks/LTX-2.5-Diffusers" target="_blank" rel="noopener noreferrer">Official model ↗</a> · <a href="https://huggingface.co/spaces/ChopperBlu/ltx-2-5-demo" target="_blank" rel="noopener noreferrer">Community ZeroGPU demo ↗</a> · <a href="https://github.com/Lightricks/LTX-2/blob/main/LICENSE-2_x" target="_blank" rel="noopener noreferrer">License ↗</a></div>
-        <div class="tool-card"><h3>Multi-shot film workflow</h3><p>Generate short LTX-2.5 scenes, keep the same approved character reference images, then assemble the clips in Final Video Editor or the optional Kaggle workflow. No secondary hosted fallback is currently enabled.</p><a href="https://huggingface.co/spaces/ChopperBlu/ltx-2-5-demo" target="_blank" rel="noopener noreferrer">LTX-2.5 hosted model ↗</a></div>
+        <div class="tool-card"><h3>LTX-2.5 Distilled · 22B</h3><p>Two-stage video generation with x2 latent upscaling, native 24 FPS and synchronized audio. Supports text-to-video and image-to-video. Governed by the LTX-2.x Community License.</p><a href="https://huggingface.co/Lightricks/LTX-2.5-Diffusers" target="_blank" rel="noopener noreferrer">Official model ↗</a> · <a href="https://huggingface.co/spaces/Lightricks/LTX-2.5" target="_blank" rel="noopener noreferrer">Official Lightricks ZeroGPU Space ↗</a> · <a href="https://github.com/Lightricks/LTX-2/blob/main/LICENSE-2_x" target="_blank" rel="noopener noreferrer">License ↗</a></div>
+        <div class="tool-card"><h3>Multi-shot film workflow</h3><p>Generate short LTX-2.5 scenes, keep the same approved character reference images, then assemble the clips in Final Video Editor or the optional Kaggle workflow. No secondary hosted fallback is currently enabled.</p><a href="https://huggingface.co/spaces/Lightricks/LTX-2.5" target="_blank" rel="noopener noreferrer">LTX-2.5 hosted model ↗</a></div>
       </div>
       <div class="notice">${am ? "LTX-2.5 ከፍተኛ የcompute መጠን ይጠቀማል። ከ2 ሰከንድ ጀምር፤ የዕለት ገደብና queue ሊኖር ይችላል።" : "LTX-2.5 uses a larger compute allocation. Start with a 2-second clip; provider daily limits and queue availability apply."}</div>
       <p class="muted">${am ? "የርቀት አገልግሎቱ ሊዘገይ ወይም ለጊዜው ሊቆም ይችላል። የተፈጠሩ ፋይሎችን በጊዜው አውርድና በመሣሪያህ ላይ አስቀምጥ።" : "Remote services may queue or temporarily fail. Download generated outputs promptly because hosted files may expire."}</p>
@@ -396,24 +395,10 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
           }
           const dimensions = getLtxDimensions(sourceWidth, sourceHeight, $("#cloudVideoAspect").value);
           const decoder = $("#cloudLtxDecoder").value;
-          const prepareJob = client.submit(provider.prepareApi, [prompt.value.trim(), imageFile, $("#cloudLtxEnhance").checked]);
-          const prepared = await prepareJob.result();
-          const preparedPrompt = typeof prepared?.data?.[0] === "string" && prepared.data[0].trim() ? prepared.data[0].trim() : prompt.value.trim();
-          inputs = [preparedPrompt, imageFile, dimensions.width, dimensions.height, duration, autoLength, value, false, decoder];
-          setStatus("LTX-2.5 · " + dimensions.width + "×" + dimensions.height + " · 24 FPS · " +
-            (autoLength ? "AI length ≤15s (quota reservation may use full maximum)" : duration + " seconds") + " · " +
-            (decoder === "diffusion" ? "High-detail decoder" : "Fast decoder"));
-        } else {
-          const file = await handle_file(source);
           inputs = [
-            file,
-            prompt.value.trim(),
-            "blurry, distorted, flickering, inconsistent appearance, unnatural movement, low quality",
-            Math.min(4, duration),
-            32,
-            true
-          ];
-        }
+            prompt.value.trim(), imageFile, dimensions.height, dimensions.width,
+            duration, value, decoder, autoLength, false, $("#cloudLtxEnhance").checked
+          ];        }
       }
       setProgress(12);
       setStatus(am ? "GPU queue ላይ ተልኳል። እባክህ ጠብቅ..." : "Submitted to the GPU queue. Please wait...");
@@ -458,8 +443,8 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
         if (selectedMode === "video") {
           const info = document.createElement("p");
           info.className = "tiny";
-          info.textContent = "LTX-2.5 · " + (result?.data?.[2] || (Number($("#cloudDuration").value) + " seconds")) +
-        " · 24 FPS · seed " + (result?.data?.[1] ?? value) + " · synchronized audio";
+          info.textContent = "LTX-2.5 · " + (result?.data?.[3] || (Number($("#cloudDuration").value) + " seconds")) +
+        " · 24 FPS · seed " + (result?.data?.[2] ?? value) + " · synchronized audio";
           output.append(info);
         }
       } else {
