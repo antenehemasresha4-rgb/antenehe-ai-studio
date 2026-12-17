@@ -264,12 +264,15 @@ export function createStoryboardCoveragePlan(project, options = {}) {
       missingShots: Math.max(0, targetShots - existingShots)
     };
   });
+  const remainingSceneShots = scenePlans.reduce((sum, scene) => sum + scene.missingShots, 0);
   return {
     ...renderPlan,
     scenes: scenePlans,
     assignedTarget,
     unassignedShots,
-    remainingSceneShots: scenePlans.reduce((sum, scene) => sum + scene.missingShots, 0)
+    missingShots: remainingSceneShots,
+    remainingSceneShots,
+    readyForFullDuration: scenes.length > 0 && unassignedShots === 0 && remainingSceneShots === 0
   };
 }
 
@@ -302,9 +305,9 @@ function coverageStatusText(language, project) {
       shotDurationSeconds: Number(project.targetShotDurationSeconds || DEFAULT_SHOT_DURATION_SECONDS)
     });
     if (language === "am") {
-      return plan.availableStoryboardShots + "/" + plan.requiredShots + " storyboard shots ተዘጋጅተዋል · " + plan.missingShots + " ቀርተዋል · " + plan.scenes.length + " scenes";
+      return plan.availableStoryboardShots + "/" + plan.requiredShots + " unique storyboard shots ተገኝተዋል · scene coverage " + plan.missingShots + " ቀርተዋል · " + plan.scenes.length + " scenes";
     }
-    return plan.availableStoryboardShots + "/" + plan.requiredShots + " storyboard shots ready · " + plan.missingShots + " remaining · " + plan.scenes.length + " scenes";
+    return plan.availableStoryboardShots + "/" + plan.requiredShots + " unique storyboard shots imported · " + plan.missingShots + " scene-coverage shots remaining · " + plan.scenes.length + " scenes";
   } catch (error) {
     return error.message || String(error);
   }
