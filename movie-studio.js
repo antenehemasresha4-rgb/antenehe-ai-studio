@@ -55,7 +55,7 @@ export function getMovieTask(taskId) {
 }
 
 
-export function parseStoryboardBatch(value, project, { maxShots = 12 } = {}) {
+export function parseStoryboardBatch(value, project, { maxShots = 12, targetSceneId = "" } = {}) {
   const source = String(value ?? "").trim()
     .replace(/^\s*```(?:json)?\s*/i, "")
     .replace(/\s*```\s*$/i, "");
@@ -84,6 +84,9 @@ export function parseStoryboardBatch(value, project, { maxShots = 12 } = {}) {
     const sceneId = String(item.scene_id ?? item.sceneId ?? "").trim();
     const scene = scenes.get(sceneId);
     if (!scene) throw new Error("Storyboard shot " + (index + 1) + " refers to an unknown scene ID.");
+    if (targetSceneId && sceneId !== String(targetSceneId)) {
+      throw new Error("Storyboard shot " + (index + 1) + " must use the selected scene ID " + targetSceneId + ".");
+    }
     const frame = Number(item.frame ?? index + 1);
     if (!Number.isInteger(frame) || frame < 1) {
       throw new Error("Storyboard shot " + (index + 1) + " has an invalid frame number.");
@@ -276,9 +279,10 @@ export function buildStoryboardCoverageDirection(project, sceneId, batchNumber =
     .map(item => "Frame " + (item.frame ?? "?") + ": " + String(item.prompt || "").slice(0, 190))
     .join("\n");
   return [
-    "Generate exactly " + Math.max(8, Math.min(12, Number(shotCount) || 10)) + " NEW shots for this one scene only.",
+    "Generate exactly " + Math.max(1, Math.min(12, Number(shotCount) || 10)) + " NEW shots for this one scene only.",
     "Scene batch: " + batchNumber + ".",
     "Use the exact scene ID " + scene.id + " and exact scene name " + scene.name + ". Never invent or alter scene IDs.",
+    "SCENE DETAILS: " + [scene.number ? "Scene number " + scene.number : "", scene.location ? "Location: " + scene.location : "", scene.time ? "Time: " + scene.time : "", scene.cast ? "Cast: " + scene.cast : "", scene.summary ? "Action: " + scene.summary : "", scene.props ? "Props: " + scene.props : ""].filter(Boolean).join(" | "),
     "Continue the scene's action causally. Vary camera size, angle, movement and visible action. Include useful establishing, medium, close-up, insert and reaction coverage without creating random filler.",
     "Preserve every character's locked face, age, body, wardrobe, props, screen direction, location and time-of-day. Do not introduce new characters, props or story events not supported by the screenplay or this scene.",
     "Each English generation_prompt must be at least 35 words, visually filmable, specific to this scene, with lens/composition, action, lighting and the established visual style. Do not place dialogue, typography, captions, logos or readable signs in the image.",
@@ -308,6 +312,11 @@ export function renderMovieStudio(language = "am", project = {}) {
   const options = Object.entries(TASKS).map(([id, item]) =>
     '<option value="' + id + '">' + escapeHtml(item.label[language] || item.label.en) + '</option>'
   ).join("");
+  const storyboardSceneOptions = (project.scenes ?? []).filter(scene => scene?.id).map(scene =>
+    '<option value="' + escapeHtml(scene.id) + '">' +
+    escapeHtml([scene.number, scene.name, scene.location].filter(Boolean).join(" · ")) +
+    '</option>'
+  ).join("");
   const draftList = (project.aiDrafts ?? []).slice().reverse().slice(0, 8).map(draft =>
     '<div class="list-row"><div><strong>' + escapeHtml(draft.title || draft.task || "AI draft") +
     '</strong><small>' + escapeHtml(new Date(draft.createdAt || Date.now()).toLocaleString()) +
@@ -332,6 +341,14 @@ export function renderMovieStudio(language = "am", project = {}) {
       <div class="field-grid">
         <div class="field"><label for="movieTask">${am ? "የAI ተግባር" : "AI task"}</label><select id="movieTask">${options}</select></div>
         <div class="field"><label for="movieLanguage">${am ? "የውጤት ቋንቋ" : "Output language"}</label><select id="movieLanguage"><option value="am" ${am ? "selected" : ""}>አማርኛ · Amharic</option><option value="en" ${am ? "" : "selected"}>English</option></select></div>
+      </div>
+      <div class="field" id="movieStoryboardSceneWrap" hidden>
+        <label for="movieStoryboardScene">${am ? "Storyboard የሚሠራበት ትዕይንት" : "Scene for this storyboard batch"}</label>
+        <select id="movieStoryboardScene">
+          <option value="">${am ? "ትዕይንት ምረጥ..." : "Choose a saved scene..."}</option>
+          ${storyboardSceneOptions}
+        </select>
+        <small>${am ? "AI የሚመልሰው ሁሉም shot በዚህ ትዕይንት ብቻ እንዲሆን ይፈተሻል።" : "Every generated shot is validated against this exact scene ID."}</small>
       </div>
       <div class="field"><label for="movieDirection">${am ? "የታሪክ ሀሳብ / የተወሰነ ትዕይንት / ተጨማሪ መመሪያ" : "Story idea / selected scene / creative direction"}</label>
       <textarea id="movieDirection" rows="7" maxlength="14000" placeholder="${am ? "ምሳሌ፦ በአዲስ አበባ የሚኖር ወጣት በአንድ ቀን የሚያደርገው ውሳኔ ሕይወቱን ይቀይራል..." : "Example: A young person in Addis Ababa makes one decision that changes their life..." }"></textarea>
@@ -403,6 +420,11 @@ export function bindMovieStudio(root, { language = "am", project, onChange = () 
     badge.textContent = kind === "good" ? (language === "am" ? "ተጠናቋል" : "Complete") : kind === "danger" ? (language === "am" ? "ስህተት" : "Error") : (language === "am" ? "በሂደት ላይ" : "Working");
     badge.className = "tag " + (kind === "good" ? "good" : kind === "danger" ? "off" : "warn");
   };
+  task.addEventListener("change", () => {
+    syncStoryboardSceneControl();
+    outputReady(Boolean(output.value.trim()), Boolean(output.value.trim()), false, false);
+  });
+  syncStoryboardSceneControl();
   const outputReady = (enabled, generated = enabled, mediaReady = false, storyboardReady = false) => {
     $("#movieSaveDraft").disabled = !generated;
     $("#movieAppendScript").disabled = !generated || currentTask === "storyboardBatch";
@@ -411,9 +433,18 @@ export function bindMovieStudio(root, { language = "am", project, onChange = () 
     $("#movieImportStoryboard").disabled = !storyboardReady;
     for (const id of ["#movieCopy", "#movieDownload"]) $(id).disabled = !enabled;
   };
+  const storyboardSceneSelect = $("#movieStoryboardScene");
+  const storyboardSceneWrap = $("#movieStoryboardSceneWrap");
+  const syncStoryboardSceneControl = () => {
+    const visible = task.value === "storyboardBatch";
+    storyboardSceneWrap.hidden = !visible;
+    storyboardSceneSelect.required = visible;
+  };
   const storyboardBatchRows = () => {
     if (currentTask !== "storyboardBatch") return [];
-    return parseStoryboardBatch(output.value, project);
+    const targetSceneId = storyboardSceneSelect.value;
+    if (!targetSceneId) throw new Error(language === "am" ? "ለStoryboard batch ትዕይንት ምረጥ።" : "Choose a scene for this storyboard batch.");
+    return parseStoryboardBatch(output.value, project, { targetSceneId });
   };
   const updateHistory = () => {
     const host = $("#movieDraftList");
@@ -448,11 +479,21 @@ export function bindMovieStudio(root, { language = "am", project, onChange = () 
     }));
   };
   const currentPrompt = () => {
-    const error = validateMovieRequest({ task: task.value, language: lang.value, direction: direction.value });
-    if (error) throw new Error(error);
     currentTask = task.value;
     currentLanguage = lang.value;
-    return buildMovieMessages(project, { task: currentTask, language: currentLanguage, direction: direction.value });
+    syncStoryboardSceneControl();
+    let creativeDirection = direction.value;
+    if (currentTask === "storyboardBatch") {
+      const targetSceneId = storyboardSceneSelect.value;
+      if (!targetSceneId) throw new Error(language === "am" ? "ለStoryboard batch ትዕይንት ምረጥ።" : "Choose a scene for this storyboard batch.");
+      creativeDirection = [
+        buildStoryboardCoverageDirection(project, targetSceneId, 1, 10),
+        creativeDirection.trim() ? "ADDITIONAL CREATIVE DIRECTION: " + creativeDirection.trim() : ""
+      ].filter(Boolean).join("\n\n");
+    }
+    const error = validateMovieRequest({ task: currentTask, language: currentLanguage, direction: creativeDirection });
+    if (error) throw new Error(error);
+    return buildMovieMessages(project, { task: currentTask, language: currentLanguage, direction: creativeDirection });
   };
   const buildFallbackPrompt = () => {
     const messages = currentPrompt();
@@ -629,13 +670,15 @@ export function bindMovieStudio(root, { language = "am", project, onChange = () 
           .filter(scene => scene.missingShots > 0)
           .sort((a, b) => b.missingShots - a.missingShots)[0];
         if (!nextScene) break;
-        const batchSize = Math.max(8, Math.min(12, Math.min(10, nextScene.missingShots || 10)));
+        const batchSize = Math.max(1, Math.min(12, Math.min(10, nextScene.missingShots || 10)));
         const directionText = buildStoryboardCoverageDirection(project, nextScene.sceneId, completedBatches + 1, batchSize);
         const messages = buildMovieMessages(project, { task: "storyboardBatch", language: "am", direction: directionText });
         currentTask = "storyboardBatch";
         currentLanguage = "am";
         task.value = currentTask;
         lang.value = currentLanguage;
+        storyboardSceneSelect.value = nextScene.sceneId;
+        syncStoryboardSceneControl();
         direction.value = directionText;
         setStatus(language === "am" ? "የStoryboard batch በAI እየተዘጋጀ ነው፦ " + nextScene.scene + " · " + (batchIndex + 1) + "/" + maxBatches : "Generating storyboard batch: " + nextScene.scene + " · " + (batchIndex + 1) + "/" + maxBatches);
         coverageStatus.textContent = (language === "am" ? "Batch " : "Batch ") + (batchIndex + 1) + "/" + maxBatches + " · " + nextScene.scene + " · " + nextScene.missingShots + (language === "am" ? " shots ይቀራሉ" : " shots remaining");
@@ -654,7 +697,7 @@ export function bindMovieStudio(root, { language = "am", project, onChange = () 
         if (data.truncated === true) throw new Error(data.error || "The storyboard batch was incomplete. No partial shots were imported.");
         if (!response.ok || !data.ok) throw new Error(data.error || ("AI request failed (" + response.status + ")."));
         if (typeof data.content !== "string" || !data.content.trim()) throw new Error("The AI service returned an empty storyboard batch.");
-        const rows = parseStoryboardBatch(data.content, project);
+        const rows = parseStoryboardBatch(data.content, project, { targetSceneId: nextScene.sceneId, maxShots: batchSize });
         const imported = buildStoryboardImportRecords(project.records?.storyboards || [], rows);
         if (!imported.records.length) {
           throw new Error(language === "am" ? "AI batch አዲስ unique prompts አላመጣም። ድግግሞሹ ተከልክሏል።" : "The AI batch added no new unique prompts; duplicates were rejected.");
