@@ -35,3 +35,13 @@ test("generated media rejects empty and oversized files",()=>{
  assert.throws(()=>createGeneratedMediaAsset(project,{size:0,type:"video/mp4"},{kind:"video"},{duration:4}),/empty/i);
  assert.throws(()=>createGeneratedMediaAsset(project,{size:351*1048576,type:"video/mp4"},{kind:"video"},{duration:4}),/350 MB/i);
 });
+
+test("generated dialogue clips append sequentially on the audio track",()=>{
+ const project={id:"project-audio",videoEdit:createVideoEditState()};
+ const voice1=createGeneratedMediaAsset(project,{size:2000,type:"audio/wav"},{name:"dialogue-01.wav",kind:"audio"},{duration:7},"voice-1");
+ project.videoEdit.assets.push(voice1);
+ const voice2=createGeneratedMediaAsset(project,{size:2500,type:"audio/wav"},{name:"dialogue-02.wav",kind:"audio"},{duration:5},"voice-2");
+ assert.equal(voice1.offset,0);
+ assert.equal(voice2.offset,7);
+ assert.equal(voice2.track,"audio");
+});
