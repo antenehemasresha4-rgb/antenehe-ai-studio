@@ -37,6 +37,26 @@ test("Kaggle voice CSV exports only dialogue and ADR type records",()=>{
   assert.doesNotMatch(value,/የከተማ ድምፅ/);
 });
 
+test("Kaggle refuses full-film readiness when all shots are concentrated in one scene", () => {
+  const scenes = Array.from({ length: 5 }, (_, i) => ({
+    id: "scene_" + (i + 1), number: i + 1, name: "Scene " + (i + 1)
+  }));
+  const concentrated = {
+    ...project,
+    scenes,
+    records: {
+      ...project.records,
+      storyboards: Array.from({ length: 180 }, (_, i) => ({
+        sceneId: "scene_1", frame: i + 1,
+        prompt: "A distinct cinematic action prompt with visual composition and camera direction number " + i
+      }))
+    }
+  };
+  const manifest = makeKaggleManifest(concentrated);
+  assert.equal(manifest.availableStoryboardShots, 180);
+  assert.equal(manifest.renderPlanReady, false);
+});
+
 test("Kaggle manifest is versioned and explicitly marks media as excluded",()=>{
   const value=makeKaggleManifest(project);
   assert.equal(value.packageFormat,"antenehe-kaggle-film-project");
