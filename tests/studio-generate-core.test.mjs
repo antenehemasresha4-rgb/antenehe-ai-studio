@@ -15,12 +15,13 @@ import {
 } from "../supabase/functions/studio-generate/generation-core.js";
 
 test("Gemma output budget has an explicit budget for every supported Movie Creator task", () => {
-  for (const task of ["concept", "outline", "screenplay", "scene", "characters", "storyboard", "shotlist", "visual", "dialogue"]) {
+  for (const task of ["concept", "outline", "screenplay", "scene", "characters", "storyboard", "storyboardBatch", "shotlist", "visual", "dialogue"]) {
     assert.ok(Number.isInteger(TASK_TOKEN_BUDGETS[task]) && TASK_TOKEN_BUDGETS[task] >= 100, task);
   }
   assert.equal(CONTINUATION_TOKEN_BUDGET, 1400);
   assert.equal(MAX_GENERATION_ROUNDS, 2);
   assert.equal(getTaskTokenBudget("concept"), 1500);
+  assert.equal(getTaskTokenBudget("storyboardBatch"), 2400);
   assert.equal(getTaskTokenBudget("unknown"), 1400);
 });
 
