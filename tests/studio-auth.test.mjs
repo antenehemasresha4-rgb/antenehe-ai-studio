@@ -29,6 +29,10 @@ test("text generation verifies identity and consumes quota server-side", () => {
   assert.match(generateSource, /release_ai_quota/);
   assert.match(generateSource, /getTaskTokenBudget/);
   assert.match(generateSource, /MAX_GENERATION_ROUNDS/);
+  assert.match(generateSource, /Client\.connect\(SPACE_ID/);
+  assert.match(generateSource, /client\.submit\("\/chat"/);
+  assert.match(generateSource, /huggingface-projects\/gemma-4-e4b-it/);
+  assert.doesNotMatch(generateSource, /kenken999-gemma-4-e4b-it-gm/);
 });
 
 test("privileged owner/status APIs are not exposed to authenticated clients", async () => {
@@ -49,8 +53,8 @@ test("studio-generate continues incomplete Gemma output and only accepts a marke
   assert.match(generationCoreSource, /outline: 1700/);
   assert.match(generationCoreSource, /screenplay: 1800/);
   assert.match(generationCoreSource, /COMPLETION REQUIREMENT/);
-  assert.ok(generateSource.includes("buildInitialMessages(system, prompt)"));
-  assert.ok(generateSource.includes("buildContinuationMessages(system, prompt, combinedContent)"));
+  assert.match(generateSource, /buildGradioChatArgs\(system, prompt, combinedContent, maxTokens\)/);
+  assert.match(generateSource, /client\.submit\("\/chat", args\)/);
   assert.match(generateSource, /MAX_GENERATION_ROUNDS/);
   assert.ok(generateSource.includes("hasCompletionMarker(combinedContent)"));
   assert.match(generateSource, /truncated: true/);
