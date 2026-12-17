@@ -16,8 +16,8 @@ test("cloud providers point to the inspected public Hugging Face Spaces", () => 
   assert.equal(getProvider("video").api, "/run");
   assert.equal(getProvider("video").host, "https://lightricks-ltx-2-5.hf.space");
   assert.equal(getProvider("video").title, "LTX-2.5 Distilled");
-  assert.equal(getProvider("video", "wan22").id, "Lightricks/LTX-2.5");
-  assert.equal(getProvider("video", "wan22").api, "/run");
+  assert.equal(getProvider("video").id, "Lightricks/LTX-2.5");
+  assert.equal(getProvider("video").api, "/run");
   assert.equal(getProvider("unknown"), null);
 });
 
