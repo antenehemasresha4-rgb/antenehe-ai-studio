@@ -20,28 +20,26 @@ def validate_notebook(path: Path, min_cells: int, min_code_cells: int):
     print(f"Validated {path}: {len(cells)} cells, {code_cells} Python cells.")
     return notebook
 
-legacy_factory = Path("kaggle/antenehe_film_factory.ipynb")
-factory = validate_notebook(legacy_factory, min_cells=8, min_code_cells=7)
-factory_text = legacy_factory.read_text(encoding="utf-8")
-for marker in ("Wan-AI/Wan2.1-T2V-1.3B-Diffusers", "antenehe-kaggle-result.zip", "ENABLE_AMHARIC_TTS"):
-    assert marker in factory_text, f"Legacy fallback missing: {marker}"
-
-cinema_path = Path("kaggle/antenehe_cinema_production.ipynb")
-cinema = validate_notebook(cinema_path, min_cells=9, min_code_cells=7)
-cinema_text = cinema_path.read_text(encoding="utf-8")
+factory_path = Path("kaggle/antenehe_film_factory.ipynb")
+factory = validate_notebook(factory_path, min_cells=8, min_code_cells=7)
+factory_text = factory_path.read_text(encoding="utf-8")
 for marker in (
-    "Lightricks/LTX-Video", "ltxv-2b-0.9.8-distilled.safetensors",
-    "ltxv-spatial-upscaler-0.9.8.safetensors", "ACCEPT_LTX_LICENSE",
-    "antenehe-cinema-result.zip", "conditioning_media_paths",
-    "KAGGLE_REMAINING_GPU_HOURS", "MODEL_DTYPE",
-    "HF_CACHE_MIN_GB = 32.0", "negative_prompt=NEGATIVE_PROMPT",
-    "transformers==4.51.3", "diffusers==0.32.2",
-    "huggingface-hub==0.30.2", "base_visual_prompt"
+    "Wan-AI/Wan2.1-T2V-1.3B-Diffusers",
+    "render-plan.csv", "renderPlanReady", "fingerprint",
+    "ENABLE_AMHARIC_TTS = True", "OmniVoice.from_pretrained",
+    "Character identity and wardrobe continuity",
+    "tpad=stop_mode=clone", "antenehe-kaggle-result.zip"
 ):
-    assert marker in cinema_text, f"Cinema production notebook missing pipeline marker: {marker}"
+    assert marker in factory_text, f"Current Film Factory missing: {marker}"
+
+retired_path = Path("kaggle/antenehe_cinema_production.ipynb")
+retired = validate_notebook(retired_path, min_cells=2, min_code_cells=1)
+retired_text = retired_path.read_text(encoding="utf-8")
+assert "retired notebook" in retired_text.lower(), "Old Cinema notebook must be clearly retired."
+assert "antenehe_film_factory.ipynb" in retired_text, "Old Cinema notebook must link to Film Factory."
 
 media_path = Path("kaggle/antenehe_media_lab.ipynb")
 media = validate_notebook(media_path, min_cells=3, min_code_cells=2)
 media_text = media_path.read_text(encoding="utf-8")
-assert "antenehe_cinema_production.ipynb" in media_text, "Legacy Media Lab must direct users to the main Cinema Production notebook."
-print("All Kaggle notebook JSON and Python-cell checks passed.")
+assert "antenehe_film_factory.ipynb" in media_text, "Legacy Media Lab must direct users to the current Film Factory notebook."
+print("All Kaggle notebook JSON, Python-cell, render-plan, TTS and retirement checks passed.")
