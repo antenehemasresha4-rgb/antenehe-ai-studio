@@ -89,6 +89,8 @@ test("AI video offers local Final Editor handoff", () => {
 test("LTX-2.5 public Space access is optional-token and requires explicit model license acceptance", () => {
   const page = renderCloudMediaLab("en");
   assert.match(page, /cloudLtxTokenLink/);
+  assert.match(page, /A read-only token is optional/);
+  assert.doesNotMatch(page, /Add your read-only token in Advanced connection/);
   assert.match(page, /optional/i);
   assert.match(page, /I agree to the full LTX-2.x Community License, including Attachment A and all use restrictions/);
 });
