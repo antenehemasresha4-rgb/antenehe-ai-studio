@@ -26,7 +26,7 @@ test("Audio Studio renders in-app TTS, optional reference voice and SFX controls
   assert.match(renderAudioStudio("en", {}), /Final Editor timeline/);
   assert.match(page, /sfxGenerate/);
   assert.match(page, /MOSS/);
-  assert.match(page, /የርቀት የድምፅ አገልግሎቶች/);
+  assert.match(page, /የአማርኛ Voice እና Sound FX/);
   assert.match(renderAudioStudio("en", {}), /remote audio services/i);
   assert.match(page, /provider-settings/);
   assert.doesNotMatch(page, /free|ZeroGPU/i);
