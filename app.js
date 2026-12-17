@@ -1,7 +1,8 @@
 import {initStudioAuth,setStudioAuthLanguage} from "./studio-auth.js";
 import {renderCloudMediaLab,bindCloudMediaLab} from "./cloud-media-lab.js";
 import {renderMovieStudio,bindMovieStudio} from "./movie-studio.js";
-import {renderVideoEditor,bindVideoEditor,destroyVideoEditor} from "./video-editor.js";
+import {renderVideoEditor,bindVideoEditor,destroyVideoEditor,addGeneratedMediaToProject} from "./video-editor.js";
+import {renderAudioStudio,bindAudioStudio} from "./audio-studio.js";
 import {renderKaggleBridge,bindKaggleBridge} from "./kaggle-bridge.js";
 import {createSampleFilmProject,isProjectEmpty} from "./sample-film.js";
 import {
@@ -180,8 +181,15 @@ function render(){
   app.insertAdjacentHTML("beforeend",renderKaggleBridge(language,project));
   bindKaggleBridge(app,{language,project,onOpenEditor:()=>go("editor"),toast});
  }
- if(view==="media")bindCloudMediaLab(app,{language,toast,project,onChange:scheduleSave});
+ const onGeneratedMedia=async(blob,options={})=>{
+  const asset=await addGeneratedMediaToProject(project,openDb,blob,options);
+  scheduleSave();
+  toast($t("የተፈጠረው ሚዲያ በEditor ውስጥ ተቀምጧል።","Generated media saved to the Editor timeline."));
+  return asset;
+ };
+ if(view==="media")bindCloudMediaLab(app,{language,toast,project,onChange:scheduleSave,onGeneratedMedia,onOpenEditor:()=>go("editor")});
  if(view==="movie")bindMovieStudio(app,{language,project,onChange:scheduleSave,onNavigate:go,toast});
+ if(view==="sound")bindAudioStudio(app,{language,project,toast,onGeneratedMedia,onOpenEditor:()=>go("editor")});
  if(view==="editor")bindVideoEditor(app,{language,project,onChange:scheduleSave,toast,dbOpen:openDb}).catch(err=>toast(err.message));
 }
 function renderOverview(){
@@ -230,7 +238,7 @@ function renderProduction(){return pageHead("PRODUCTION MANAGEMENT","Production 
  panel($t("አዲስ ትዕይንት","Add scene"),'<form id="sceneForm"><div class="field-grid"><div class="field"><label>Scene title / የትዕይንት ስም</label><input name="name" required></div><div class="field"><label>Location</label><input name="location"></div><div class="field"><label>Time of day</label><select name="time"><option>Day</option><option>Dawn</option><option>Golden hour</option><option>Night</option></select></div><div class="field"><label>Cast</label><input name="cast"></div></div><div class="field"><label>የትዕይንቱ ማጠቃለያ</label><textarea name="summary"></textarea></div><div class="field"><label>Props / እቃዎች</label><input name="props"></div><button class="button" type="submit">＋ '+$t("ትዕይንት ጨምር","Add scene")+'</button></form>')+
  panel($t("የትዕይንት ዝርዝር","Scene breakdown"),project.scenes.length?'<div class="list">'+project.scenes.map(s=>'<div class="list-row"><div><strong>'+s.number+'. '+esc(s.name)+'</strong><small>'+esc(s.location)+' · '+esc(s.time)+' · '+esc(s.cast)+'</small><small>'+esc(s.summary)+'</small></div><button class="button button-small button-danger" data-delete-scene="'+esc(s.id)+'">Delete</button></div>').join("")+'</div>':'<div class="empty">'+$t("ትዕይንት ገና የለም።","No scenes yet.")+'</div>')+renderRecordsPanel("production");}
 function renderSceneQuickAdd(){return project.scenes.length?'<div class="notice info">'+$t("ትዕይንቶች ተገኝተዋል፤ Shot records ከታች ሲጨምሩ ትዕይንት ይምረጡ።","Scenes are available; select a scene when adding shot records below.")+'</div>':'<div class="notice warn">'+$t("መጀመሪያ Production Manager ውስጥ ትዕይንት ፍጠር።","Add a scene in Production Manager first.")+'</div>';}
-function renderSound(){return pageHead("AUDIO DEPARTMENT","Sound Department",$t("Dialogue recording፣ room tone፣ ambience፣ Foley፣ music cue እና የመዝገብ ፈቃዶችን አደራጅ።","Plan dialogue recording, room tone, ambience, Foley, music cues and usage rights.")) +renderRecordsPanel("sound");}
+function renderSound(){return pageHead("AUDIO DEPARTMENT","Sound Department",$t("የአማርኛ ድምፅ ፍጠር፣ Sound FX አዘጋጅ፣ ከዚያ በFinal Editor አገናኝ።","Generate Amharic voice-over and sound effects, then assemble them in the Final Editor.")) +renderAudioStudio(language,project)+renderRecordsPanel("sound");}
 function renderPost(){return pageHead("POST-PRODUCTION","Post-production",$t("Local media preview፣ edit decision፣ picture lock እና final delivery ቁጥጥር።","Review local media, edit decisions, picture lock and final delivery."))+
  panel($t("የቪዲዮ / ምስል ፋይል በአካባቢ ገምግም","Preview a local video or image"),'<div class="field"><label>MP4 / MOV / WebM / Image</label><input type="file" id="localMedia" accept="video/*,image/*,audio/*"></div><div id="localMediaPreview" class="tiny">'+$t("ፋይሉ በመሣሪያህ ላይ ብቻ ይቆያል።","The file stays on your device.")+'</div><div class="notice info">'+$t("ይህ NLE editor አይደለም። ሙሉ editing ለማድረግ Kdenlive ወይም Shotcut ተጠቀም።","This is not a non-linear editor. Use Kdenlive or Shotcut for full editing.")+'</div>')+renderRecordsPanel("post");}
 function renderVfx(){return pageHead("VISUAL EFFECTS","VFX & Motion Graphics",$t("Cleanup፣ compositing፣ tracking፣ green screen እና motion graphics shot list አዘጋጅ።","Plan cleanup, compositing, tracking, green-screen and motion-graphics shots."))+renderRecordsPanel("vfx");}
