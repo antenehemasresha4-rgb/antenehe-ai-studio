@@ -3,7 +3,7 @@
 // static module assets at the edge and never receives Supabase/service secrets.
 const BASE = "https://raw.githubusercontent.com/antenehemasresha4-rgb/antenehe-ai-studio/8c5043faa7396aac927f6cee4195b229207c4ce5";
 const ALLOWED = new Set([
-  "/index.html","/app.js","/audio-studio.js","/cloud-media-lab.js","/core.js",
+  "/index.html","/app.js","/audio-studio.js","/cloud-media-lab.js","/core.js","/film-render-plan.js",
   "/kaggle-bridge.js","/manifest.json","/movie-studio.js","/sample-film.js",
   "/studio-auth.js","/styles.css","/sw.js","/video-editor.js",
   "/assets/app-icon-192.png","/assets/app-icon-512.png","/assets/app-icon.svg",

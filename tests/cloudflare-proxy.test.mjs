@@ -13,7 +13,7 @@ test("edge proxy has an explicit allowlist for every public application asset", 
   for (const asset of [
     "/index.html", "/app.js", "/styles.css", "/core.js",
     "/movie-studio.js", "/audio-studio.js", "/cloud-media-lab.js",
-    "/video-editor.js", "/studio-auth.js", "/manifest.json", "/sw.js",
+    "/film-render-plan.js", "/video-editor.js", "/studio-auth.js", "/manifest.json", "/sw.js",
     "/assets/app-icon.svg", "/assets/app-icon-192.png", "/assets/app-icon-512.png",
     "/assets/apple-touch-icon.png"
   ]) assert.ok(source.includes(JSON.stringify(asset)), "missing allowed path: " + asset);
