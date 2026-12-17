@@ -75,7 +75,7 @@ test("service worker precaches all first-party modules required to open the stud
 });
 
 test("release version is consistent across app core and package metadata", () => {
-  assert.match(core, /APP_VERSION = "0\.13\.0"/);
+  assert.match(core, /APP_VERSION = "0\.13\.1"/);
   assert.equal(JSON.parse(pkg).version, "0.13.1");
 });
 
