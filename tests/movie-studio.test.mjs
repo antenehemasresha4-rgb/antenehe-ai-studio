@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildMovieMessages, getMovieTask, renderMovieStudio, validateMovieRequest } from "../movie-studio.js";
+import { buildMovieMessages, getMovieTask, parseStoryboardBatch, renderMovieStudio, validateMovieRequest } from "../movie-studio.js";
 
 const project = {
   title: "ቀሪው",
@@ -17,7 +17,7 @@ const project = {
 };
 
 test("movie task catalog includes the key film-production stages", () => {
-  for (const id of ["concept", "outline", "screenplay", "scene", "characters", "storyboard", "shotlist", "visual", "dialogue"]) {
+  for (const id of ["concept", "outline", "screenplay", "scene", "characters", "storyboard", "storyboardBatch", "shotlist", "visual", "dialogue"]) {
     assert.ok(getMovieTask(id), "missing task: " + id);
   }
   assert.equal(getMovieTask("unknown"), null);
@@ -54,6 +54,7 @@ test("Movie Studio screen is Amharic-first and exposes save/apply/download actio
   assert.match(page, /movieAppendScript/);
   assert.match(page, /movieApplySynopsis/);
   assert.match(page, /movieUseMedia/);
+  assert.match(page, /movieImportStoryboard/);
   assert.match(page, /AI WRITING ENGINE/);
   assert.match(page, /OmniVoice/);
 });
@@ -64,3 +65,82 @@ test("movie page escapes project title in HTML", () => {
 });
 
 
+
+
+const storyboardProject = {
+  scenes: [{ id: "scene_01", number: 1, name: "EXT. Addis Ababa street", location: "Addis Ababa", time: "Night" }],
+  records: { storyboards: [] }
+};
+
+function storyboardBatch(overrides = {}) {
+  return {
+    shots: [{
+      scene_id: "scene_01",
+      scene_name: "EXT. Addis Ababa street",
+      frame: 1,
+      visual_am: "ያሬድ በዝናብ ውስጥ ቁልፉን ያነሳል።",
+      generation_prompt: "Cinematic close-up of a fictional Ethiopian man lifting a small brass key from wet pavement after rain, natural skin texture, shallow depth of field, realistic 35mm film still, no text, no logos, no watermark.",
+      camera: "85mm close-up, slow push-in",
+      lighting: "Soft blue-hour ambient with warm street practicals",
+      continuity: "Same brass key, charcoal rain jacket and wet pavement",
+      ...overrides
+    }]
+  };
+}
+
+test("AI storyboard batch task requests strict JSON and exposes a safe import action", () => {
+  const projectWithScene = { ...project, scenes: [{ id: "scene_01", number: 1, name: "Scene 1" }] };
+  const result = buildMovieMessages(projectWithScene, {
+    task: "storyboardBatch",
+    language: "am",
+    direction: "Generate 8 to 12 shots for scene 1."
+  });
+  assert.match(result.user, /ID: scene_01/);
+  assert.match(getMovieTask("storyboardBatch").instruction, /valid JSON/i);
+  assert.match(getMovieTask("storyboardBatch").instruction, /exact existing scene ID/i);
+  assert.match(getMovieTask("storyboardBatch").instruction, /8–12/);
+});
+
+test("storyboard batch parser accepts fenced JSON and maps only existing scenes", () => {
+  const fence = String.fromCharCode(96).repeat(3);
+  const input = "Here is the batch:\n" + fence + "json\n" + JSON.stringify(storyboardBatch()) + "\n" + fence;
+  const rows = parseStoryboardBatch(input, storyboardProject);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].sceneId, "scene_01");
+  assert.equal(rows[0].scene, "EXT. Addis Ababa street");
+  assert.equal(rows[0].frame, 1);
+  assert.match(rows[0].visual, /ያሬድ/);
+  assert.match(rows[0].prompt, /Cinematic close-up/);
+  assert.equal(rows[0].camera, "85mm close-up, slow push-in");
+});
+
+test("storyboard batch parser rejects invented scene IDs", () => {
+  const payload = storyboardBatch({ scene_id: "scene_not_in_project" });
+  assert.throws(() => parseStoryboardBatch(JSON.stringify(payload), storyboardProject), /unknown scene ID/i);
+});
+
+test("storyboard batch parser rejects incomplete or non-English generation prompts", () => {
+  const missing = storyboardBatch({ generation_prompt: "too short" });
+  assert.throws(() => parseStoryboardBatch(JSON.stringify(missing), storyboardProject), /detailed English prompt/i);
+  const amharic = storyboardBatch({ generation_prompt: "ይህ በአማርኛ ብቻ የተጻፈ የምስል መግለጫ ነው።" });
+  assert.throws(() => parseStoryboardBatch(JSON.stringify(amharic), storyboardProject), /must be English/i);
+});
+
+test("storyboard batch parser rejects duplicated prompts and oversized batches", () => {
+  const duplicated = storyboardBatch();
+  duplicated.shots.push({ ...duplicated.shots[0], frame: 2 });
+  assert.throws(() => parseStoryboardBatch(JSON.stringify(duplicated), storyboardProject), /duplicate generation prompts/i);
+  const tooMany = storyboardBatch();
+  tooMany.shots = Array.from({ length: 13 }, (_, i) => ({
+    ...tooMany.shots[0],
+    frame: i + 1,
+    generation_prompt: tooMany.shots[0].generation_prompt + " Distinct shot variation " + i
+  }));
+  assert.throws(() => parseStoryboardBatch(JSON.stringify(tooMany), storyboardProject), /between 1 and 12 shots/i);
+});
+
+test("storyboard batch parser rejects malformed JSON and invalid frame numbers", () => {
+  assert.throws(() => parseStoryboardBatch("{bad json}", storyboardProject), /JSON is invalid/i);
+  const invalidFrame = storyboardBatch({ frame: 0 });
+  assert.throws(() => parseStoryboardBatch(JSON.stringify(invalidFrame), storyboardProject), /invalid frame number/i);
+});
