@@ -27,7 +27,7 @@ for marker in (
     "Wan-AI/Wan2.1-T2V-1.3B-Diffusers",
     "render-plan.csv", "renderPlanReady", "fingerprint", "import hashlib", "hashlib.sha256",
     "ENABLE_AMHARIC_TTS = True", "OmniVoice.from_pretrained",
-    "Character identity and wardrobe continuity",
+    "Character identity and wardrobe continuity", "voice_lines = []", "MAX_SHOTS == 0 and not voice_lines",
     "tpad=stop_mode=clone", "antenehe-kaggle-result.zip"
 ):
     assert marker in factory_text, f"Current Film Factory missing: {marker}"
