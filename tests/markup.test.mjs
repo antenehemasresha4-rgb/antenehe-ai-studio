@@ -185,7 +185,7 @@ test("home page department totals match the 14 registered production departments
  assert.equal(DEPARTMENTS.length, 14);
  assert.match(app, /DEPARTMENTS\.map\(d=>/);
  assert.match(app, /More tools and project settings/);
- assert.match(app, /across 14 departments/);
+ assert.match(app, /DEPARTMENTS\.reduce\(\(n,d\)/);
  assert.match(app, /<details class="advanced-tools">/);
  assert.doesNotMatch(app, /15 PRODUCTION DEPARTMENTS|Connect 15 studio departments/);
 });
