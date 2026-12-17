@@ -424,8 +424,13 @@ export function bindMovieStudio(root, { language = "am", project, onChange = () 
     badge.className = "tag " + (kind === "good" ? "good" : kind === "danger" ? "off" : "warn");
   };
   task.addEventListener("change", () => {
+    currentTask = task.value;
+    currentLanguage = lang.value;
     syncStoryboardSceneControl();
-    outputReady(Boolean(output.value.trim()), Boolean(output.value.trim()), false, false);
+    outputReady(Boolean(output.value.trim()), false, false, false);
+  });
+  storyboardSceneSelect.addEventListener("change", () => {
+    outputReady(Boolean(output.value.trim()), false, false, false);
   });
   syncStoryboardSceneControl();
   const outputReady = (enabled, generated = enabled, mediaReady = false, storyboardReady = false) => {
