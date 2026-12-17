@@ -125,6 +125,13 @@ test("storyboard batch parser rejects invented scene IDs", () => {
 test("storyboard batch parser rejects incomplete or non-English generation prompts", () => {
   const missing = storyboardBatch({ generation_prompt: "too short" });
   assert.throws(() => parseStoryboardBatch(JSON.stringify(missing), storyboardProject), /detailed English prompt/i);
+
+  const thirtyFourWords = "Cinematic " + Array(33).fill("visual").join(" ");
+  assert.equal(thirtyFourWords.split(/\\s+/u).length, 34);
+  assert.throws(
+    () => parseStoryboardBatch(JSON.stringify(storyboardBatch({ generation_prompt: thirtyFourWords })), storyboardProject),
+    /at least 35 English words/i
+  );
   const amharic = storyboardBatch({ generation_prompt: "ይህ በአማርኛ ብቻ የተጻፈ የምስል መግለጫ ነው፤ ገጸ ባህሪው በጎዳና ላይ በዝናብ መካከል ቁልፍ እያነሳ ይታያል። ብርሃኑ ሞቅ ያለ ነው። በጀርባ የከተማው መብራቶች ይታያሉ። ካሜራው በቀስታ ይንቀሳቀሳል። የውሃ ጠብታዎች በመንገዱ ላይ ያንጸባርቃሉ። ገጸ ባህሪው ጥቁር ሹራብ ለብሷል። ድምፁ ዝም ነው። የጀርባው ብርሃን እና ጥላ በጥሩ ሁኔታ ይደራጃሉ።" });
   assert.throws(() => parseStoryboardBatch(JSON.stringify(amharic), storyboardProject), /must be English/i);
 });
