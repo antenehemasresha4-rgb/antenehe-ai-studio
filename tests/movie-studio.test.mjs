@@ -143,6 +143,12 @@ test("storyboard batch parser rejects malformed JSON and invalid frame numbers",
   assert.throws(() => parseStoryboardBatch("{bad json}", storyboardProject), /JSON is invalid/i);
   const invalidFrame = storyboardBatch({ frame: 0 });
   assert.throws(() => parseStoryboardBatch(JSON.stringify(invalidFrame), storyboardProject), /invalid frame number/i);
+  const repeatedFrames = storyboardBatch();
+  repeatedFrames.shots.push({
+    ...repeatedFrames.shots[0],
+    generation_prompt: "A completely different camera composition and dramatic reaction shot inside the same street scene, using a 50mm lens and warm practical lighting with unique action and framing."
+  });
+  assert.throws(() => parseStoryboardBatch(JSON.stringify(repeatedFrames), storyboardProject), /repeats frame 1/i);
 });
 
 test("storyboard batch import is append-only, deduplicates prompts and offsets scene frame numbers", () => {
