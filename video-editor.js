@@ -2,6 +2,25 @@ const CANVAS_URL = "https://esm.sh/@webav/av-canvas@1.2.8?bundle";
 const CLIP_URL = "https://esm.sh/@webav/av-cliper@1.2.8?bundle";
 let apiPromise = null, api = null, editor = null;
 
+export const H264_CODEC_PREFERENCES = Object.freeze([
+  "avc1.42E01F",
+  "avc1.4D401F",
+  "avc1.64001F",
+  "avc1.42E032"
+]);
+
+export async function chooseSupportedVideoCodec(combinator, settings) {
+  if (!combinator || typeof combinator.isSupported !== "function") return null;
+  for (const videoCodec of H264_CODEC_PREFERENCES) {
+    try {
+      if (await combinator.isSupported({ ...settings, videoCodec })) return videoCodec;
+    } catch {
+      // A browser may reject an unsupported profile; continue to the next one.
+    }
+  }
+  return null;
+}
+
 export function createVideoEditState() {
   return {version:1,settings:{width:1280,height:720,fps:24,bitrate:2600000},assets:[]};
 }
@@ -207,10 +226,12 @@ async function capability(){
   const has=typeof VideoEncoder!=="undefined"&&typeof VideoDecoder!=="undefined"&&typeof AudioEncoder!=="undefined"&&typeof AudioDecoder!=="undefined"&&typeof OffscreenCanvas!=="undefined";
   editor.root.querySelector("#veWebCodecs").textContent=has?"Available":"Not available";
   editor.root.querySelector("#veStorage").textContent=typeof navigator.storage?.getDirectory==="function"?"IndexedDB + OPFS":"IndexedDB only";
-  if(!has){editor.root.querySelector("#veCodec").textContent="Missing";status("Your browser lacks one or more WebCodecs APIs required for MP4 export. Update Chrome or use a supported desktop browser.","warn");return false;}
-  const a=await loadApi(),ok=await a.Combinator.isSupported({videoCodec:"avc1.42E032",width:editor.settings.width,height:editor.settings.height,bitrate:editor.settings.bitrate});
-  editor.root.querySelector("#veCodec").textContent=ok?"H.264 + AAC ready":"Encoder unavailable";
-  status(ok?"Device check passed. Test a short export before a longer film.":"This device does not expose a working H.264/AAC codec configuration.","warn");return ok;
+  if(!has){editor.videoCodec=null;editor.root.querySelector("#veCodec").textContent="Missing";status("Your browser lacks one or more WebCodecs APIs required for MP4 export. Use a current Chrome-based browser or render through the Kaggle FFmpeg workflow.","warn");return false;}
+  const a=await loadApi();
+  const videoCodec=await chooseSupportedVideoCodec(a.Combinator,{width:editor.settings.width,height:editor.settings.height,bitrate:editor.settings.bitrate});
+  editor.videoCodec=videoCodec;
+  editor.root.querySelector("#veCodec").textContent=videoCodec?"H.264 + AAC ready · "+videoCodec:"Encoder unavailable";
+  status(videoCodec?"Device check passed using "+videoCodec+". Test a short export before a longer film.":"No supported H.264/AAC encoder profile was found. Render the final MP4 with the Kaggle FFmpeg workflow.","warn");return Boolean(videoCodec);
 }
 async function importFiles(files){
   await loadApi();await ensureCanvas();
@@ -292,7 +313,7 @@ async function exportMp4(){
   const btn=editor.root.querySelector("#veExport");btn.disabled=true;
   editor.root.querySelector("#veProgressWrap").hidden=false;
   try{
-    const combo=await editor.canvas.createCombinator({width:editor.settings.width,height:editor.settings.height,fps:editor.settings.fps,bitrate:editor.settings.bitrate,videoCodec:"avc1.42E032",audio:true});
+    const combo=await editor.canvas.createCombinator({width:editor.settings.width,height:editor.settings.height,fps:editor.settings.fps,bitrate:editor.settings.bitrate,videoCodec:editor.videoCodec,audio:true});
     combo.on("OutputProgress",p=>{editor.root.querySelector("#veProgress").style.width=Math.round(p*100)+"%";editor.root.querySelector("#veExportStatus").textContent="Rendering locally: "+Math.round(p*100)+"%";});
     const stream=combo.output({maxTime:total*1e6});await saveStream(stream,safeName(editor.project.title)+"-final.mp4");
     editor.root.querySelector("#veExportStatus").textContent="MP4 export completed. Check Downloads / Files.";
@@ -304,7 +325,7 @@ function downloadSrt(){
 }
 export async function bindVideoEditor(root,context){
   destroyVideoEditor();const project=context.project;ensureState(project);
-  editor={root,project,language:context.language,onChange:context.onChange,toast:context.toast,dbOpen:context.dbOpen,settings:{...project.videoEdit.settings},canvas:null,sprites:new Map(),playhead:0};
+  editor={root,project,language:context.language,onChange:context.onChange,toast:context.toast,dbOpen:context.dbOpen,settings:{...project.videoEdit.settings},canvas:null,sprites:new Map(),playhead:0,videoCodec:null};
   root.querySelector("#veCheck").onclick=async()=>{try{await loadApi();await ensureCanvas();await capability();}catch(e){status(e.message,"danger");}};
   root.querySelector("#veFiles").onchange=async e=>{try{await importFiles(Array.from(e.target.files||[]));}catch(err){status(err.message,"danger");}e.target.value="";};
   root.querySelector("#veAddText").onclick=async()=>{try{await loadApi();await ensureCanvas();await addText();}catch(e){toast(e.message);}};
