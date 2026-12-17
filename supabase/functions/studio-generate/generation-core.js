@@ -25,6 +25,7 @@ export const TASK_TOKEN_BUDGETS = Object.freeze({
   scene: 1500,
   characters: 1500,
   storyboard: 1600,
+  storyboardBatch: 2400,
   shotlist: 1500,
   visual: 1300,
   dialogue: 1500
