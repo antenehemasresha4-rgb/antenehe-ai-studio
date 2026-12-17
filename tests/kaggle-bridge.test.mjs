@@ -112,3 +112,26 @@ test("Kaggle voice tracks are limited to rendered scenes and mixed at scene offs
   assert.match(source, /amix=inputs=/);
   assert.match(source, /not frame-accurate lip-synced/);
 });
+
+
+test("Kaggle voice CSV consumes repeated matching subtitles one-to-one in time order", () => {
+  const repeated = structuredClone(project);
+  repeated.records.soundCues.push({
+    type: "Dialogue",
+    sceneId: "scene_1",
+    speaker: "ANTENEH",
+    cue: "እኔ እመለሳለሁ።"
+  });
+  repeated.records.subtitles.push({
+    sceneId: "scene_1",
+    text: "እኔ እመለሳለሁ።",
+    start: "00:00:12,000",
+    end: "00:00:14,000"
+  });
+  const value = buildVoiceLinesCsv(repeated);
+  assert.match(value, /00:00:02,000/);
+  assert.match(value, /00:00:04,000/);
+  assert.match(value, /00:00:12,000/);
+  assert.match(value, /00:00:14,000/);
+  assert.equal((value.match(/እኔ እመለሳለሁ/g) || []).length, 2);
+});
