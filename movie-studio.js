@@ -446,13 +446,14 @@ export function bindMovieStudio(root, { language = "am", project, onChange = () 
       frameOffsets.set(key, Math.max(frameOffsets.get(key) || 0, Number(item.frame) || 0));
     }
 
+    const baseFrameOffsets = new Map(frameOffsets);
     const additions = [];
     for (const row of rows) {
       const fingerprint = promptKey(row.prompt);
       if (existingPrompts.has(fingerprint)) continue;
       existingPrompts.add(fingerprint);
-      const nextFrame = (frameOffsets.get(row.sceneId) || 0) + row.frame;
-      frameOffsets.set(row.sceneId, nextFrame);
+      const nextFrame = (baseFrameOffsets.get(row.sceneId) || 0) + row.frame;
+      frameOffsets.set(row.sceneId, Math.max(frameOffsets.get(row.sceneId) || 0, nextFrame));
       additions.push({
         id: "storyboard_ai_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8),
         ...row,
