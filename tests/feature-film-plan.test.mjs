@@ -9,7 +9,7 @@ function project(count = 0) {
     id: "film-1", title: "የፈተና ፊልም", language: "am",
     scenes: [{ id: "s1", number: 1, name: "Scene 1" }],
     records: { storyboards: Array.from({ length: count }, (_, i) => ({
-      sceneId: "s1", frame: i + 1, prompt: "A distinct cinematic shot prompt with enough visual detail " + i,
+      sceneId: "s1", frame: i + 1, prompt: "A distinct cinematic film shot showing an Ethiopian character performing a specific action in a detailed setting, with foreground and background composition, natural movement, consistent wardrobe and props, deliberate 35mm lens framing, motivated lighting, realistic skin texture, restrained color grading, visual continuity, and no text, logos or watermark. Variation " + i,
       continuity: "wardrobe lock", camera: "35mm", lighting: "soft daylight"
     })) }
   };
@@ -40,7 +40,7 @@ test("CSV preserves Amharic and escapes commas and quotes", () => {
   const plan = createFilmRenderPlan(project(1));
   const csv = buildFilmRenderPlanCsv(plan);
   assert.match(csv, /generation_prompt/);
-  assert.match(csv, /የፈተና ፊልም|A distinct cinematic shot prompt/);
+  assert.match(csv, /የፈተና ፊልም|A distinct cinematic film shot/);
   assert.ok(csv.includes("\r\n"));
 });
 
@@ -77,7 +77,7 @@ test("180 prompts concentrated in one scene do not unlock a five-scene feature r
     id: "film-1", title: "Coverage gate", language: "am", scenes,
     records: { storyboards: Array.from({ length: 180 }, (_, i) => ({
       sceneId: "scene_1", frame: i + 1,
-      prompt: "A unique cinematic action shot with specific composition and camera direction number " + i
+      prompt: "A unique cinematic shot showing an Ethiopian character in a carefully detailed location, with a specific action, layered composition, consistent wardrobe and prop continuity, a deliberate 35mm lens, natural human movement, motivated lighting, realistic skin texture, restrained color grading, and no text or logos. Variation " + i
     })) }
   };
   const plan = createFilmRenderPlan(p);
@@ -96,7 +96,7 @@ test("evenly distributed scene coverage unlocks a feature render", () => {
     id: "film-1", title: "Coverage gate", language: "am", scenes,
     records: { storyboards: Array.from({ length: 180 }, (_, i) => ({
       sceneId: scenes[Math.floor(i / 60)].id, frame: (i % 60) + 1,
-      prompt: "A distinct cinematic action shot with specific camera composition direction number " + i
+      prompt: "A distinct cinematic film shot showing an Ethiopian character performing a specific action in a detailed setting, with foreground and background composition, natural movement, consistent wardrobe and props, deliberate 35mm lens framing, motivated lighting, realistic skin texture, restrained color grading, visual continuity, and no text, logos or watermark. Variation " + i
     })) }
   };
   const plan = createFilmRenderPlan(p);
