@@ -274,7 +274,7 @@ export function buildStoryboardCoverageDirection(project, sceneId, batchNumber =
     .filter(item => String(item.sceneId || "") === String(sceneId))
     .slice(-10)
     .map(item => "Frame " + (item.frame ?? "?") + ": " + String(item.prompt || "").slice(0, 190))
-    .join("\\n");
+    .join("\n");
   return [
     "Generate exactly " + Math.max(8, Math.min(12, Number(shotCount) || 10)) + " NEW shots for this one scene only.",
     "Scene batch: " + batchNumber + ".",
@@ -285,7 +285,7 @@ export function buildStoryboardCoverageDirection(project, sceneId, batchNumber =
     "Avoid repeating or paraphrasing these already imported shots:",
     previous || "No storyboard shots have been imported for this scene yet.",
     "Return only the exact JSON structure required by the system instruction. Number frames from 1 within this batch."
-  ].join("\\n");
+  ].join("\n");
 }
 
 function coverageStatusText(language, project) {
