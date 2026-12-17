@@ -1,5 +1,6 @@
 import { renderAudioStudio, bindAudioStudio } from "./audio-studio.js";
 import { getStudioAccessToken, STUDIO_GENERATE_URL, STUDIO_SUPABASE_PUBLISHABLE_KEY } from "./studio-auth.js";
+import { createFilmRenderPlan, DEFAULT_FEATURE_DURATION_MINUTES, DEFAULT_SHOT_DURATION_SECONDS } from "./film-render-plan.js";
 
 const TASKS = {
   concept: {
@@ -231,6 +232,77 @@ export function buildMovieMessages(project, { task = "concept", language = "am",
   return { system, user };
 }
 
+export function createStoryboardCoveragePlan(project, options = {}) {
+  const targetDurationMinutes = Number(options.targetDurationMinutes ?? DEFAULT_FEATURE_DURATION_MINUTES);
+  const shotDurationSeconds = Number(options.shotDurationSeconds ?? DEFAULT_SHOT_DURATION_SECONDS);
+  const renderPlan = createFilmRenderPlan(project, { targetDurationMinutes, shotDurationSeconds });
+  const scenes = Array.isArray(project?.scenes) ? project.scenes.filter(scene => scene && scene.id) : [];
+  const sceneIds = new Set(scenes.map(scene => String(scene.id)));
+  const counts = new Map(scenes.map(scene => [String(scene.id), 0]));
+  for (const shot of renderPlan.shots) {
+    const id = String(shot.sceneId || "");
+    if (counts.has(id)) counts.set(id, counts.get(id) + 1);
+  }
+  const unassignedShots = renderPlan.shots.filter(shot => !sceneIds.has(String(shot.sceneId || ""))).length;
+  const assignedTarget = Math.max(0, renderPlan.requiredShots - unassignedShots);
+  const baseTarget = scenes.length ? Math.floor(assignedTarget / scenes.length) : 0;
+  const remainder = scenes.length ? assignedTarget % scenes.length : 0;
+  const scenePlans = scenes.map((scene, index) => {
+    const targetShots = baseTarget + (index < remainder ? 1 : 0);
+    const existingShots = counts.get(String(scene.id)) || 0;
+    return {
+      sceneId: String(scene.id),
+      scene: String(scene.name || "Scene " + (index + 1)),
+      targetShots,
+      existingShots,
+      missingShots: Math.max(0, targetShots - existingShots)
+    };
+  });
+  return {
+    ...renderPlan,
+    scenes: scenePlans,
+    assignedTarget,
+    unassignedShots,
+    remainingSceneShots: scenePlans.reduce((sum, scene) => sum + scene.missingShots, 0)
+  };
+}
+
+export function buildStoryboardCoverageDirection(project, sceneId, batchNumber = 1, shotCount = 10) {
+  const scene = (project?.scenes || []).find(item => String(item.id) === String(sceneId));
+  if (!scene) throw new Error("The selected storyboard scene no longer exists.");
+  const previous = (project.records?.storyboards || [])
+    .filter(item => String(item.sceneId || "") === String(sceneId))
+    .slice(-10)
+    .map(item => "Frame " + (item.frame ?? "?") + ": " + String(item.prompt || "").slice(0, 190))
+    .join("\\n");
+  return [
+    "Generate exactly " + Math.max(8, Math.min(12, Number(shotCount) || 10)) + " NEW shots for this one scene only.",
+    "Scene batch: " + batchNumber + ".",
+    "Use the exact scene ID " + scene.id + " and exact scene name " + scene.name + ". Never invent or alter scene IDs.",
+    "Continue the scene's action causally. Vary camera size, angle, movement and visible action. Include useful establishing, medium, close-up, insert and reaction coverage without creating random filler.",
+    "Preserve every character's locked face, age, body, wardrobe, props, screen direction, location and time-of-day. Do not introduce new characters, props or story events not supported by the screenplay or this scene.",
+    "Each English generation_prompt must be at least 35 words, visually filmable, specific to this scene, with lens/composition, action, lighting and the established visual style. Do not place dialogue, typography, captions, logos or readable signs in the image.",
+    "Avoid repeating or paraphrasing these already imported shots:",
+    previous || "No storyboard shots have been imported for this scene yet.",
+    "Return only the exact JSON structure required by the system instruction. Number frames from 1 within this batch."
+  ].join("\\n");
+}
+
+function coverageStatusText(language, project) {
+  try {
+    const plan = createStoryboardCoveragePlan(project, {
+      targetDurationMinutes: Math.max(DEFAULT_FEATURE_DURATION_MINUTES, Number(project.targetDurationMinutes || DEFAULT_FEATURE_DURATION_MINUTES)),
+      shotDurationSeconds: Number(project.targetShotDurationSeconds || DEFAULT_SHOT_DURATION_SECONDS)
+    });
+    if (language === "am") {
+      return plan.availableStoryboardShots + "/" + plan.requiredShots + " storyboard shots ተዘጋጅተዋል · " + plan.missingShots + " ቀርተዋል · " + plan.scenes.length + " scenes";
+    }
+    return plan.availableStoryboardShots + "/" + plan.requiredShots + " storyboard shots ready · " + plan.missingShots + " remaining · " + plan.scenes.length + " scenes";
+  } catch (error) {
+    return error.message || String(error);
+  }
+}
+
 export function renderMovieStudio(language = "am", project = {}) {
   const am = language === "am";
   const options = Object.entries(TASKS).map(([id, item]) =>
@@ -283,6 +355,19 @@ export function renderMovieStudio(language = "am", project = {}) {
         <button class="button button-ghost" id="movieCopy" disabled>${am ? "Copy" : "Copy"}</button>
         <button class="button button-ghost" id="movieDownload" disabled>${am ? "TXT አውርድ" : "Download TXT"}</button>
       </div>
+    </section>
+    <section class="panel" id="movieCoverageBuilder">
+      <div class="panel-head"><h2>3. ${am ? "የFeature Film Storyboard ሽፋን" : "Feature-film storyboard coverage"}</h2><span class="tag info">15-minute target</span></div>
+      <p>${am ? "የፊልሙን ርዝመት በትዕይንቶች መካከል ያከፋፍላል፤ በእያንዳንዱ run የሚቀጥሉ ሁለት AI batches ያመነጫል እና ወዲያውኑ Project ውስጥ ያስቀምጣል።" : "Distributes the requested runtime across scenes, generates the next two AI storyboard batches, and saves each successful batch directly into the project."}</p>
+      <div class="field-grid">
+        <div class="field"><label for="movieCoverageMinutes">${am ? "የፊልም ርዝመት (ደቂቃ)" : "Target runtime (minutes)"}</label><input id="movieCoverageMinutes" type="number" min="1" max="180" step="1" value="${Math.max(DEFAULT_FEATURE_DURATION_MINUTES, Number(project.targetDurationMinutes || DEFAULT_FEATURE_DURATION_MINUTES))}"></div>
+        <div class="field"><label for="movieCoverageShotSeconds">${am ? "የአንድ shot ርዝመት" : "Seconds per shot"}</label><select id="movieCoverageShotSeconds"><option value="2" ${Number(project.targetShotDurationSeconds || DEFAULT_SHOT_DURATION_SECONDS)===2?"selected":""}>2 sec</option><option value="5" ${Number(project.targetShotDurationSeconds || DEFAULT_SHOT_DURATION_SECONDS)===5?"selected":""}>5 sec</option><option value="10" ${Number(project.targetShotDurationSeconds || DEFAULT_SHOT_DURATION_SECONDS)===10?"selected":""}>10 sec</option></select></div>
+        <div class="field"><label for="movieCoverageBatches">${am ? "በአንድ run የAI batches" : "AI batches per run"}</label><select id="movieCoverageBatches"><option value="1">1 batch</option><option value="2" selected>2 batches</option><option value="3">3 batches</option><option value="4">4 batches</option></select></div>
+      </div>
+      <div class="notice info" id="movieCoverageStatus" role="status" aria-live="polite">${coverageStatusText(language, project)}</div>
+      <div class="form-actions"><button class="button" id="movieCoverageGenerate" type="button">${am ? "✦ ቀጣይ storyboard batches ፍጠር" : "✦ Generate next storyboard batches"}</button></div>
+      <div class="progress-wrap" id="movieCoverageProgressWrap" hidden><div class="progress-bar"><div class="progress-fill" id="movieCoverageProgress" style="width:0%"></div></div></div>
+      <p class="tiny">${am ? "ይህ የተለያዩ storyboard prompts ብቻ ነው፤ ቪዲዮ አያመነጭም። እያንዳንዱ batch አንድ AI text request እና የaccount quota ይጠቀማል። የተሳኩ batches ወዲያውኑ ይቀመጣሉ።" : "This creates storyboard prompts only, not video. Each batch uses one AI text request and its account quota. Every successful batch is saved immediately."}</p>
     </section>
     <div class="grid grid-2">
       <section class="panel"><div class="panel-head"><h2>3. ${am ? "የተቀመጡ AI Drafts" : "Saved AI drafts"}</h2><span class="tag info">${(project.aiDrafts ?? []).length}</span></div>
@@ -499,6 +584,120 @@ export function bindMovieStudio(root, { language = "am", project, onChange = () 
     toast(language === "am" ? "የVisual prompt ወደ AI Media Lab ተላክ።" : "Visual prompt sent to AI Media Lab.");
     onNavigate("media");
   });
+  const coverageButton = $("#movieCoverageGenerate");
+  const coverageStatus = $("#movieCoverageStatus");
+  const coverageProgressWrap = $("#movieCoverageProgressWrap");
+  const coverageProgress = $("#movieCoverageProgress");
+  coverageButton.addEventListener("click", async () => {
+    const targetMinutes = Number($("#movieCoverageMinutes").value);
+    const shotSeconds = Number($("#movieCoverageShotSeconds").value);
+    const maxBatches = Math.max(1, Math.min(4, Number($("#movieCoverageBatches").value) || 2));
+    let plan;
+    try {
+      plan = createStoryboardCoveragePlan(project, { targetDurationMinutes: targetMinutes, shotDurationSeconds: shotSeconds });
+    } catch (error) {
+      coverageStatus.textContent = error.message || String(error);
+      coverageStatus.className = "notice danger";
+      return;
+    }
+    if (!project.scenes?.length) {
+      coverageStatus.textContent = language === "am" ? "በመጀመሪያ Scene Breakdown ውስጥ ትዕይንቶችን ጨምር።" : "Add scenes in Scene Breakdown before generating storyboard coverage.";
+      coverageStatus.className = "notice danger";
+      return;
+    }
+    if (plan.readyForFullDuration) {
+      coverageStatus.textContent = language === "am" ? "ለተመረጠው ርዝመት በቂ የተለያዩ shots አሉ።" : "The project already has enough unique shots for this runtime.";
+      coverageStatus.className = "notice cloud-good";
+      return;
+    }
+
+    project.targetDurationMinutes = targetMinutes;
+    project.targetShotDurationSeconds = shotSeconds;
+    coverageButton.disabled = true;
+    generate.disabled = true;
+    $("#movieBuildPrompt").disabled = true;
+    coverageProgressWrap.hidden = false;
+    coverageProgress.style.width = "0%";
+    let addedTotal = 0;
+    let completedBatches = 0;
+    let failure = "";
+    try {
+      for (let batchIndex = 0; batchIndex < maxBatches; batchIndex++) {
+        plan = createStoryboardCoveragePlan(project, { targetDurationMinutes: targetMinutes, shotDurationSeconds: shotSeconds });
+        if (plan.readyForFullDuration) break;
+        const nextScene = plan.scenes
+          .filter(scene => scene.missingShots > 0)
+          .sort((a, b) => b.missingShots - a.missingShots)[0];
+        if (!nextScene) break;
+        const batchSize = Math.max(8, Math.min(12, Math.min(10, nextScene.missingShots || 10)));
+        const directionText = buildStoryboardCoverageDirection(project, nextScene.sceneId, completedBatches + 1, batchSize);
+        const messages = buildMovieMessages(project, { task: "storyboardBatch", language: "am", direction: directionText });
+        currentTask = "storyboardBatch";
+        currentLanguage = "am";
+        task.value = currentTask;
+        lang.value = currentLanguage;
+        direction.value = directionText;
+        setStatus(language === "am" ? "የStoryboard batch በAI እየተዘጋጀ ነው፦ " + nextScene.scene + " · " + (batchIndex + 1) + "/" + maxBatches : "Generating storyboard batch: " + nextScene.scene + " · " + (batchIndex + 1) + "/" + maxBatches);
+        coverageStatus.textContent = (language === "am" ? "Batch " : "Batch ") + (batchIndex + 1) + "/" + maxBatches + " · " + nextScene.scene + " · " + nextScene.missingShots + (language === "am" ? " shots ይቀራሉ" : " shots remaining");
+        const accessToken = await getStudioAccessToken();
+        const headers = {
+          "Content-Type": "application/json",
+          "apikey": STUDIO_SUPABASE_PUBLISHABLE_KEY,
+        };
+        if (accessToken) headers.Authorization = "Bearer " + accessToken;
+        const response = await fetch(STUDIO_GENERATE_URL, {
+          method: "POST",
+          headers,
+          body: JSON.stringify({ task: "storyboardBatch", language: "am", system: messages.system, prompt: messages.user })
+        });
+        const data = await response.json().catch(() => ({}));
+        if (data.truncated === true) throw new Error(data.error || "The storyboard batch was incomplete. No partial shots were imported.");
+        if (!response.ok || !data.ok) throw new Error(data.error || ("AI request failed (" + response.status + ")."));
+        if (typeof data.content !== "string" || !data.content.trim()) throw new Error("The AI service returned an empty storyboard batch.");
+        const rows = parseStoryboardBatch(data.content, project);
+        const imported = buildStoryboardImportRecords(project.records?.storyboards || [], rows);
+        if (!imported.records.length) {
+          throw new Error(language === "am" ? "AI batch አዲስ unique prompts አላመጣም። ድግግሞሹ ተከልክሏል።" : "The AI batch added no new unique prompts; duplicates were rejected.");
+        }
+        project.records ??= {};
+        project.records.storyboards ??= [];
+        project.records.storyboards.push(...imported.records);
+        addedTotal += imported.records.length;
+        completedBatches += 1;
+        onChange();
+        const after = createStoryboardCoveragePlan(project, { targetDurationMinutes: targetMinutes, shotDurationSeconds: shotSeconds });
+        coverageProgress.style.width = Math.round((completedBatches / maxBatches) * 100) + "%";
+        coverageStatus.textContent = (language === "am" ? "ተቀምጧል፦ " : "Saved: ") + imported.records.length + (language === "am" ? " አዲስ shots · ጠቅላላ " : " new shots · total ") + after.availableStoryboardShots + "/" + after.requiredShots + (language === "am" ? " · ቀሪ " : " · remaining ") + after.missingShots;
+        output.value = JSON.stringify({ shots: rows.map(row => ({
+          scene_id: row.sceneId, scene_name: row.scene, frame: row.frame,
+          visual_am: row.visual, generation_prompt: row.prompt, camera: row.camera,
+          lighting: row.lighting, continuity: row.continuity
+        })) }, null, 2);
+        outputReady(true, true, false, false);
+      }
+      plan = createStoryboardCoveragePlan(project, { targetDurationMinutes: targetMinutes, shotDurationSeconds: shotSeconds });
+      const complete = plan.readyForFullDuration;
+      const message = complete
+        ? (language === "am" ? "የStoryboard coverage ተሟልቷል። " : "Storyboard coverage is complete. ") + plan.availableStoryboardShots + "/" + plan.requiredShots
+        : (language === "am" ? "በዚህ run " : "This run saved ") + addedTotal + (language === "am" ? " አዲስ shots አስቀምጧል። ቀሪ " : " new shots. Remaining ") + plan.missingShots + (language === "am" ? " አሉ፤ ቀጣይ batch ከዚህ ቦታ ይቀጥላል።" : "; run the next batch to continue.");
+      coverageStatus.textContent = message;
+      coverageStatus.className = complete ? "notice cloud-good" : "notice info";
+      setStatus(message, complete ? "good" : "info");
+      if (!addedTotal && !complete) toast(language === "am" ? "አዲስ storyboard shot አልተጨመረም።" : "No new storyboard shots were added.");
+    } catch (error) {
+      failure = error.message || String(error);
+      coverageStatus.textContent = (language === "am" ? "የStoryboard generation ተቋርጧል፦ " : "Storyboard generation stopped: ") + failure + (addedTotal ? (language === "am" ? " · ቀድሞ የተሳኩ batches ተቀምጠዋል።" : " · Earlier successful batches remain saved.") : "");
+      coverageStatus.className = "notice danger";
+      setStatus(failure, "danger");
+    } finally {
+      coverageButton.disabled = false;
+      generate.disabled = false;
+      $("#movieBuildPrompt").disabled = false;
+      coverageProgressWrap.hidden = completedBatches === 0;
+      coverageProgress.style.width = completedBatches ? "100%" : "0%";
+    }
+  });
+
   $("#movieOpenMedia").addEventListener("click", () => onNavigate("media"));
   bindAudioStudio(root, { language, project, toast });
   updateHistory();
