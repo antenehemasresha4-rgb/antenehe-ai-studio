@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {createVideoEditState,normalizeVideoEdit,getTimelineDuration,splitTimelineAsset,buildVideoSrt,renderVideoEditor,createGeneratedMediaAsset} from "../video-editor.js";
+import {createVideoEditState,normalizeVideoEdit,getTimelineDuration,splitTimelineAsset,buildVideoSrt,renderVideoEditor,createGeneratedMediaAsset,chooseSupportedVideoCodec,H264_CODEC_PREFERENCES} from "../video-editor.js";
 test("video editor defaults to 720p landscape and an empty timeline",()=>{const s=createVideoEditState();assert.equal(s.settings.width,1280);assert.equal(s.settings.height,720);assert.deepEqual(s.assets,[]);});
 test("metadata normalizes invalid settings and safe asset fields",()=>{const s=normalizeVideoEdit({settings:{width:1,fps:90},assets:[{id:"a",name:"test.mp4",kind:"video",offset:-2,duration:2}]});assert.equal(s.settings.width,1280);assert.equal(s.settings.fps,24);assert.equal(s.assets[0].offset,0);assert.equal(s.assets[0].blobId,"a");});
 test("timeline duration respects offsets and clip durations",()=>{assert.equal(getTimelineDuration([{offset:0,duration:5},{offset:4,duration:6}]),10);});
@@ -44,4 +44,31 @@ test("generated dialogue clips append sequentially on the audio track",()=>{
  assert.equal(voice1.offset,0);
  assert.equal(voice2.offset,7);
  assert.equal(voice2.track,"audio");
+});
+
+test("MP4 export negotiates supported H.264 profiles instead of relying on one high-level codec string", async () => {
+  const checked = [];
+  const codec = await chooseSupportedVideoCodec({
+    isSupported: async ({ videoCodec }) => {
+      checked.push(videoCodec);
+      return videoCodec === "avc1.42E01F";
+    }
+  }, { width: 1280, height: 720, bitrate: 2600000 });
+  assert.equal(codec, "avc1.42E01F");
+  assert.deepEqual(checked, H264_CODEC_PREFERENCES.slice(0, 1));
+});
+
+test("MP4 export returns no codec when the browser rejects all H.264 profiles", async () => {
+  const codec = await chooseSupportedVideoCodec({ isSupported: async () => false }, { width: 1280, height: 720 });
+  assert.equal(codec, null);
+});
+
+test("MP4 codec negotiation continues when one profile throws", async () => {
+  const codec = await chooseSupportedVideoCodec({
+    isSupported: async ({ videoCodec }) => {
+      if (videoCodec === H264_CODEC_PREFERENCES[0]) throw new Error("Unsupported profile");
+      return videoCodec === H264_CODEC_PREFERENCES[1];
+    }
+  }, { width: 720, height: 1280, bitrate: 2600000 });
+  assert.equal(codec, H264_CODEC_PREFERENCES[1]);
 });
