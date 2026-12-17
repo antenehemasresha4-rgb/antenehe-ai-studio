@@ -1,0 +1,7 @@
+project_id = "bcwctlmhxjclftpgpelf"
+
+[functions.studio-generate]
+verify_jwt = false
+
+[functions.studio-quota]
+verify_jwt = false

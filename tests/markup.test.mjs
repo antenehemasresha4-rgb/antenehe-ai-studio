@@ -204,3 +204,10 @@ test("optional ComfyUI templates remain source-only and are excluded from the cl
  assert.ok(media.includes("feature/supabase-public-access/workflows"));
  assert.equal(media.includes("feature/platinum-film-studio-v1/workflows"), false);
 });
+
+test("movie studio labels active providers accurately and no longer directs users to old Access preview", () => {
+ const movie=readFileSync(new URL("../movie-studio.js",import.meta.url),"utf8");
+ assert.match(movie,/AI Media Lab · FLUX \/ LTX-2\.5/);
+ assert.match(movie,/Supabase AI writing service or network connection is unavailable/);
+ assert.doesNotMatch(movie,/Private preview and its access policy|Private preview እና Access/);
+});

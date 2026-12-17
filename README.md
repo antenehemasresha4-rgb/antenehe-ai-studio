@@ -72,17 +72,17 @@ The AI Media Lab and Sound Department Audio Studio offer phone-first cloud gener
 - On iPhone/iPad, open the Studio in Safari, tap **Share → Add to Home Screen**, enable **Open as Web App**, then tap **Add**.
 - On desktop Chrome/Edge, use the Install icon in the address bar or the browser menu's install action.
 - The installed PWA opens in its own app window. It is not an Android APK and does not require a Play Store listing; installation is handled by the browser and operating system.
-- The v0.13.2 Service Worker precaches the app shell, first-party JavaScript modules, manifest and launch icons; cache revision v24 forces an update of the simplified UI and media handoff. After the first successful online load, the shell and local IndexedDB project can reopen offline. AI generation, Supabase account features, remote model inference and first-time remote SDK downloads still require internet.
+- The v0.13.3 Service Worker precaches the app shell, first-party JavaScript modules, manifest and launch icons; cache revision v26 forces an update of the simplified UI and media handoff. After the first successful online load, the shell and local IndexedDB project can reopen offline. AI generation, Supabase account features, remote model inference and first-time remote SDK downloads still require internet.
 - Project and media data remain in this browser's IndexedDB/localStorage. Installing the PWA does not create a cloud backup or move data to another phone. Export a JSON Backup before clearing browser data, uninstalling or changing devices.
 - LTX-2.5 uses the LTX-2.x Community License, not Apache-2.0. The model creator states commercial use is available without a separate paid agreement for entities below US$10M annual revenue; entities at or above that threshold need a commercial agreement. The app requires users to acknowledge the license and links the full agreement.
 - LTX-2.5 requires a Hugging Face read-only token for its high-quality path; the token is kept in page memory only. Its `xlarge` GPU allocation consumes 2× quota. A Free Hugging Face account includes 5 minutes of daily ZeroGPU quota; an unauthenticated visitor gets 2 minutes, which is often insufficient for the default 2-second high-quality clip. Start with 2 seconds. Do not add pre-paid credits if you want to avoid provider charges. Prompt enhancement is enabled by default and runs on a separate helper Space before video inference; it may add queue latency and falls back to the original prompt if unavailable.
-- Cloudflare Workers is the sole public release host for the current app. Legacy Netlify references are not part of the active build pipeline.
+- Cloudflare Workers is the sole public release host. The unused Netlify adapter and duplicate Cloudflare Access AI proxy have been removed; current AI writing runs through the Supabase Edge Function.
 - Public access is provided by the Cloudflare `workers.dev` endpoint. The deployed Worker serves an allowlisted, immutable GitHub commit and caches version-pinned assets at the edge. A direct Cloudflare Static Assets upload remains a future hosting optimization.
 - The browser can generate without a local PC/GPU when the selected Hugging Face Space is running and the account has quota. Hugging Face Spaces/ZeroGPU availability and limits may change; hosted inference is not represented as unlimited.
 - The token field is memory-only and cleared when the page is reloaded or the user taps Clear token. Use a read-only Hugging Face token, never a write token.
 - The app does not upload the complete studio database to Hugging Face. Each feature sends only its necessary context: the selected film-writing context to Gemma, prompt + source image to Media Lab, and narration text/reference audio or SFX prompt to Audio Studio.
 
-## Generated media handoff — v0.13.2
+## Generated media handoff — v0.13.3
 
 - LTX-2.5 fixed-duration mode exposes the Space's 1–5 second control. Optional Auto length lets the model duration head choose a clip up to 15 seconds. Auto length reserves GPU capacity for the 15-second worst case, even when the model returns a shorter clip.
 - When a generated MP4 or image file can be fetched from the Space, the Studio stores the media bytes in the project's IndexedDB `mediaAssets` store and creates a Final Editor timeline asset. The Editor opens with the clip already present.
@@ -115,11 +115,11 @@ Tests cover the department registry, project migration, Ethiopic Unicode, relati
 
 ## Deployment status
 
-**v0.13.2 branch Preview is live and verified for the new film-planner files; Production remains on its previous revision.** The preview serves Service Worker cache v25 and the new render-plan module. Provider API-contract checks do not run GPU inference. A separate LTX-2.5 smoke test previously produced a short MP4; this is not acceptance of the 15-minute workflow.
+**v0.13.3 branch Preview is live and verified for the new film-planner files; Production remains on its previous revision.** The preview serves Service Worker cache v26 and the new render-plan module. Provider API-contract checks do not run GPU inference. A separate LTX-2.5 smoke test previously produced a short MP4; this is not acceptance of the 15-minute workflow.
 
 - Development branch: `ux/simple-film-workflow-v0-13-0`. Cloudflare Production still tracks `main`; the feature branch is a Preview and has not been merged into Production.
 - Public URL: https://antenehe-ai-studio.antenehemasresha4.workers.dev/ . Cloudflare reports the Worker deployment active at 100% traffic and the `workers.dev` hostname enabled.
-- [Open v0.13.2 Cloudflare Preview](https://ux-simple-film-workflow-v0-13-0-antenehe-ai-studio.antenehemasresha4.workers.dev/). The preview serves the current planner and Kaggle bridge files; the public Production Worker was not modified.
+- [Open v0.13.3 Cloudflare Preview](https://ux-simple-film-workflow-v0-13-0-antenehe-ai-studio.antenehemasresha4.workers.dev/). The preview serves the current planner and Kaggle bridge files; the public Production Worker was not modified.
 - The GitHub Actions deploy workflow uses `wrangler.proxy.jsonc`. Automatic production deploy requires a least-privilege `CLOUDFLARE_API_TOKEN` repository secret; never commit or share the token.
 - The repository is PUBLIC. A public site deployment does not hide source code.
 
@@ -129,7 +129,7 @@ The Antenehe AI STUDIO application code is MIT licensed. Third-party models, dat
 
 
 
-## Final Video Editor — v0.13.2
+## Final Video Editor — v0.13.3
 
 - Built into Post-production as a separate Final Video Editor view.
 - Uses [WebAV 1.2.8](https://github.com/WebAV-Tech/WebAV), MIT-licensed and based on browser WebCodecs. Its pinned modules load from esm.sh on first use; internet access is needed to load the SDK.
@@ -141,7 +141,7 @@ The Antenehe AI STUDIO application code is MIT licensed. Third-party models, dat
 - Advanced colour grading, multicam, keyframe automation, proxies and professional VFX remain outside this lightweight browser editor.
 
 
-## Kaggle Cinema Production — v0.13.2
+## Kaggle Cinema Production — v0.13.3
 
 The optional Kaggle workflow moves batch video generation off the Android phone and into the user's own Kaggle Notebook session. It uses **LTX-Video 2B 0.9.8 Distilled**, a separate earlier model generation; it is not the LTX-2.5 hosted engine.
 

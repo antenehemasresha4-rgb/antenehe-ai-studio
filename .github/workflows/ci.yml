@@ -60,7 +60,6 @@ jobs:
           test -s dist/video-editor.js
           test -s dist/kaggle-bridge.js
           test ! -e dist/workflows
-          test -s functions/api/movie-ai.js
           test -s src/worker.js
           test -s src/github-source-proxy.js
           test -s wrangler.proxy.jsonc

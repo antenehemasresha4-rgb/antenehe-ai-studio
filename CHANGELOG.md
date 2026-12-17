@@ -2,6 +2,18 @@
 
 All notable changes to Antenehe AI STUDIO are documented here.
 
+## [0.13.3] - 2026-12-17
+
+### Fixed
+- Align the model registry with the active hosted Gemma 4 E4B, OmniVoice Amharic and LTX-2.5 providers, and clearly separate optional Wan2.1 local inference and the non-commercial MMS-TTS fallback.
+- Match the Media Lab label to its active LTX-2.5 provider and replace obsolete Cloudflare Access troubleshooting text with the current Supabase AI endpoint.
+- Add checked-in Supabase Edge Function configuration so guest-capable functions retain custom server-side authentication behavior on future CLI deployments.
+- Remove unused Netlify and duplicate Cloudflare Access AI proxy code, tests and deployment configuration.
+- Rotate the PWA cache to v26 and align the visible app, core and package version at 0.13.3.
+
+### Validation boundary
+- Automated CI verifies the code, PWA, responsive browser workflows and provider contracts. It does not prove hosted GPU inference, Amharic pronunciation quality, or a feature-length final MP4.
+
 ## [0.12.1] - 2026-12-13
 
 ### Changed

@@ -188,7 +188,7 @@ export function renderMovieStudio(language = "am", project = {}) {
       <section class="panel"><div class="panel-head"><h2>4. ${am ? "የምስል፣ ድምፅና ቪዲዮ መሣሪያዎች" : "Image, voice and video tools"}</h2></div>
       <p>${am ? "የImage፣ Voice እና Sound መሳሪያዎች ከተዋቀሩ የርቀት AI አገልግሎቶች ጋር ይሰራሉ። አስፈላጊው ጽሑፍና ፋይል ብቻ ይላካል፤ ሚስጥራዊ የደንበኛ ውሂብን ያለ ፈቃድ አትላክ።" : "Image, voice and sound tools use configured remote AI services. Only the required prompts and media are sent; do not submit confidential client material without permission."}</p>
       <div class="list">
-        <div class="list-row"><div><strong>AI Media Lab · FLUX / Wan2.2</strong><small>${am ? "በዚህ App ውስጥ የሚገናኝ image generation እና image-to-video" : "Integrated image generation and image-to-video inside this app"}</small></div><button class="button button-small button-ghost" id="movieOpenMedia">${am ? "ክፈት" : "Open"}</button></div>
+        <div class="list-row"><div><strong>AI Media Lab · FLUX / LTX-2.5</strong><small>${am ? "በዚህ App ውስጥ የሚገናኝ image generation እና image-to-video" : "Integrated image generation and image-to-video inside this app"}</small></div><button class="button button-small button-ghost" id="movieOpenMedia">${am ? "ክፈት" : "Open"}</button></div>
         <div class="list-row"><div><strong>Amharic Voice-over · OmniVoice specialist (in-app Audio Studio)</strong><small>${am ? "OmniVoice Amharic Specialist በAudio Studio ውስጥ ይሠራል፤ ድምፁን ፈትሽ" : "Integrated OmniVoice Amharic specialist; review pronunciation and quality"}</small></div><a class="button button-small button-ghost" href="https://huggingface.co/spaces/Professor/epfl-light-tts-comparison" target="_blank" rel="noopener noreferrer">${am ? "የሞዴል መረጃ ↗" : "Technical details ↗"}</a></div>
         <div class="list-row"><div><strong>Sound Effects · MOSS v2 (in-app Audio Studio)</strong><small>${am ? "MOSS SoundEffect በAudio Studio ውስጥ እስከ 30 ሰከንድ ያመነጫል" : "Integrated MOSS v2 ambient and Foley sound generation; up to 30 seconds"}</small></div><a class="button button-small button-ghost" href="https://huggingface.co/spaces/OpenMOSS-Team/MOSS-SoundEffect-v2.0" target="_blank" rel="noopener noreferrer">${am ? "ክፈት ↗" : "Open ↗"}</a></div>
       </div>
@@ -303,7 +303,7 @@ export function bindMovieStudio(root, { language = "am", project, onChange = () 
       setStatus((language === "am" ? "AI ጽሑፍ ተፈጥሯል · " : "AI text generated · ") + (data.model || "Gemma 4 E4B"), "good");
       toast(language === "am" ? "የAI ምላሽ መጥቷል።" : "AI response received.");
     } catch (error) {
-      const reason = error instanceof TypeError ? (language === "am" ? "የHosting Function አልተገኘም ወይም የNetwork ችግር አለ። Private preview እና Access ፈትሽ።" : "The selected hosting function is unavailable or there is a network problem. Check the private preview and its access policy.") : error.message;
+      const reason = error instanceof TypeError ? (language === "am" ? "የSupabase AI የጽሑፍ አገልግሎት ወይም Internet ግንኙነት አልተገናኘም።" : "The Supabase AI writing service or network connection is unavailable.") : error.message;
       setStatus(reason + (language === "am" ? " የPrompt fallback በመጠቀም ለመቀጠል 'Prompt አዘጋጅ' ተጠቀም።" : " Use Build prompt only to continue with another model."), "danger");
     } finally {
       generate.disabled = false;

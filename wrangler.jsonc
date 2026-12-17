@@ -11,6 +11,4 @@
     "binding": "ASSETS",
     "run_worker_first": ["/api/*"]
   },
-  "vars": { "APP_MODE": "production-disabled" },
-  "previews": { "vars": { "APP_MODE": "private-preview" } }
 }
