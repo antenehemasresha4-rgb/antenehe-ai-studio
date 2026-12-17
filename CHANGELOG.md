@@ -22,7 +22,9 @@ All notable changes to Antenehe AI STUDIO are documented here.
 - Rotate PWA cache to v27 and align app/package/core version at 0.13.4.
 
 ### Validation boundary
-- CI validates code, structured storyboard import, notebook JSON/Python syntax and responsive application flows. A separate synthetic FFmpeg test confirms H.264/AAC assembly and Ethiopic subtitle burn-in. These checks do not run LTX-2.5 or OmniVoice inference, execute the Kaggle notebook on a real GPU, certify voice quality/lip-sync or prove a complete feature-length MP4.
+- Exact draft head `d4d2693dab6f3db5f025f0877663e300be66ae48` passed 172/172 automated tests, responsive browser QA, provider API-contract checks, Kaggle notebook validation, Worker dry-runs and packaging.
+- A separate live official LTX-2.5 ZeroGPU smoke request returned a 49-frame / 2.04-second MP4 result from a public test image. This was not a reviewed project scene or feature-film output.
+- A synthetic FFmpeg test confirms H.264/AAC assembly and Ethiopic subtitle burn-in. CI and these smoke tests do not certify Amharic voice quality, real Kaggle GPU execution, Android-device export, frame-accurate lip-sync or a complete 15-minute film.
 
 ## [0.13.3] - 2026-12-17
 
