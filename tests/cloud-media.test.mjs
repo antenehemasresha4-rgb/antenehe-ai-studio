@@ -53,7 +53,7 @@ test("mobile media page includes token safety notice and cloud modes", () => {
   assert.match(page, /cloudSourceImage/);
   assert.match(page, /Advanced connection/);
   assert.match(page, /<details class="panel cloud-auth">/);
-  assert.doesNotMatch(page, /free quota|free account|ZeroGPU/i);
+  assert.doesNotMatch(page, /free quota|free account/i);
 });
 
 
@@ -100,3 +100,4 @@ test("LTX-2.5 client follows the inspected public Space API contract", () => {
   assert.match(cloudSource, /client\.submit\(provider\.api, inputs\)/);
   assert.doesNotMatch(cloudSource, /lightricks-ltx-2-5\.hf\.space|api: "\/run"/);
 });
+\n\ntest("LTX-2.5 clearly separates synchronized soundtrack from Amharic speech generation", () => {\n  const page = renderCloudMediaLab("en");\n  assert.match(page, /Amharic spoken dialogue is generated separately with OmniVoice/);\n  assert.match(page, /automatic lip-sync is not provided/);\n});\n

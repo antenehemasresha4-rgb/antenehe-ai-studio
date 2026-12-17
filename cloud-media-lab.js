@@ -112,8 +112,8 @@ export async function loadGradioClient() {
 function providerText(mode, lang) {
   if (mode === "video") {
     return lang === "am"
-      ? "LTX-2.5 Distilled · 22B፣ 2-stage latent upscaling፣ 24 FPS፣ ከቪዲዮ ጋር የተመሳሰለ ድምፅ። Text-to-video እና image-to-video።"
-      : "LTX-2.5 Distilled · 22B two-stage latent upscaling, native 24 FPS and synchronized audio. Text-to-video and image-to-video.";
+      ? "LTX-2.5 Distilled · 22B፣ 2-stage latent upscaling፣ 24 FPS፣ ከቪዲዮ ጋር የተመሳሰለ ድምፅ። Text-to-video እና image-to-video። የአማርኛ ንግግር በAudio Studio OmniVoice በተለየ ይመነጫል፤ በራሱ lip-sync አያደርግም።"
+      : "LTX-2.5 Distilled · 22B two-stage latent upscaling, native 24 FPS and synchronized audio. Text-to-video and image-to-video. Amharic spoken dialogue is generated separately with OmniVoice in Audio Studio; automatic lip-sync is not provided.";
   }
   return lang === "am"
     ? "FLUX.1 Schnell · ከጽሑፍ ወደ ምስል። 1024×1024 በ4 steps ይጀምራል።"
@@ -142,7 +142,7 @@ export function renderCloudMediaLab(lang = "am", project = {}) {
         <a class="button button-ghost" href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener noreferrer">${am ? "Token አስተዳድር" : "Manage token"} ↗</a>
         <button class="button button-ghost" id="cloudForgetToken">${am ? "Token አጥፋ" : "Clear token"}</button>
       </div>
-      <p id="cloudConnectionInfo" class="muted">${am ? "LTX-2.5 ያለ token ሊሞከር ይችላል፤ optional read-only token የAccount ግንኙነትን ሊያሻሽል ይችላል። FLUX ያለ token ይሰራል።" : "LTX-2.5 needs a read-only token to use your account quota; FLUX can be tried without one."}</p>
+      <p id="cloudConnectionInfo" class="muted">${am ? "LTX-2.5 ያለ token ሊሞከር ይችላል፤ optional read-only token የAccount ግንኙነትን ሊያሻሽል ይችላል። FLUX ያለ token ይሰራል።" : "LTX-2.5 can be tried without a token; an optional read-only token may associate requests with your account. FLUX can also be tried anonymously."}</p>
     </details>
     <div class="grid grid-2 cloud-model-grid">
       <section class="panel">
