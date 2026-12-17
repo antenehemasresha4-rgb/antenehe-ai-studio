@@ -131,6 +131,7 @@ export function renderCloudMediaLab(lang = "am", project = {}) {
     <div class="notice info"><strong>${am ? "Cloud processing:" : "Cloud processing:"}</strong>
       ${am ? "የምታስገባው prompt እና የምትጭነው ምስል ለማመንጨት ወደ ተዋቀረው የርቀት አገልግሎት ይላካሉ። የፊልም ፕሮጀክትህ ዳታቤዝ አይላክም።" : "Your prompt and any uploaded image are sent to the configured remote generation service. Your studio project database is not uploaded."}
     </div>
+    <div class="notice info">${am ? "LTX-2.5 የተመሳሰለ soundtrack ያመነጫል፤ የአማርኛ ንግግርና narration ግን በAudio Studio OmniVoice በተለየ ይመነጫል። Automatic lip-sync አይደገፍም።" : "LTX-2.5 returns a synchronized soundtrack, but spoken Amharic dialogue must be generated separately in Audio Studio with OmniVoice. Automatic lip-sync is not included."}</div>
     <details class="panel cloud-auth">
       <summary class="panel-head" style="cursor:pointer;list-style:none"><h2>Advanced connection</h2><span id="cloudConnectionBadge" class="tag warn">${am ? "አልተገናኘም" : "Not connected"}</span></summary>
       <div class="field"><label for="cloudToken">${am ? "Hugging Face access token (read-only)" : "Hugging Face access token (read-only)"}</label>
