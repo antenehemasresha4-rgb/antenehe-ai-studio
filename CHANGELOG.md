@@ -13,7 +13,7 @@ All notable changes to Antenehe AI STUDIO are documented here.
 - Align PWA shell, asset URLs and service-worker registration at cache v32; bump package/core/displayed version to 0.14.3.
 - Make the Final Video Editor automatically center-crop landscape clips into the 9:16 portrait canvas, while preserving full-frame contain behavior for 16:9 landscape exports.
 - Reduce the empty Movie Creator output panel height on mobile and keep long generated text scrollable instead of consuming most of the screen.
-- Rotate PWA shell and registration cache identity to v33 after the UI update.
+- Rotate PWA shell and registration cache identity to v34 after the workflow note update.
 - Update model registry, provider contract smoke tests, responsive QA and documentation for the new free-first video path.
 - Deploy and verify Supabase Edge Functions `studio-quota` v6 and `studio-generate` v12; quota v6 remains backward-compatible with the existing production v0.13.5 request shape.
 
