@@ -106,7 +106,7 @@ test("Kaggle Film Factory consumes the Studio render plan and protects resumable
   assert.match(source, /renderPlanReady/);
   assert.match(source, /fingerprint/);
   assert.match(source, /ENABLE_AMHARIC_TTS = True/);
-  assert.match(source, /OmniVoice\.from_pretrained/);
+  assert.match(source, /load_amharic_tts/);
   assert.match(source, /Lab-et\/omnivoice-amharic/);
   assert.match(source, /voiceTimeline/);
   assert.match(source, /ttsLicense/);
