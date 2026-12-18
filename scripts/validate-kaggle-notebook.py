@@ -28,7 +28,7 @@ for marker in (
     "render-plan.csv", "renderPlanReady", "fingerprint", ", hashlib", "hashlib.sha256",
     "ENABLE_AMHARIC_TTS = True", "load_amharic_tts", "gabar-tech/chatterbox-amharic",
     "TTS_MODEL_REVISION = \"ddaf3dfe40a094d725f28a45132713a68c23849f\"",
-    "TTS_BASE_MODEL_REVISION = \"5bb1f6ee58e50c3b8d408bc82a6d3740c2db6e18\"",
+    "TTS_BASE_REVISION = \"5bb1f6ee58e50c3b8d408bc82a6d3740c2db6e18\"",
     "chatterbox-tts @ git+https://github.com/resemble-ai/chatterbox@5de7a54aa4e5e2baadb0182dde554908b48b85c2",
     "voiceTimeline", "ttsLicense",
     "Character identity and wardrobe continuity", "voice_lines = []", "MAX_SHOTS == 0 and not voice_lines",
