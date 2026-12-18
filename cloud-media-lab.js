@@ -196,8 +196,8 @@ export function renderCloudMediaLab(language = "am", project = {}) {
       </div>
       <div class="media-license" id="cloudLtxTermsWrap" hidden>
         <label class="check-row"><input id="cloudLtxTerms" type="checkbox">
-          <span><strong>${am ? "የLTX-2.x የአጠቃቀም ፈቃድን አንብቤ ተቀብያለሁ።" : "I have reviewed and accept the LTX-2.x license."}</strong>
-            <small><a href="https://github.com/Lightricks/LTX-2/blob/main/LICENSE-2_x" target="_blank" rel="noopener noreferrer">${am ? "ፈቃዱን አንብብ" : "Read the license"} ↗</a> · <span>${am ? "ቪዲዮው የተመሳሰለ soundtrack ይይዛል፤ የአማርኛ ንግግር በAudio Studio በተለየ ይፈጠራል።" : "Video includes synchronized soundtrack; Amharic speech is generated separately in Audio Studio."}</span></small>
+          <span><strong>${am ? "የLTX-2.x የአጠቃቀም ፈቃድን አንብቤ ተቀብያለሁ።" : "I agree to the full LTX-2.x Community License, including Attachment A and all use restrictions."}</strong>
+            <small><a id="cloudLtxTokenLink" href="#cloudToken">${am ? "የHugging Face read token (አማራጭ)" : "Optional Hugging Face read token"}</a> · <a href="https://github.com/Lightricks/LTX-2/blob/main/LICENSE-2_x" target="_blank" rel="noopener noreferrer">${am ? "ፈቃዱን አንብብ" : "Read the license"} ↗</a> · <span>${am ? "ቪዲዮው የተመሳሰለ soundtrack ይይዛል፤ የአማርኛ ንግግር በAudio Studio በተለየ ይፈጠራል።" : "Video includes synchronized soundtrack; Amharic speech is generated separately in Audio Studio."}</span></small>
           </span>
         </label>
       </div>
