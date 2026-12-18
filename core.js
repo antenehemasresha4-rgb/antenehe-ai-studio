@@ -21,15 +21,22 @@ export const MODEL_CATALOG = {
     }
   ],
   video: {
-    id:"Lightricks/LTX-2.5",
-    license:"LTX-2.x Community License",
-    vram:"Hosted Hugging Face ZeroGPU xlarge inference; provider quota and queue apply",
-    status:"active hosted generator for short clips; feature-length films require unique shot coverage and editing",
+    id:"SJTU-DENG-Lab/WaveForcing-1.3B",
+    space:"hugging-apps/wave-forcing",
+    license:"Apache-2.0",
+    vram:"Shared Hugging Face ZeroGPU A10G; 4-step/5-step distilled 1.3B model",
+    status:"default hosted text-to-video engine; 832×480, 16 FPS, 3.75–12 second clips; queue/quota varies; no soundtrack",
+    highQualityAlternative:{
+      id:"Lightricks/LTX-2.5",
+      license:"LTX-2.x Community License",
+      vram:"Hosted Hugging Face ZeroGPU xlarge; uses more shared quota",
+      status:"optional 22B text/image-to-video with synchronized soundtrack and native 24 FPS"
+    },
     localFallback:{
-      id:"Wan-AI/Wan2.1-T2V-1.3B",
+      id:"Wan-AI/Wan2.1-T2V-1.3B-Diffusers",
       license:"Apache-2.0",
       vram:"8.19 GB VRAM (model card)",
-      status:"optional local GPU workflow; not the active hosted engine"
+      status:"Kaggle free-GPU Film Factory workflow; text-to-video, then Chatterbox Amharic narration and FFmpeg assembly"
     }
   }
 };
