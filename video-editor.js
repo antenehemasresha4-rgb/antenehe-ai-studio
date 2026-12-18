@@ -44,6 +44,13 @@ export function normalizeVideoEdit(value) {
     })): []
   };
 }
+export function fitMediaRect(mediaWidth,mediaHeight,canvasWidth,canvasHeight,fitMode="contain") {
+  const mw=Math.max(1,Number(mediaWidth)||1),mh=Math.max(1,Number(mediaHeight)||1);
+  const cw=Math.max(1,Number(canvasWidth)||1),ch=Math.max(1,Number(canvasHeight)||1);
+  const scale=fitMode==="cover"?Math.max(cw/mw,ch/mh):Math.min(cw/mw,ch/mh);
+  const width=mw*scale,height=mh*scale;
+  return {x:(cw-width)/2,y:(ch-height)/2,width,height};
+}
 export function getTimelineDuration(assets=[]) {
   return assets.reduce((max,a)=>Math.max(max,(Number(a.offset)||0)+(Number(a.duration)||0)),0);
 }
@@ -201,8 +208,9 @@ async function addSprite(asset){
   await sprite.ready;sprite.time.offset=asset.offset*1e6;sprite.time.duration=asset.duration*1e6;
   sprite.zIndex=asset.track==="audio"?0:asset.track==="text"?20:5;
   if(asset.kind!=="audio"){
-    const meta=clip.meta,scale=Math.min(editor.settings.width/meta.width,editor.settings.height/meta.height),w=meta.width*scale,h=meta.height*scale;
-    sprite.rect.w=w;sprite.rect.h=h;sprite.rect.x=(editor.settings.width-w)/2;sprite.rect.y=(editor.settings.height-h)/2;
+    const meta=clip.meta,fitMode=editor.settings.height>editor.settings.width?"cover":"contain";
+    const rect=fitMediaRect(meta.width,meta.height,editor.settings.width,editor.settings.height,fitMode);
+    sprite.rect.w=rect.width;sprite.rect.h=rect.height;sprite.rect.x=rect.x;sprite.rect.y=rect.y;
   }
   await editor.canvas.addSprite(sprite);editor.sprites.set(asset.id,sprite);
 }
