@@ -63,9 +63,9 @@ test("offline banner is explicit that AI generation still requires connectivity"
 });
 
 test("service worker precaches all first-party modules required to open the studio offline", () => {
-  assert.match(sw, /antenehe-studio-shell-v31/);
-  assert.match(sw, /styles\.css\?v=20261218-waveforging-v31/);
-  assert.match(sw, /app\.js\?v=20261218-waveforging-v31/);
+  assert.match(sw, /antenehe-studio-shell-v32/);
+  assert.match(sw, /styles\.css\?v=20261218-portrait-crop-v32/);
+  assert.match(sw, /app\.js\?v=20261218-portrait-crop-v32/);
   for (const asset of [
     "./index.html", "./manifest.json", "./studio-auth.js", "./core.js",
     "./cloud-media-lab.js", "./movie-studio.js", "./audio-studio.js",
