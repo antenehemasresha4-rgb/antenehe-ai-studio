@@ -348,8 +348,8 @@ export function renderMovieStudio(language = "am", project = {}) {
       <p>${am ? "ከታሪክ ሀሳብ እስከ screenplay፣ characters፣ scenes፣ storyboard እና cinematic prompts ድረስ በአንድ የሥራ ቦታ ላይ ስራ።" : "Develop a film from concept to screenplay, characters, scenes, storyboards and cinematic prompts in one workspace."}</p></div>
       <div class="head-actions"><span class="tag info">AI WRITING ENGINE</span><span class="tag good">Amharic / English</span></div>
     </div>
-    <div class="notice info"><strong>${am ? "የAI ጽሑፍ ሞዴል" : "AI writing engine"}:</strong>
-      ${am ? "የAI ጽሑፍ ሞዴሉ በአማርኛና በእንግሊዝኛ የፊልም ልማት ይደግፋል። የርቀት አገልግሎቱ በብዛት ጊዜ ወረፋ ሊኖረው ወይም ለጊዜው ሊቋረጥ ይችላል። ካልተገናኘ Build Prompt ተጠቅመህ ሥራህን ቀጥል።" : "The writing engine supports Amharic and English film development. Remote service capacity can vary and requests may queue or temporarily fail. Use Build prompt only as a manual fallback."}
+    <div class="notice info"><strong>${am ? "የሥራ ፍሰት" : "Production workflow"}:</strong>
+      ${am ? "ታሪክ/Screenplay → WaveForcing ቪዲዮ ክሊፖች → የአማርኛ ድምፅና Sound FX → Final Video Editor። WaveForcing ቪዲዮዎች ድምፅ የላቸውም፤ ሙሉ ፊልም ለማውጣት ብዙ shots ማመንጨት፣ ማዋሃድና መመርመር ያስፈልጋል። Free provider quota/queue ሊገድብ ይችላል።" : "Story/screenplay → WaveForcing video clips → Amharic narration and sound FX → Final Video Editor. WaveForcing clips are silent; a finished film needs multiple shots, editing and review. Free provider queues/quotas apply."}
     </div>
     <section class="panel">
       <div class="panel-head"><h2>1. ${am ? "የፊልም ሀሳብና ተግባር" : "Film brief and task"}</h2>
