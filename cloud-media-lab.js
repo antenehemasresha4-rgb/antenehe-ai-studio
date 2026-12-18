@@ -277,7 +277,7 @@ export function renderCloudMediaLab(language = "am", project = {}) {
     <details class="panel cloud-reference">
       <summary class="cloud-details-summary">${am ? "ስለ ሞዴሎች፣ ግላዊነት እና የአጠቃቀም ገደቦች" : "About models, privacy and usage limits"}</summary>
       <p>${am ? "Prompt እና የምትጭነው reference image ለማመንጨት ወደ የርቀት አገልግሎት ይላካሉ፤ የStudio project database ግን አይላክም።" : "Your prompt and uploaded reference image are sent to the remote service for generation; your Studio project database is not uploaded."}</p>
-      <p>${am ? "LTX-2.5 የተመሳሰለ soundtrack ይፈጥራል። የአማርኛ ንግግር በAudio Studio OmniVoice በተለየ መፈጠር አለበት፤ automatic lip-sync አይደገፍም።" : "WaveForcing creates silent 832×480 clips; generate Amharic dialogue separately with the Chatterbox Amharic TTS workflow. LTX-2.5 is an optional higher-quota alternative with synchronized soundtrack. Automatic lip-sync is not included."}</p>
+      <p>${am ? "WaveForcing ዝምተኛ 832×480 ቪዲዮ ይፈጥራል። የአማርኛ ንግግር በChatterbox TTS በተለየ ይፈጠራል። LTX-2.5 አማራጭ ከፍተኛ ጥራትና soundtrack ያለው ሞዴል ነው፤ automatic lip-sync ግን አይደገፍም።" : "WaveForcing creates silent 832×480 clips; generate Amharic dialogue separately with the Chatterbox Amharic TTS workflow. LTX-2.5 is an optional higher-quota alternative with synchronized soundtrack. Automatic lip-sync is not included."}</p>
       <div class="grid grid-2">
         <div class="tool-card"><h3>FLUX.1 Schnell · Image</h3><p>Apache-2.0 model weights. Hosted Space: MIT wrapper. Capacity is provider-managed.</p><a href="https://huggingface.co/black-forest-labs/FLUX.1-schnell" target="_blank" rel="noopener noreferrer">Official model card ↗</a></div>
         <div class="tool-card"><h3>WaveForcing-1.3B · Video</h3><p>Apache-2.0 weights and Space code. 832×480, 16 FPS, 4/5-step distilled generation, 3.75–12-second text-to-video clips. Free shared ZeroGPU A10G capacity; queue/quota limits apply.</p><a href="https://huggingface.co/SJTU-DENG-Lab/WaveForcing-1.3B" target="_blank" rel="noopener noreferrer">Official weights ↗</a> · <a href="https://huggingface.co/spaces/hugging-apps/wave-forcing" target="_blank" rel="noopener noreferrer">Hosted Space ↗</a></div>
@@ -370,7 +370,7 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
       : (am ? "የመነሻ ምስል (አስፈላጊ)" : "Source image (required)");
     $("#cloudSourceImageHelp").textContent = isLtx
       ? (am ? "LTX-2.5 ጽሑፍ-ወደ-ቪዲዮ እና ምስል-ወደ-ቪዲዮ ይደግፋል። JPG/PNG/WebP፣ ከ10MB በታች።" : "LTX-2.5 supports text-to-video and image-to-video. JPG/PNG/WebP, under 10 MB.")
-      : (am ? "WaveForcing ጽሑፍ-ወደ-ቪዲዮ ብቻ ነው። 832×480 / 16 FPS፤ ለ9:16 በEditor crop አድርግ።" : "WaveForcing is text-to-video only at 832×480 / 16 FPS; crop to 9:16 in the Editor if needed. JPG/PNG/WebP, under 10 MB.");
+      : (am ? "WaveForcing ጽሑፍ-ወደ-ቪዲዮ ብቻ ነው። 832×480 / 16 FPS፤ ለ9:16 በEditor crop አድርግ።" : "WaveForcing is text-to-video only at 832×480 / 16 FPS; crop to 9:16 in the Editor if needed.");
     $("#cloudVideoEngineInfo").textContent = providerText("video", language, videoEngine.value);
     const duration = $("#cloudDuration");
     const previousDuration = duration.value;
@@ -383,7 +383,6 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
     const fiveSeconds = $("#cloudDuration option[value='5']");
     fiveSeconds.hidden = !isLtx;
     $("#cloudAutoLengthWrap").hidden = !isVideo || !isLtx;
-    if (!isLtx && Number($("#cloudDuration").value) > 4) $("#cloudDuration").value = "2";
     $("#cloudLtxTermsWrap").hidden = !isVideo || !isLtx;
     $("#cloudConnectionBadge").textContent = am ? "ሞዴል ይምረጡ" : "Select a model";
     $("#cloudConnectionBadge").className = "tag warn";
