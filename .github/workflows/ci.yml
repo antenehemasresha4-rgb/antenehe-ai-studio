@@ -31,6 +31,18 @@ jobs:
         run: npm run test:browser
       - name: Verify public AI provider API contracts without inference
         run: npm run test:providers
+      - name: Run live Amharic AI acceptance test
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[live-acceptance]')
+        timeout-minutes: 8
+        run: node scripts/live-acceptance-smoke.mjs
+      - name: Upload live Amharic acceptance artifacts
+        if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[live-acceptance]')
+        uses: actions/upload-artifact@v4
+        with:
+          name: Antenehe-AI-STUDIO-live-Amharic-film-acceptance
+          path: qa-artifacts/live-acceptance/
+          if-no-files-found: warn
+          retention-days: 14
       - name: Upload responsive browser screenshots
         if: always()
         uses: actions/upload-artifact@v4
