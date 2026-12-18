@@ -1,5 +1,5 @@
 import { getHuggingFaceToken, setHuggingFaceToken, loadGradioClient, waitForGradioJob } from "./cloud-media-lab.js";
-import { reserveStudioUsage } from "./studio-auth.js";
+import { reserveStudioUsage, releaseStudioUsage } from "./studio-auth.js";
 
 const VOICE_SPACE = "Professor/epfl-light-tts-comparison";
 const VOICE_HOST = "https://professor-epfl-light-tts-comparison.hf.space";
@@ -350,6 +350,7 @@ export function bindAudioStudio(root, { language = "am", project = {}, toast = (
     }
     voiceGenerate.disabled = true;
     setStatus(voiceStatus, am ? "የAccount እና quota በማረጋገጥ ላይ..." : "Checking account and daily quota...");
+    let quotaReserved = false;
     try {
       const quota = await reserveStudioUsage("voice");
       if (!quota?.allowed) {
@@ -357,6 +358,7 @@ export function bindAudioStudio(root, { language = "am", project = {}, toast = (
           ? (am ? "Voice generation ለመጠቀም Account ፍጠር ወይም Sign in አድርግ።" : "Create an account or sign in before voice generation.")
           : (am ? "የዛሬ የVoice አጠቃቀም ገደብ ደርሷል።" : "Your daily voice usage allowance has been reached."));
       }
+      quotaReserved = true;
       setStatus(voiceStatus, am ? "OmniVoice Space ጋር በመገናኘት ላይ..." : "Connecting to the OmniVoice Space...");
       const currentToken = getToken();
       const client = await getClient(VOICE_SPACE, currentToken);
@@ -373,6 +375,7 @@ export function bindAudioStudio(root, { language = "am", project = {}, toast = (
       const result = await waitForJob(job, voiceStatus, am ? "ድምፅ በመፍጠር ላይ · " : "Generating voice · ", 600);
       const payload = findAudioPayload(result?.data?.[0]);
       if (!payload) throw new Error("The TTS Space returned no downloadable audio file.");
+      quotaReserved = false;
       showAudio(voiceOutput, payload, VOICE_HOST, "antenehe-amharic-voice.wav");
       try {
         const saved = await saveAudioToEditor(payload, VOICE_HOST, "antenehe-amharic-voice.wav");
@@ -386,8 +389,17 @@ export function bindAudioStudio(root, { language = "am", project = {}, toast = (
       }
       toast(am ? "የአማርኛ voice-over ተዘጋጅቷል።" : "Amharic voice-over is ready.");
     } catch (err) {
-      setStatus(voiceStatus, err.message || String(err), "danger");
-      toast(err.message || "Voice generation failed.");
+      let message = err.message || String(err);
+      if (quotaReserved) {
+        try {
+          await releaseStudioUsage("voice");
+          message += am ? " የVoice quota ተመልሷል።" : " Voice usage was restored.";
+        } catch {
+          message += am ? " Quota መመለሱን ማረጋገጥ አልተቻለም፤ Account ውስጥ ፈትሽ።" : " Could not verify quota restoration; check Account usage.";
+        }
+      }
+      setStatus(voiceStatus, message, "danger");
+      toast(message);
     } finally {
       voiceGenerate.disabled = false;
     }
@@ -399,6 +411,7 @@ export function bindAudioStudio(root, { language = "am", project = {}, toast = (
     if (error) { setStatus(sfxStatus, error, "danger"); sfxPrompt.focus(); return; }
     sfxGenerate.disabled = true;
     setStatus(sfxStatus, am ? "የAccount እና quota በማረጋገጥ ላይ..." : "Checking account and daily quota...");
+    let quotaReserved = false;
     try {
       const quota = await reserveStudioUsage("sfx");
       if (!quota?.allowed) {
@@ -406,6 +419,7 @@ export function bindAudioStudio(root, { language = "am", project = {}, toast = (
           ? (am ? "Sound FX generation ለመጠቀም Account ፍጠር ወይም Sign in አድርግ።" : "Create an account or sign in before sound generation.")
           : (am ? "የዛሬ የSound FX አጠቃቀም ገደብ ደርሷል።" : "Your daily sound-effect usage allowance has been reached."));
       }
+      quotaReserved = true;
       setStatus(sfxStatus, am ? "MOSS SoundEffect Space ጋር በመገናኘት ላይ..." : "Connecting to MOSS SoundEffect...");
       const currentToken = getToken();
       const client = await getClient(SFX_SPACE, currentToken);
@@ -415,6 +429,7 @@ export function bindAudioStudio(root, { language = "am", project = {}, toast = (
       const result = await waitForJob(job, sfxStatus, am ? "Sound FX በመፍጠር ላይ · " : "Generating sound effect · ", 600);
       const payload = findAudioPayload(result?.data?.[0]);
       if (!payload) throw new Error("The sound-effect Space returned no downloadable audio file.");
+      quotaReserved = false;
       showAudio(sfxOutput, payload, SFX_HOST, "antenehe-sound-effect.wav");
       let saved = false;
       try {
@@ -429,8 +444,17 @@ export function bindAudioStudio(root, { language = "am", project = {}, toast = (
         : (am ? "Sound FX ተፈጥሯል። አውርደህ አስቀምጥ።" : "Sound effect generated. Download it to keep a copy.")), "good");
       toast(am ? "Sound FX ተፈጥሯል።" : "Sound effect generated.");
     } catch (err) {
-      setStatus(sfxStatus, err.message || String(err), "danger");
-      toast(err.message || "Sound effect generation failed.");
+      let message = err.message || String(err);
+      if (quotaReserved) {
+        try {
+          await releaseStudioUsage("sfx");
+          message += am ? " የSound FX quota ተመልሷል።" : " Sound-effect usage was restored.";
+        } catch {
+          message += am ? " Quota መመለሱን ማረጋገጥ አልተቻለም፤ Account ውስጥ ፈትሽ።" : " Could not verify quota restoration; check Account usage.";
+        }
+      }
+      setStatus(sfxStatus, message, "danger");
+      toast(message);
     } finally {
       sfxGenerate.disabled = false;
     }
