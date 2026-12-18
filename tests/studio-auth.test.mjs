@@ -7,6 +7,7 @@ const authSource = await readFile(new URL("../studio-auth.js", import.meta.url),
 const quotaSource = await readFile(new URL("../supabase/functions/studio-quota/index.ts", import.meta.url), "utf8");
 const generateSource = await readFile(new URL("../supabase/functions/studio-generate/index.ts", import.meta.url), "utf8");
 const generationCoreSource = await readFile(new URL("../supabase/functions/studio-generate/generation-core.js", import.meta.url), "utf8");
+const migrationSource = await readFile(new URL("../supabase/migrations/20261212220000_studio_access.sql", import.meta.url), "utf8");
 
 test("browser does not execute privileged quota RPCs directly", () => {
   assert.ok(authSource.includes('body: JSON.stringify(action === "status" ? { action: "status" } : { action, feature })'));
@@ -53,10 +54,18 @@ test("text generation verifies identity and consumes quota server-side", () => {
   assert.doesNotMatch(generateSource, /kenken999-gemma-4-e4b-it-gm/);
 });
 
-test("privileged owner/status APIs are not exposed to authenticated clients", async () => {
-  // This migration is recorded in Supabase. The source guard prevents a
-  // future UI refactor from reintroducing direct SECURITY DEFINER RPC calls.
-  assert.doesNotMatch(authSource, /consume_my_ai_quota|get_my_studio_status/);
+test("legacy auth.uid quota RPCs are revoked from every API role", () => {
+  assert.doesNotMatch(authSource, /consume_my_ai_quota|get_my_studio_status|release_my_ai_quota/);
+  const sql = migrationSource.toLowerCase();
+  for (const signature of [
+    "public.get_my_studio_status()",
+    "public.consume_my_ai_quota(text)",
+    "public.release_my_ai_quota(text)"
+  ]) {
+    assert.ok(sql.includes("revoke all on function " + signature + " from public,anon,authenticated,service_role;"),
+      "legacy RPC must be inaccessible: " + signature);
+  }
+  assert.doesNotMatch(sql, /grant execute on function public\.(get_my_studio_status|consume_my_ai_quota|release_my_ai_quota)/);
 });
 
 test("text generation accepts standard Authorization bearer spacing", () => {
