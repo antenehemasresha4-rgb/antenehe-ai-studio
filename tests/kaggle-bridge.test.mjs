@@ -107,7 +107,7 @@ test("Kaggle Film Factory consumes the Studio render plan and protects resumable
   assert.match(source, /fingerprint/);
   assert.match(source, /ENABLE_AMHARIC_TTS = True/);
   assert.match(source, /load_amharic_tts/);
-  assert.match(source, /Lab-et\/omnivoice-amharic/);
+  assert.match(source, /gabar-tech\/chatterbox-amharic/);
   assert.match(source, /voiceTimeline/);
   assert.match(source, /ttsLicense/);\n  assert.match(source, /TTS-ATTRIBUTION\\.md/);\n  assert.match(source, /CC-BY-SA-4\\.0/);
   assert.match(source, /Character identity and wardrobe continuity/);
@@ -115,7 +115,7 @@ test("Kaggle Film Factory consumes the Studio render plan and protects resumable
   assert.match(source, /not frame-accurate lip-synced/);
   assert.match(source, /voice_profiles/);
   assert.match(source, /VOICE_CLONING_CONSENT_CONFIRMED/);
-  assert.match(source, /audio_prompt_path=str\\(profile\\) if profile is not None else None/);
+  assert.match(source, /audio_prompt_path=str\(profile\) if profile is not None else None/);
   assert.match(source, /profile_duration < 10\.0/);
   assert.match(source, /BURN_AMHARIC_SUBTITLES = True/);
   assert.match(source, /NotoSansEthiopic-Regular\.ttf/);
