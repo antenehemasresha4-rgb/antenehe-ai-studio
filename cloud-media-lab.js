@@ -364,13 +364,13 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
     $("#cloudLtxControlsWrap").hidden = !isVideo || !isLtx;
     $("#cloudImageUploadWrap").hidden = !isVideo || !isLtx;
     sourceInput.disabled = !isVideo || !isLtx;
-    sourceInput.required = isVideo && !isLtx;
+    sourceInput.required = false;
     $("#cloudImageUploadWrap").querySelector("label").textContent = isLtx
       ? (am ? "የመነሻ ምስል (አማራጭ)" : "Source image (optional)")
       : (am ? "የመነሻ ምስል (አስፈላጊ)" : "Source image (required)");
     $("#cloudSourceImageHelp").textContent = isLtx
       ? (am ? "LTX-2.5 ጽሑፍ-ወደ-ቪዲዮ እና ምስል-ወደ-ቪዲዮ ይደግፋል። JPG/PNG/WebP፣ ከ10MB በታች።" : "LTX-2.5 supports text-to-video and image-to-video. JPG/PNG/WebP, under 10 MB.")
-      : (am ? "LTX-2.5 ምስል አማራጭ ነው። JPG/PNG/WebP፣ ከ10MB በታች።" : "A source image is optional for LTX-2.5. JPG/PNG/WebP, under 10 MB.");
+      : (am ? "WaveForcing ጽሑፍ-ወደ-ቪዲዮ ብቻ ነው። 832×480 / 16 FPS፤ ለ9:16 በEditor crop አድርግ።" : "WaveForcing is text-to-video only at 832×480 / 16 FPS; crop to 9:16 in the Editor if needed. JPG/PNG/WebP, under 10 MB.");
     $("#cloudVideoEngineInfo").textContent = providerText("video", language, videoEngine.value);
     const duration = $("#cloudDuration");
     const previousDuration = duration.value;
@@ -384,7 +384,7 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
     fiveSeconds.hidden = !isLtx;
     $("#cloudAutoLengthWrap").hidden = !isVideo || !isLtx;
     if (!isLtx && Number($("#cloudDuration").value) > 4) $("#cloudDuration").value = "2";
-    $("#cloudLtxTermsWrap").hidden = !isLtx;
+    $("#cloudLtxTermsWrap").hidden = !isVideo || !isLtx;
     $("#cloudConnectionBadge").textContent = am ? "ሞዴል ይምረጡ" : "Select a model";
     $("#cloudConnectionBadge").className = "tag warn";
   };
