@@ -217,7 +217,7 @@ try {
     assert.deepEqual(routeErrors, [], `View rendering / overflow at ${width}px`);
   }
 
-  // AI Media Lab: verify high-quality video model selection without spending inference quota.
+  // AI Media Lab: verify the free WaveForcing default and optional LTX path without inference.
   await page.setViewportSize({ width: 390, height: 844 });
   await page.locator('.nav-item[data-view="media"]').evaluate(element => element.click());
   await page.waitForSelector("#app #cloudMode");
@@ -225,34 +225,50 @@ try {
   await page.waitForFunction(() => !document.querySelector("#cloudVideoEngineWrap")?.hidden);
   results.videoGeneration = await page.evaluate(() => ({
     defaultEngine: document.querySelector("#cloudVideoEngine")?.value,
-    ltxApiLabel: document.querySelector("#cloudVideoEngineInfo")?.textContent || "",
+    modelInfo: document.querySelector("#cloudVideoEngineInfo")?.textContent || "",
+    duration: document.querySelector("#cloudDuration")?.value,
+    sourceDisabled: document.querySelector("#cloudSourceImage")?.disabled === true,
+    sourceRequired: document.querySelector("#cloudSourceImage")?.required === true,
+    ltxTermsHidden: document.querySelector("#cloudLtxTermsWrap")?.hidden === true
+  }));
+  assert.equal(results.videoGeneration.defaultEngine, "wave4");
+  assert.equal(results.videoGeneration.duration, "15");
+  assert.match(results.videoGeneration.modelInfo, /WaveForcing-1\.3B/);
+  assert.equal(results.videoGeneration.sourceDisabled, true);
+  assert.equal(results.videoGeneration.sourceRequired, false);
+  assert.equal(results.videoGeneration.ltxTermsHidden, true);
+
+  await page.locator("#cloudVideoEngine").selectOption("ltx25");
+  await page.waitForFunction(() => !document.querySelector("#cloudLtxTermsWrap")?.hidden);
+  results.videoGeneration.ltx = await page.evaluate(() => ({
     duration: document.querySelector("#cloudDuration")?.value,
     autoLengthToggle: Boolean(document.querySelector("#cloudAutoLength")),
     autoLengthWrapVisible: !document.querySelector("#cloudAutoLengthWrap")?.hidden,
     decoder: document.querySelector("#cloudLtxDecoder")?.value,
     promptEnhancerDefault: document.querySelector("#cloudLtxEnhance")?.checked === true,
     sourceOptional: document.querySelector("#cloudSourceImage")?.required === false,
+    sourceEnabled: document.querySelector("#cloudSourceImage")?.disabled === false,
     aspectSelectorVisible: !document.querySelector("#cloudVideoAspectWrap")?.hidden,
     termsRequired: Boolean(document.querySelector("#cloudLtxTerms")),
     termsAccepted: document.querySelector("#cloudLtxTerms")?.checked === true,
     hfTokenLinkVisible: !document.querySelector("#cloudLtxTokenLink")?.hidden
   }));
-  assert.equal(results.videoGeneration.defaultEngine, "ltx25");
-  assert.equal(results.videoGeneration.duration, "2");
-  assert.equal(results.videoGeneration.autoLengthToggle, true);
-  assert.equal(results.videoGeneration.autoLengthWrapVisible, true);
-  assert.equal(results.videoGeneration.decoder, "diffusion");
-  assert.equal(results.videoGeneration.promptEnhancerDefault, true);
-  assert.equal(results.videoGeneration.sourceOptional, true);
-  assert.equal(results.videoGeneration.aspectSelectorVisible, true);
-  assert.equal(results.videoGeneration.termsRequired, true);
-  assert.equal(results.videoGeneration.termsAccepted, false);
-  assert.equal(results.videoGeneration.hfTokenLinkVisible, true);
+  assert.equal(results.videoGeneration.ltx.duration, "2");
+  assert.equal(results.videoGeneration.ltx.autoLengthToggle, true);
+  assert.equal(results.videoGeneration.ltx.autoLengthWrapVisible, true);
+  assert.equal(results.videoGeneration.ltx.decoder, "diffusion");
+  assert.equal(results.videoGeneration.ltx.promptEnhancerDefault, true);
+  assert.equal(results.videoGeneration.ltx.sourceOptional, true);
+  assert.equal(results.videoGeneration.ltx.sourceEnabled, true);
+  assert.equal(results.videoGeneration.ltx.aspectSelectorVisible, true);
+  assert.equal(results.videoGeneration.ltx.termsRequired, true);
+  assert.equal(results.videoGeneration.ltx.termsAccepted, false);
+  assert.equal(results.videoGeneration.ltx.hfTokenLinkVisible, true);
   await page.locator("#cloudLtxTokenLink").click();
   results.videoGeneration.advancedTokenPanelOpens = await page.locator("#cloudToken").evaluate(node => node.closest("details")?.open === true);
   assert.equal(results.videoGeneration.advancedTokenPanelOpens, true, "LTX token link should open Advanced connection");
-  results.videoGeneration.ltxCanRunWithoutSourceImage = !(await page.locator("#cloudSourceImage").evaluate(node => node.required));
-  assert.equal(results.videoGeneration.ltxCanRunWithoutSourceImage, true);
+
+  await page.locator("#cloudVideoEngine").selectOption("wave4");
   // Browser-side Gradio connection verifies public Space CORS/config access; it does not submit inference.
   await page.locator("#cloudConnect").click();
   await page.waitForFunction(() => document.querySelector("#cloudConnectionBadge")?.classList.contains("good"), null, { timeout: 35000 });
