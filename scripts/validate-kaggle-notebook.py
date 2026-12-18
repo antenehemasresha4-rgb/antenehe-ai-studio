@@ -36,7 +36,7 @@ for marker in (
     "explicit_start = parse_timecode(line.get(", "shot_actual_durations", "video_duration = sum(shot_actual_durations)",
     "scene_cursors", "authored_timecode_used", "def format_srt_timecode(seconds):",
     "rendered_subtitles.srt", "subtitleFile", "adelay=", "amix=inputs=", "videoDurationSeconds",
-    "voice_profiles", "VOICE_CLONING_CONSENT_CONFIRMED", "audio_prompt_path=str(profile) if profile is not None else None", "profile_duration < 10.0", "CC-BY-SA-4.0", "TTS-ATTRIBUTION.md",
+    "voice_profiles", "VOICE_CLONING_CONSENT_CONFIRMED = False", "audio_prompt_path=str(profile) if profile is not None else None", "profile_duration < 10.0", "CC-BY-SA-4.0", "TTS-ATTRIBUTION.md", "Resemble PerTh watermark",
     "BURN_AMHARIC_SUBTITLES = True", "NotoSansEthiopic-Regular.ttf", "subtitlesBurnedIn", "not frame-accurate lip-synced", "antenehe-kaggle-result.zip"
 ):
     assert marker in factory_text, f"Current Film Factory missing: {marker}"
