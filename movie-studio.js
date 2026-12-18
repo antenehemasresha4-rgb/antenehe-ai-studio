@@ -378,7 +378,7 @@ export function renderMovieStudio(language = "am", project = {}) {
     <section class="panel">
       <div class="panel-head"><h2>2. ${am ? "የAI ውጤት / Prompt" : "AI output / prompt"}</h2><span id="movieStatusBadge" class="tag warn">${am ? "ዝግጁ" : "Ready"}</span></div>
       <div id="movieStatus" class="notice info" role="status" aria-live="polite">${am ? "የፊልም ተግባር ምረጥ፣ ሀሳብ ጻፍና Generate ተጫን።" : "Choose a task, write a brief and tap Generate."}</div>
-      <textarea id="movieOutput" class="movie-output" rows="18" spellcheck="true" placeholder="${am ? "የAI ውጤት እዚህ ይታያል..." : "AI output will appear here..."}"></textarea>
+      <textarea id="movieOutput" class="movie-output" rows="8" spellcheck="true" placeholder="${am ? "የAI ውጤት እዚህ ይታያል..." : "AI output will appear here..."}"></textarea>
       <div class="form-actions">
         <button class="button" id="movieSaveDraft" disabled>${am ? "Draft አስቀምጥ" : "Save as draft"}</button>
         <button class="button button-ghost" id="movieAppendScript" disabled>${am ? "ወደ Screenplay ጨምር" : "Append to screenplay"}</button>
