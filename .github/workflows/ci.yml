@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [main, feature/supabase-public-access, refactor/pwa-production-cleanup-v0-12-1]
   push:
-    branches: [main, feature/media-lab-v04, feature/platinum-film-studio-v1, feature/supabase-public-access, cloudflare-production-hold, refactor/production-audit-0-12, refactor/pwa-production-cleanup-v0-12-1, ux/simple-film-workflow-v0-13-0]
+    branches: [main, ux/smart-simple-studio-v0-14-0]
   workflow_dispatch:
 permissions:
   contents: read
@@ -87,9 +87,7 @@ jobs:
           test -s assets/app-icon-192.png
           test -s assets/app-icon-512.png
           test -s assets/apple-touch-icon.png
-          test -s kaggle/antenehe_media_lab.ipynb
           test -s kaggle/antenehe_film_factory.ipynb
-          test -s kaggle/antenehe_cinema_production.ipynb
           echo "Static app assets verified."
 
       - name: Verify Cloudflare Worker configurations and safe hold build
