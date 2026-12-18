@@ -20,6 +20,7 @@ const HF_TOKEN = String(process.env.HF_TOKEN || "").trim();
 const AMHARIC_CONCEPT_MARKER = "AMHARIC_CONCEPT:";
 const AMHARIC_NARRATION_MARKER = "AMHARIC_NARRATION:";
 const ENGLISH_VIDEO_PROMPT_MARKER = "ENGLISH_VIDEO_PROMPT:";
+const OMNIVOICE_QA_LICENSE_NOTICE = "Non-commercial QA only: upstream k2-fsa/OmniVoice base is CC-BY-NC-4.0; commercial use is not cleared.";
 
 function log(event, data = {}) {
   console.log(JSON.stringify({ event, ...data }));
@@ -341,7 +342,8 @@ if (!HF_TOKEN) {
     reason: "HF_TOKEN secret is not configured; live model inference was intentionally skipped to avoid consuming anonymous/shared ZeroGPU quota.",
     inferenceExecuted: false,
     completedStages: [],
-    version: productionVersion
+    version: productionVersion,
+    commercialUse: OMNIVOICE_QA_LICENSE_NOTICE
   };
   await writeFile(path.join(outputDir, "acceptance-status.json"), JSON.stringify(status, null, 2) + "\n");
   console.log("::warning::Live Amharic model checks skipped: no GitHub Actions HF_TOKEN secret is configured. No model inference was attempted.");
@@ -361,12 +363,14 @@ if (!HF_TOKEN) {
       status: "passed",
       version: productionVersion,
       inferenceExecuted: true,
-      completedStages
+      completedStages,
+      commercialUse: OMNIVOICE_QA_LICENSE_NOTICE
     };
     await writeFile(path.join(outputDir, "acceptance-status.json"), JSON.stringify(status, null, 2) + "\n");
     log("LIVE_ACCEPTANCE_ALL_PASS", {
       outputDir,
       completedStages,
+      commercialUse: OMNIVOICE_QA_LICENSE_NOTICE,
       generated: ["gemma-amharic-concept.txt", "antenehe-amharic-voice.wav", "antenehe-ai-scene.mp4", "antenehe-amharic-film-test.mp4"]
     });
   } catch (error) {
@@ -378,7 +382,8 @@ if (!HF_TOKEN) {
       inferenceExecuted: completedStages.length > 0,
       completedStages,
       failedStage,
-      version: productionVersion
+      version: productionVersion,
+      commercialUse: OMNIVOICE_QA_LICENSE_NOTICE
     };
     await writeFile(path.join(outputDir, "acceptance-status.json"), JSON.stringify(status, null, 2) + "\n");
     console.log("::warning::Live Amharic acceptance blocked by the provider's free ZeroGPU quota. No paid compute was used.");
