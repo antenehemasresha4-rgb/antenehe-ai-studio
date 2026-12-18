@@ -320,7 +320,20 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
     const { Client } = await loadGradioClient();
     const options = { events: ["data", "status"], ...(enteredToken ? { token: enteredToken } : {}) };
     setHuggingFaceToken(enteredToken);
-    const client = await Client.connect(provider.id, options);
+    let client;
+    try {
+      // Prefer the public Gradio origin to avoid a separate Hub metadata lookup.
+      // Keep the Space ID as a compatibility fallback for Hub-managed routing.
+      client = await Client.connect(provider.host, options);
+    } catch (hostError) {
+      try {
+        client = await Client.connect(provider.id, options);
+      } catch (spaceError) {
+        throw new Error("Could not connect to the hosted AI service. Direct Space URL: " +
+          (hostError?.message || "failed") + ". Space metadata fallback: " +
+          (spaceError?.message || "failed"));
+      }
+    }
     activeClients.set(key, client);
     $("#cloudConnectionBadge").textContent = am ? "ተገናኝቷል" : "Connected";
     $("#cloudConnectionBadge").className = "tag good";
