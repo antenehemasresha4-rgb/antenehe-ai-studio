@@ -380,8 +380,6 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
     duration.innerHTML = durationOptions.map(([value,label]) => '<option value="' + value + '">' + label + '</option>').join("");
     duration.value = durationOptions.some(([value]) => String(value) === previousDuration)
       ? previousDuration : String(isLtx ? 2 : 15);
-    const fiveSeconds = $("#cloudDuration option[value='5']");
-    fiveSeconds.hidden = !isLtx;
     $("#cloudAutoLengthWrap").hidden = !isVideo || !isLtx;
     $("#cloudLtxTermsWrap").hidden = !isVideo || !isLtx;
     $("#cloudConnectionBadge").textContent = am ? "ሞዴል ይምረጡ" : "Select a model";
