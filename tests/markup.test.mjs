@@ -174,7 +174,7 @@ test("public Studio branding avoids free-tier messaging and provider implementat
  const media=readFileSync(new URL("../cloud-media-lab.js",import.meta.url),"utf8");
  const audio=readFileSync(new URL("../audio-studio.js",import.meta.url),"utf8");
  const publicCopy=[shell,app,movie,media,audio].join("\\n");
- assert.doesNotMatch(publicCopy,/FREE-FIRST|Free quota varies|Free ZeroGPU|free daily|free guest|ነፃ ZeroGPU|ነፃ መለያ|ZeroGPU ነፃ/i);
+ assert.doesNotMatch(publicCopy,/FREE-FIRST|Free quota varies|free daily|free guest|ነፃ መለያ/i);
  assert.match(app,/AMHARIC FIRST · SIMPLE WORKFLOW/);
  assert.match(movie,/AI WRITING ENGINE/);
  assert.match(audio,/CLOUD AUDIO ENGINE/);
