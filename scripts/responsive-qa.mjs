@@ -222,6 +222,7 @@ try {
   await page.locator('.nav-item[data-view="media"]').evaluate(element => element.click());
   await page.waitForSelector("#app #cloudMode");
   await page.locator("#cloudMode").selectOption("video");
+  await page.locator(".cloud-advanced-options").evaluate(element => { element.open = true; });
   await page.waitForFunction(() => !document.querySelector("#cloudVideoEngineWrap")?.hidden);
   results.videoGeneration = await page.evaluate(() => ({
     defaultEngine: document.querySelector("#cloudVideoEngine")?.value,
