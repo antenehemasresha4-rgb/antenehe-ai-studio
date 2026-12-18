@@ -50,12 +50,21 @@ test("mobile media page includes token safety notice and cloud modes", () => {
   assert.match(page, /cloudAutoLength/);
   assert.match(page, /15 seconds|15 ሰከንድ/);
   assert.match(page, /cloudSourceImage/);
-  assert.match(page, /Advanced connection/);
+  assert.match(page, /AI account connection \\(optional\\)/);
   assert.match(page, /<details class="panel cloud-auth">/);
   assert.match(page, /free ZeroGPU quota/i);
   assert.match(page, /localStorage\/IndexedDB\/Studio database/);
 });
 
+
+test("AI Media Lab keeps the primary workflow focused and moves implementation details behind disclosures", () => {
+  const page = renderCloudMediaLab("am");
+  assert.match(page, /ምን መፍጠር ትፈልጋለህ/);
+  assert.match(page, /cloudPrompt/);
+  assert.match(page, /cloud-advanced-options/);
+  assert.match(page, /media-license/);
+  assert.doesNotMatch(page, /Generation engine details|Advanced local workflow/);
+});
 
 test("LTX-2.5 output dimensions preserve source aspect ratio on the model's 64px grid", () => {
   assert.deepEqual(getLtxDimensions(1920, 1080, "source"), { height: 832, width: 1472 });
