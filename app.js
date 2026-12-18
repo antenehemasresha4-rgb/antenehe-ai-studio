@@ -1,113 +1,432 @@
-import {createProject,normalizeProject,validateProject,buildFountain,buildShotCsv,buildSrt,buildProductionPrompt,scoreQuality,qualityStatus,readiness,createScene,createShot,exportBackup,restoreBackup,safeFilename,QUALITY_RUBRIC,MODEL_ID} from "./core.js";
+import {initStudioAuth,setStudioAuthLanguage} from "./studio-auth.js";
+import {renderCloudMediaLab,bindCloudMediaLab} from "./cloud-media-lab.js";
+import {renderMovieStudio,bindMovieStudio} from "./movie-studio.js";
+import {renderVideoEditor,bindVideoEditor,destroyVideoEditor,addGeneratedMediaToProject} from "./video-editor.js";
+import {renderAudioStudio,bindAudioStudio} from "./audio-studio.js";
+import {renderKaggleBridge,bindKaggleBridge} from "./kaggle-bridge.js";
+import {createSampleFilmProject,isProjectEmpty} from "./sample-film.js";
+import {
+  APP_VERSION,DEPARTMENTS,FIELDS,QUALITY_RUBRIC,MODEL_CATALOG,
+  createProject,migrateProject,createRecord,deleteRecord,createScene,
+  validateProject,buildFountain,buildShotCsv,buildSrt,buildVtt,
+  budgetSummary,qualitySummary,getReadiness,buildDirectorPrompt,
+  serializeProject,restoreProject,safeFilename
+} from "./core.js";
+
 const $=s=>document.querySelector(s);
 const app=$("#app");
-const STORAGE="antenehe-ai-studio-v2";
-const translations={
- am:{overview:"ዋና ገጽ",story:"ታሪክ ላብ",screenplay:"ስክሪፕት",characters:"ገጸ ባህሪያት",production:"ቀረጻ እቅድ",storyboard:"Storyboard",sound:"ድምፅ እና ውይይት",post:"Post-production",quality:"የጥራት ቁጥጥር",ai:"AI ሞተሮች",settings:"ቅንብሮች",workspace:"የፊልም ስቱዲዮ",localOnly:"Local-first · በመሳሪያህ ላይ",backup:"Backup",footer:"የሙያ ሂደት መሳሪያ · የAI ቪዲዮ ጀነሬተር አይደለም"},
- en:{overview:"Overview",story:"Story Lab",screenplay:"Screenplay",characters:"Characters",production:"Production",storyboard:"Storyboard",sound:"Sound & Dialogue",post:"Post-production",quality:"Quality Control",ai:"AI Engines",settings:"Settings",workspace:"FILM WORKSPACE",localOnly:"Local-first · on this device",backup:"Backup",footer:"Professional workflow tool · not an AI video generator"}
+const DB_NAME="antenehe-ai-studio";
+const DB_STORE="projects";
+const DB_MEDIA_STORE="mediaAssets";
+const PROJECT_KEY="current-project";
+let project=null,language="am",view="overview",editing=null,promptText="",mediaUrl=null,pendingSampleLoad=false;
+let deferredInstallPrompt=null,appInstallCompleted=false;
+const titleForView={
+ overview:["ዋና ማዕከል","Command Center"],media:["AI Media Lab","AI Media Lab"],director:["AI Film Director","AI Film Director"],movie:["AI Movie Creator","AI Movie Creator"],
+ writers:["AI Writers' Room","AI Writers' Room"],screenplay:["Screenplay","Screenplay"],
+ characters:["Character Bible","Character Bible"],storyboard:["Storyboard & Previs","Storyboard & Previs"],
+ cinematography:["Cinematography","Cinematography"],locations:["Locations & Set Design","Locations & Set Design"],
+ production:["Production Manager","Production Manager"],sound:["Sound Department","Sound Department"],
+ post:["Post-production","Post-production"],vfx:["VFX & Motion Graphics","VFX & Motion Graphics"],
+ localization:["Localization & Subtitles","Localization & Subtitles"],quality:["የፊልም ጥራት ቁጥጥር","Film Quality Control"],
+ marketing:["Marketing & Distribution","Marketing & Distribution"],finance:["Budget & Finance","Budget & Finance"],
+ editor:["የመጨረሻ ፊልም ኤዲተር","Final Video Editor"],
+ settings:["ቅንብሮች","Settings"]
 };
-let lang="am",project=load(),activeView="overview";
-function load(){try{const raw=localStorage.getItem(STORAGE);return raw?normalizeProject(JSON.parse(raw)):createProject()}catch{return createProject()}}
-function save(){project.updatedAt=new Date().toISOString();try{localStorage.setItem(STORAGE,JSON.stringify(project));$("#saveStatus").textContent="● ተቀምጧል";}catch{$("#saveStatus").textContent="⚠ Storage full";}}
-function t(am,en){return lang==="am"?am:en}
-function esc(v=""){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function field(label,key,value,opts={}){return '<div class="field"><label for="'+key+'">'+label+'</label>'+(opts.textarea?'<textarea id="'+key+'" data-field="'+key+'">'+esc(value)+'</textarea>':'<input id="'+key+'" data-field="'+key+'" value="'+esc(value)+'" '+(opts.placeholder?'placeholder="'+esc(opts.placeholder)+'"':'')+'>')+'</div>'}
-function pageHead(kicker,title,desc,actions=""){return '<div class="page-head"><div><div class="eyebrow">'+kicker+'</div><h1>'+title+'</h1><p>'+desc+'</p></div><div class="head-actions">'+actions+'</div></div>'}
-function panel(title,body,extra=""){return '<section class="panel '+extra+'"><h2>'+title+'</h2>'+body+'</section>'}
-function stat(label,value,foot,cls=""){return '<div class="stat-card"><div class="stat-label">'+label+'</div><div class="stat-value '+cls+'">'+value+'</div><div class="stat-foot">'+foot+'</div></div>'}
+const $t=(am,en)=>language==="am"?am:en;
+function esc(v=""){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function openDb(){
+ return new Promise((resolve,reject)=>{
+  if(!("indexedDB" in window)){reject(new Error("IndexedDB unavailable"));return;}
+  const req=indexedDB.open(DB_NAME,2);
+  req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains(DB_STORE))db.createObjectStore(DB_STORE);
+  if(!db.objectStoreNames.contains(DB_MEDIA_STORE))db.createObjectStore(DB_MEDIA_STORE);};
+  req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+ });
+}
+async function dbGet(){
+ const db=await openDb();
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction(DB_STORE,"readonly"),r=tx.objectStore(DB_STORE).get(PROJECT_KEY);
+  r.onsuccess=()=>{db.close();resolve(r.result||null)};r.onerror=()=>{db.close();reject(r.error)};
+ });
+}
+async function dbPut(value){
+ const db=await openDb();
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction(DB_STORE,"readwrite");
+  tx.objectStore(DB_STORE).put(value,PROJECT_KEY);
+  tx.oncomplete=()=>{db.close();resolve(true)};tx.onerror=()=>{db.close();reject(tx.error)};
+ });
+}
+async function loadProject(){
+ try{const p=await dbGet();if(p)return migrateProject(p)}catch{}
+ try{const raw=localStorage.getItem("antenehe-platinum-v3")||localStorage.getItem("antenehe-ai-studio-v2")||localStorage.getItem("antenehe-ai-studio-v1");if(raw)return migrateProject(JSON.parse(raw))}catch{}
+ return createProject();
+}
+let saveTimer=null;
+function scheduleSave(){
+ $("#saveStatus").textContent=$t("◌ በማስቀመጥ ላይ","◌ Saving locally");
+ clearTimeout(saveTimer);
+ saveTimer=setTimeout(async()=>{
+  project.updatedAt=new Date().toISOString();
+  try{await dbPut(project);$("#saveStatus").textContent=$t("● በመሳሪያህ ተቀምጧል","● Saved on this device")}
+  catch{try{localStorage.setItem("antenehe-platinum-v3",JSON.stringify(project));$("#saveStatus").textContent=$t("● በBrowser ተቀምጧል","● Saved in browser")}catch{$("#saveStatus").textContent=$t("⚠ Storage full — backup አውርድ","⚠ Storage full — export backup")}}
+ },250);
+}
+function toast(message){
+ const el=document.createElement("div");el.className="toast";el.textContent=message;document.body.append(el);setTimeout(()=>el.remove(),2600);
+}
+function isStandaloneApp(){
+ return Boolean(window.matchMedia?.("(display-mode: standalone)")?.matches || window.navigator.standalone === true || appInstallCompleted);
+}
+function installStatusCopy(){
+ if(isStandaloneApp())return [$t("በስልክህ ላይ ተጭኗል","Installed on this device"),"good"];
+ if(deferredInstallPrompt)return [$t("ለመጫን ዝግጁ ነው","Ready to install"),"good"];
+ return [$t("የBrowser መጫኛ መመሪያ አለ","Browser install instructions available"),"info"];
+}
+function syncInstallControls(){
+ const [status,statusKind]=installStatusCopy();
+ document.querySelectorAll("[data-install-status]").forEach(node=>{
+  node.textContent=status;node.className="tag "+statusKind;
+ });
+ document.querySelectorAll("[data-install-app]").forEach(button=>{
+  const installed=isStandaloneApp();
+  button.disabled=installed;
+  button.textContent=installed?$t("ተጭኗል","Installed"):deferredInstallPrompt?$t("መተግበሪያውን ጫን","Install app"):$t("የመጫን ደረጃዎች","Show install steps");
+  button.setAttribute("aria-label",button.textContent);
+  button.dataset.installMode=installed?"installed":deferredInstallPrompt?"prompt":"guide";
+ });
+}
+function renderInstallPanel(){
+ const [status,statusKind]=installStatusCopy();
+ const installed=isStandaloneApp();
+ return '<section class="panel install-panel" aria-labelledby="installPanelTitle">'+
+  '<div class="install-panel-main"><div class="install-mark" aria-hidden="true">A<span>+</span></div>'+
+  '<div class="install-copy"><div class="eyebrow">YOUR STUDIO · YOUR DEVICE</div>'+
+   '<h2 id="installPanelTitle">'+$t("Antenehe AI STUDIO በስልክህ ላይ ጫን","Install Antenehe AI STUDIO on your device")+'</h2>'+
+   '<p>'+$t("እንደ App በHome Screen ላይ አስቀምጠው። በራሱ መስኮት ይከፈታል፤ የProject ውሂብህም በዚህ Browser ውስጥ ይቆያል።","Add it to your Home Screen and open it in its own app window. Your film project remains stored in this browser on this device.")+'</p>'+
+   '<span class="tag '+statusKind+'" data-install-status>'+status+'</span></div>'+
+  '<button class="button install-action" type="button" data-install-app '+(installed?"disabled":"")+'>'+(installed?$t("ተጭኗል","Installed"):deferredInstallPrompt?$t("መተግበሪያውን ጫን","Install app"):$t("የመጫን ደረጃዎች","Show install steps"))+'</button></div>'+
+  '<details class="install-help"><summary>'+$t("በእጅ የመጫኛ መመሪያ","Manual installation instructions")+'</summary>'+
+   '<div class="install-help-grid">'+
+    '<section><h3>Android · Chrome</h3><ol><li>'+$t("በChrome የላይኛውን ⋮ Menu ክፈት።","Open the ⋮ menu in Chrome.")+'</li><li>'+$t("'Install app' ወይም 'Add to Home screen' ምረጥ።","Choose Install app or Add to Home screen.")+'</li><li>'+$t("'Install' አረጋግጥ፤ አዶው በስልክህ ላይ ይታያል።","Confirm Install. The Studio icon appears on your phone.")+'</li></ol></section>'+
+    '<section><h3>iPhone / iPad · Safari</h3><ol><li>'+$t("በSafari ክፈትና Share ጫን።","Open in Safari and tap Share.")+'</li><li>'+$t("'Add to Home Screen' ምረጥ።","Choose Add to Home Screen.")+'</li><li>'+$t("'Open as Web App' አብራና 'Add' ጫን።","Enable Open as Web App, then tap Add.")+'</li></ol></section>'+
+    '<section><h3>Desktop · Chrome / Edge</h3><ol><li>'+$t("በAddress bar ያለውን Install አዶ ጫን።","Select the Install icon in the address bar.")+'</li><li>'+$t("ወይም Browser Menu ክፈትና 'Install Antenehe AI STUDIO' ምረጥ።","Or open the browser menu and choose Install Antenehe AI STUDIO.")+'</li><li>'+$t("በኮምፒውተርህ Apps ውስጥ ይታያል።","It will appear in your computer's apps.")+'</li></ol></section>'+
+   '</div>'+
+   '<p class="install-footnote">'+$t("Offline ሲሆን የተቀመጠው App shell እና local project መስራት ይችላሉ፤ AI generation እና የርቀት ሞዴሎች Internet ይፈልጋሉ።","The cached app shell and local projects can open offline. AI generation and remote models still require an internet connection.")+'</p>'+
+  '</details></section>';
+}
+async function requestAppInstall(button){
+ if(isStandaloneApp()){toast($t("Studio በዚህ መሣሪያ ላይ ተጭኗል።","The Studio is already installed on this device."));return;}
+ if(!deferredInstallPrompt){
+  const guide=button.closest(".install-panel")?.querySelector(".install-help");
+  if(guide){guide.open=true;guide.scrollIntoView({behavior:"smooth",block:"nearest"});}
+  toast($t("የBrowser የመጫኛ ደረጃዎችን ተከተል።","Follow the browser installation steps."));
+  return;
+ }
+ const installEvent=deferredInstallPrompt;deferredInstallPrompt=null;syncInstallControls();
+ try{
+  await installEvent.prompt();
+  const choice=await installEvent.userChoice;
+  toast(choice?.outcome==="accepted"?$t("የመጫኛ ማረጋገጫ ተቀብሏል።","Install confirmation accepted."):$t("መጫኑ ተሰርዟል፤ በBrowser Menu እንደገና ሞክር።","Installation was dismissed. You can retry from the browser menu."));
+ }catch{
+  const guide=button.closest(".install-panel")?.querySelector(".install-help");if(guide)guide.open=true;
+  toast($t("የBrowser መጫኛ መመሪያውን ተጠቀም።","Use the manual browser installation instructions."));
+ }finally{syncInstallControls();}
+}
+function syncConnectionStatus(){
+ const banner=$("#offlineBanner");if(!banner)return;
+ banner.hidden=Boolean(navigator.onLine);
+ banner.textContent=navigator.onLine?"":$t("Offline ነህ። Local project እና የተቀመጠው App shell ይሰራሉ፤ AI generation ግን Internet ይፈልጋል።","You are offline. Local projects and the cached app shell remain available; AI generation requires internet.");
+}
+function download(content,type,name){
+ const url=URL.createObjectURL(new Blob([content],{type}));
+ const a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
+function backup(){download(serializeProject(project),"application/json;charset=utf-8",safeFilename(project.title)+".antenehe.json");}
+function exportFile(kind){
+ if(kind==="fountain")download(buildFountain(project),"text/plain;charset=utf-8",safeFilename(project.title)+".fountain");
+ if(kind==="shots")download(buildShotCsv(project),"text/csv;charset=utf-8",safeFilename(project.title)+"-shots.csv");
+ if(kind==="srt")download(buildSrt(project),"text/plain;charset=utf-8",safeFilename(project.title)+".srt");
+ if(kind==="vtt")download(buildVtt(project),"text/vtt;charset=utf-8",safeFilename(project.title)+".vtt");
+ if(kind==="prompt")download(promptText,"text/plain;charset=utf-8",safeFilename(project.title)+"-director-prompt.txt");
+}
+function pageHead(kicker,title,desc,actions=""){
+ return '<div class="page-head"><div><div class="eyebrow">'+kicker+'</div><h1>'+title+'</h1><p>'+desc+'</p></div><div class="head-actions">'+actions+'</div></div>';
+}
+function panel(title,body,extra=""){
+ return '<section class="panel '+extra+'"><div class="panel-head"><h2>'+title+'</h2></div>'+body+'</section>';
+}
+function stat(label,value,foot,cls=""){
+ return '<div class="stat-card"><div class="stat-label">'+label+'</div><div class="stat-value '+cls+'">'+value+'</div><div class="stat-foot">'+foot+'</div></div>';
+}
+function button(label,action,cls="button"){
+ return '<button class="'+cls+'" data-action="'+action+'">'+label+'</button>';
+}
+function headerExport(label,kind){return '<button class="button button-ghost button-small" data-export="'+kind+'">↓ '+label+'</button>';}
+function sceneOptions(selected=""){
+ return '<option value="">— '+$t("ትዕይንት ምረጥ","Select scene")+' —</option>'+project.scenes.map(s=>'<option value="'+esc(s.id)+'" '+(selected===s.id?"selected":"")+'>'+s.number+'. '+esc(s.name)+'</option>').join("");
+}
 function render(){
- const title=translations[lang][activeView]||activeView;$("#viewTitle").textContent=title;
- document.querySelectorAll(".nav-item[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===activeView));
- const pages={overview,story,screenplay,characters,production,storyboard,sound,post,quality,ai,settings};
- app.innerHTML=(pages[activeView]||overview)();
- bind();
+ const title=titleForView[view]||["",""];
+ $("#viewTitle").textContent=title[language==="am"?0:1];
+ document.querySelectorAll(".nav-item[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
+ document.querySelectorAll("[data-mobile-go]").forEach(b=>b.classList.toggle("active",b.dataset.mobileGo===view));
+ const pages={overview:renderOverview,media:()=>renderCloudMediaLab(language,project),director:renderDirector,movie:()=>renderMovieStudio(language,project),writers:renderWriters,screenplay:renderScreenplay,characters:renderCharacters,storyboard:renderStoryboard,cinematography:renderCinematography,locations:renderLocations,production:renderProduction,sound:renderSound,post:renderPost,vfx:renderVfx,localization:renderLocalization,quality:renderQuality,marketing:renderMarketing,finance:renderFinance,editor:()=>renderVideoEditor(language,project),settings:renderSettings};
+ app.innerHTML=(pages[view]||renderOverview)();
+ bindPage();
+ syncInstallControls();
+ if(view==="settings"||view==="media"){
+  app.insertAdjacentHTML("beforeend",renderKaggleBridge(language,project));
+  bindKaggleBridge(app,{language,project,onOpenEditor:()=>go("editor"),toast});
+ }
+ const onGeneratedMedia=async(blob,options={})=>{
+  const asset=await addGeneratedMediaToProject(project,openDb,blob,options);
+  clearTimeout(saveTimer);
+  project.updatedAt=new Date().toISOString();
+  await dbPut(project);
+  const savedStatus=$("#saveStatus");
+  if(savedStatus)savedStatus.textContent=$t("● በመሳሪያህ ተቀምጧል","● Saved on this device");
+  toast($t("የተፈጠረው ሚዲያ ተቀምጦ ወደ Editor timeline ገብቷል።","Generated media saved locally and added to the Editor timeline."));
+  return asset;
+ };
+ if(view==="media")bindCloudMediaLab(app,{language,toast,project,onChange:scheduleSave,onGeneratedMedia,onOpenEditor:()=>go("editor")});
+ if(view==="movie")bindMovieStudio(app,{language,project,onChange:scheduleSave,onNavigate:go,toast});
+ if(view==="sound")bindAudioStudio(app,{language,project,toast,onGeneratedMedia,onOpenEditor:()=>go("editor")});
+ if(view==="editor")bindVideoEditor(app,{language,project,onChange:scheduleSave,toast,dbOpen:openDb}).catch(err=>toast(err.message));
 }
-function overview(){
- const r=readiness(project),q=scoreQuality(project.qualityChecks);
- return pageHead("PRODUCTION OVERVIEW",esc(project.title),t("የፊልምህን ሂደት ከታሪክ እስከ የመጨረሻ ምርመራ በአንድ ቦታ አስተዳድር።","Manage the full film workflow from story development to final review in one place."),'<button class="button" data-go="story">＋ '+t("ፕሮጀክት አዘምን","Edit project")+'</button>')+
- '<div class="panel hero-panel"><div class="eyebrow">FREE-FIRST · AMHARIC CINEMA</div><h2>'+t("ከጥሩ ታሪክ ወደ የተደራጀ ፊልም ምርት።","From a strong story to a disciplined film production.")+'</h2><p>'+t("ስክሪፕት፣ ገጸ ባህሪ፣ ትዕይንት፣ ካሜራ፣ ድምፅና የጥራት ቁጥጥርን በአንድ ሂደት ያገናኝ።","Connect screenplay, characters, scenes, camera, sound and quality control in one production pipeline.")+'</p><div class="row"><span class="tag good">● Local project storage</span><span class="tag warn">AI generation not connected</span></div></div>'+
- '<div class="grid grid-4" style="margin-top:16px">'+stat(t("የሂደት ዝግጁነት","Pipeline readiness"),r.percent+"%",r.done+" / "+r.total+" "+t("ደረጃዎች","stages"),"gold")+stat(t("ገጸ ባህሪ","Characters"),project.characters.length,t("የተመዘገቡ","registered"))+stat(t("ትዕይንቶች","Scenes"),project.scenes.length,t("የተዘጋጁ","planned"))+stat(t("የጥራት ምርመራ","QC checklist"),q.done+"/"+q.all,t("የተረጋገጡ ነጥቦች","checks completed"))+'</div>'+
- '<div class="grid grid-2" style="margin-top:16px">'+panel(t("የምርት ሂደት","Production pipeline"),'<div class="list">'+r.items.map(([id,name,done])=>'<div class="list-row"><div><strong>'+name+'</strong><small>'+id+'</small></div><span class="tag '+(done?"good":"warn")+'">'+(done?"Ready":"Pending")+'</span></div>').join("")+'</div>')+panel(t("ቀጣይ የሚመከር እርምጃ","Recommended next action"),'<p>'+t("ታሪኩን እና logline አጠናቅቅ፤ ከዚያ ገጸ ባህሪያትን እና ትዕይንቶችን አዘጋጅ።","Complete the logline and synopsis, then lock characters and scenes.")+'</p><button class="button" data-go="story"> '+t("ወደ Story Lab","Open Story Lab")+' →</button><div class="divider"></div><div class="notice info">'+t("ይህ ስቱዲዮ በአሁኑ ጊዜ የሚሰራ የproduction planner ነው። ያልተገናኘ AI ወይም የቪዲዮ ጀነሬተር እንዳለ አይናገርም።","This is a working production planner. It will not claim an AI model or video generator is connected when it is not.")+'</div>')+'</div>'+
- '<div class="module-grid" style="margin-top:16px">'+[['✎','story',t("ታሪክ አዘጋጅ","Develop story"),t("Logline፣ synopsis፣ act structure","Logline, synopsis and act structure")],['◉','characters',t("ገጸ ባህሪ ቢብል","Character bible"),t("መልክ፣ ልብስ፣ ቀጣይነት","Appearance, wardrobe and continuity")],['▧','storyboard',t("Shot design","Shot design"),t("የካሜራ እና ምስል prompt","Camera and visual prompts")]].map(([ic,v,n,d])=>'<button class="module-card" data-go="'+v+'"><span class="module-icon">'+ic+'</span><b>'+n+'</b><small>'+d+'</small></button>').join("")+'</div>';
+function renderOverview(){
+ const r=getReadiness(project),q=qualitySummary(project.qualityEvidence);
+ const sampleButton='<button class="button button-ghost" data-action="load-sample">'+$t("ናሙና ፊልም ጫን","Load sample film")+'</button>';
+ const sampleOffer='<section class="panel sample-offer"><h2>'+$t(isProjectEmpty(project)?"በናሙና ፊልም ጀምር":"ሌላ ናሙና ፊልም ጫን","Start with a sample film")+'</h2><p>'+$t(isProjectEmpty(project)?"አምስት ትዕይንቶችን፣ ገጸ ባህሪያትንና የምርት ሰነዶችን በአንድ ጊዜ ጫን።":"ናሙናው ነባሩን ፕሮጀክት ይተካል፤ መጀመሪያ Backup አድርግ።","Load a five-scene example. Loading it replaces the current project; download a JSON backup first.")+'</p>'+sampleButton+'</section>';
+ const sampleConfirm=pendingSampleLoad?'<div class="sample-confirm-backdrop"><section class="panel sample-confirm" role="alertdialog" aria-modal="true" aria-labelledby="sampleConfirmTitle" aria-describedby="sampleConfirmDescription"><h2 id="sampleConfirmTitle">'+$t("አሁኑን ፕሮጀክት መተካት?","Replace the current project?")+'</h2><p id="sampleConfirmDescription">'+$t("ናሙናው አሁኑን ፕሮጀክት ይተካል። ከመቀጠልህ በፊት JSON Backup አውርድ።","The sample replaces the current project. Download a JSON backup first.")+'</p><div class="form-actions"><button class="button" data-action="confirm-load-sample">'+$t("ናሙናውን ጫን","Load sample")+'</button><button class="button button-ghost" data-action="cancel-load-sample">'+$t("ሰርዝ","Cancel")+'</button></div></section></div>':'';
+ const departments=DEPARTMENTS.map(d=>'<button class="module-card" data-go="'+d.id+'"><span class="module-icon">'+d.icon+'</span><b>'+(language==="am"?d.am:d.name)+'</b><small>'+d.desc+'</small></button>').join("");
+ const identity='<div class="field"><label>'+$t("የፊልም ስም","Film title")+'</label><input data-project="title" value="'+esc(project.title)+'"></div><div class="field-grid"><div class="field"><label>'+$t("ዘውግ","Genre")+'</label><select data-project="genre">'+["ድራማ","ኮሜዲ","ስለላ / Thriller","Romance","Documentary","Historical","Action","Other"].map(x=>'<option '+(project.genre===x?"selected":"")+'>'+x+'</option>').join("")+'</select></div><div class="field"><label>Language</label><select data-project="language"><option value="am" '+(project.language==="am"?"selected":"")+'>Amharic</option><option value="en" '+(project.language==="en"?"selected":"")+'>English</option><option value="multi" '+(project.language==="multi"?"selected":"")+'>Multilingual</option></select></div></div><div class="field"><label>Synopsis</label><textarea data-project="synopsis">'+esc(project.synopsis)+'</textarea></div>';
+ return pageHead("ANTENEHE AI MOVIE STUDIO",esc(project.title),$t("ፊልምህን ፍጠር፣ ቪዲዮ አመንጭ፣ ከዚያ አርትዕ አድርገህ አውጣ።","Create your film, generate video, then edit and export."),'<button class="button" data-go="movie">🎬 '+$t("ፊልም ጀምር","Create a film")+'</button>')+
+ '<section class="panel simple-hero"><div class="eyebrow">AMHARIC FIRST · SIMPLE WORKFLOW</div><h2>'+$t("ከታሪክ ወደ ፊልም።","From story to screen.")+'</h2><p>'+$t("ሶስት ዋና እርምጃዎች ብቻ። ሌሎቹ የሙያ መሳሪያዎች በተጨማሪ ምናሌ ውስጥ አሉ።","Three main steps. All advanced production tools remain available under More tools.")+'</p></section>'+
+ '<section class="simple-steps"><button class="simple-step" data-go="movie"><span>01</span><b>'+$t("ፊልም ፍጠር","Create your film")+'</b><small>'+$t("ታሪክ፣ ስክሪፕትና ትዕይንቶች","Story, script and scenes")+'</small><em>→</em></button><button class="simple-step" data-go="media"><span>02</span><b>'+$t("AI ቪዲዮ አመንጭ","Generate AI video")+'</b><small>'+$t("ትዕይንቶችን ወደ clips ቀይር","Turn scenes into video clips")+'</small><em>→</em></button><button class="simple-step" data-go="editor"><span>03</span><b>'+$t("አርትዕ እና Download","Edit and download")+'</b><small>'+$t("Clips አገናኝ፣ MP4 አውጣ","Join clips and export MP4")+'</small><em>→</em></button></section>'+
+ '<section class="panel current-project"><div><div class="eyebrow">'+$t("የአሁኑ ፕሮጀክት","CURRENT PROJECT")+'</div><h2>'+esc(project.title||$t("አዲስ ፊልም","Untitled film"))+'</h2><p>'+$t("የተዘጋጁ ትዕይንቶች፦ ","Scenes ready: ")+project.scenes.length+' · '+$t("QC፦ ","QC: ")+q.score+'/100</p></div><button class="button button-ghost" data-go="movie">'+$t("ቀጥል","Continue")+'</button></section>'+
+ sampleOffer+
+ '<div class="panel">'+renderInstallPanel()+'</div>'+
+ '<details class="advanced-tools"><summary>'+$t("ተጨማሪ መሳሪያዎችና የፕሮጀክት ቅንብሮች","More tools and project settings")+'</summary>'+
+ '<div class="grid grid-4" style="margin-top:14px">'+stat($t("የሂደት ማጠናቀቅ","Workflow completion"),r.percent+"%",r.done+" / "+r.total+" "+$t("ደረጃዎች","milestones"),"gold")+stat($t("ትዕይንቶች","Scenes"),project.scenes.length,$t("የተመዘገቡ","registered"))+stat($t("QC ነጥብ","QC score"),q.score+"/100",q.checked+"/"+q.count)+stat($t("የተዘጋጁ መዝገቦች","Production records"),DEPARTMENTS.reduce((n,d)=>n+(d.collection?(project.records[d.collection]||[]).length:0),0),$t("በ14 ክፍሎች","across departments"))+'</div>'+
+ '<div class="panel" style="margin-top:14px"><h2>'+$t("የፕሮጀክት መረጃ","Project details")+'</h2>'+identity+'<div class="field"><label>Logline</label><textarea data-project="logline">'+esc(project.logline)+'</textarea></div></div>'+
+ '<section class="panel workflow-panel"><h2>'+$t("የምርት ሂደት","Production pipeline")+'</h2><div class="metric-bar"><span style="width:'+r.percent+'%"></span></div><div class="list">'+r.items.map(([id,name,done])=>'<div class="list-row"><strong>'+name+'</strong><span class="tag '+(done?"good":"warn")+'">'+(done?"Ready":"Pending")+'</span></div>').join("")+'</div></section>'+
+ '<div class="section-title">PRODUCTION DEPARTMENTS</div><div class="module-grid">'+departments+'</div>'+
+ '<div class="notice info">'+$t("የተቀመጡ ፕሮጀክቶችህ በዚህ browser ውስጥ ይቆያሉ።","Your saved projects remain in this browser.")+'</div></details>'+sampleConfirm;
 }
-function story(){return pageHead("DEVELOPMENT",t("ታሪክ ላብ","Story Lab"),t("የፊልሙን ዋና ሀሳብ፣ ግጭትና የሶስት ክፍል መዋቅር አጠናክር።","Shape the premise, dramatic conflict and three-act structure."))+
- '<div class="grid grid-2">'+panel(t("የፕሮጀክት መለያ","Project identity"),field(t("የፊልም ስም","Film title"),"title",project.title)+field(t("ዘውግ","Genre"),"genre",project.genre)+field(t("Logline · አንድ ዓረፍተ ነገር","Logline · one sentence"),"logline",project.logline,{textarea:true})+field(t("Premise · የታሪኩ መነሻ","Premise"),"premise",project.premise,{textarea:true}))+panel(t("Synopsis እና ጭብጥ","Synopsis & theme"),field(t("Synopsis · የታሪኩ ማጠቃለያ","Synopsis"),"synopsis",project.synopsis,{textarea:true})+field(t("ዋና ጭብጥ","Theme"),"theme",project.theme,{textarea:true}))+
- panel(t("የሶስት ክፍል መዋቅር","Three-act structure"),'<div class="grid grid-3">'+project.acts.map((a,i)=>'<div class="field"><label>'+a.name+'</label><textarea data-act="'+i+'" placeholder="'+t("የዚህ ክፍል ዋና ለውጥ...","Key turn in this act...")+'">'+esc(a.summary)+'</textarea></div>').join("")+'</div>')+
- '<div class="row"><button class="button" data-prompt="story">✧ '+t("Story development prompt አዘጋጅ","Build story prompt")+'</button><button class="button button-ghost" data-copy-prompt="story">Copy prompt</button></div><div id="promptOutput"></div>';
+function renderDirector(){
+ return pageHead("DIRECTOR'S CONTROL ROOM","AI Film Director",$t("የፕሮጀክቱን መረጃ ወደ ተወሰነ የAI ሥራ መመሪያ ይቀይራል። ከዚያ በአካባቢህ ባለ ሞዴል ላይ ማስኬድ ወይም ውጤቱን መመለስ ትችላለህ።","Turns your project context into a structured AI task prompt. Run it in a local model, then bring the reviewed output back into the studio."))+
+ '<div class="notice info">'+$t("ይህ የDirector orchestration ነው፤ እዚህ የAI መልስ አይፈጠርም። Prompt መፍጠርና መቅዳት ብቻ ነው።","This is the Director orchestration layer; no AI response is generated here. It builds and exports prompts only.")+'</div>'+
+ '<div class="grid grid-2">'+panel($t("የDirector ተግባር ምረጥ","Choose Director task"),'<div class="field"><label>'+$t("Department / task","Department / task")+'</label><select id="directorTask">'+DEPARTMENTS.map(d=>'<option value="'+d.prompt+'">'+(language==="am"?d.am:d.name)+'</option>').join("")+'</select></div><div class="field"><label>Output language</label><select id="directorLanguage"><option value="am" '+(language==="am"?"selected":"")+'>Amharic · አማርኛ</option><option value="en">English</option></select></div><div class="field"><label>'+$t("ተጨማሪ መመሪያ","Additional direction")+'</label><textarea id="directorExtra" placeholder="'+$t("ለምሳሌ፦ በአዲስ አበባ የሚካሄድ ዝቅተኛ በጀት ድራማ...","e.g. Low-budget drama set in Addis Ababa...")+'"></textarea></div><div class="form-actions"><button class="button" data-action="build-director">✧ '+$t("Prompt አዘጋጅ","Build Director prompt")+'</button></div>')+panel($t("AI ሞዴል እና አካባቢ","Model and local runtime"),'<p><b>Gemma 4 E2B Mobile QAT</b></p><div class="pill-row"><span class="tag good">Apache 2.0</span><span class="tag info">Open weights</span><span class="tag warn">2.34 GB download</span></div><p class="muted">'+$t("የሞዴሉ የMobile QAT ቅርጽ በዚህ የBrowser app ውስጥ በቀጥታ እንደሚሰራ አልተረጋገጠም። በተስማሚ ኮምፒውተር ላይ በTransformers/PyTorch ወይም በሌላ runtime ይሞክር።","Direct browser inference for this mobile QAT format is not verified. Test it on compatible hardware with Transformers/PyTorch or another matching runtime.")+'</p><a class="button button-ghost" href="https://huggingface.co/'+MODEL_CATALOG.llm.id+'" target="_blank" rel="noopener">Open Gemma model card ↗</a><p class="tiny">'+MODEL_CATALOG.llm.id+'</p>')+'</div>'+
+ panel($t("የተዘጋጀ Prompt","Prepared prompt"),'<div id="directorOutput" class="prompt-box">'+$t("እዚህ የDirector prompt ይታያል።","Your Director prompt will appear here.")+'</div><div class="form-actions"><button class="button button-ghost" data-action="copy-prompt">Copy prompt</button><button class="button button-ghost" data-export="prompt">↓ Export .txt</button></div>')+
+ panel($t("Open-source tools እና አገናኞች","Open-source tools and connections"),'<div class="grid grid-3">'+toolCard("Ollama","MIT","Local LLM runtime on a desktop / laptop.","https://github.com/ollama/ollama","Local hardware required")+toolCard("ComfyUI","GPL-3.0","Node-based image/video generation workflows.","https://github.com/comfyanonymous/ComfyUI","Local GPU; model license varies")+toolCard("Wan2.1 T2V 1.3B","Apache-2.0","Open video model; model card reports 8.19 GB VRAM.","https://huggingface.co/Wan-AI/Wan2.1-T2V-1.3B","Local GPU only")+toolCard("FFmpeg","LGPL-2.1+","Media conversion, probing, muxing and filters.","https://github.com/FFmpeg/FFmpeg","Desktop / server binary")+toolCard("Kdenlive","GPL-3.0","Full non-linear video editor.","https://github.com/KDE/kdenlive","Desktop application")+toolCard("Blender","GPL-3.0","3D, compositing and motion graphics.","https://github.com/blender/blender","Desktop application")+toolCard("Whisper.cpp","MIT","Local speech recognition; check language accuracy.","https://github.com/ggml-org/whisper.cpp","Local CPU/GPU runtime")+toolCard("Amharic OmniVoice TTS","Apache-2.0","Amharic voice model candidate; quality still needs testing.","https://huggingface.co/gheero-Leyu/amharic-omnivoice-tts","612 MB model candidate")+toolCard("Amharic MMS TTS","CC BY 4.0","Small Amharic TTS candidate; attribution required.","https://huggingface.co/natidotnet/mms-tts-amharic-finetuned","36 MB; verify commercial terms")+toolCard("Audacity","GPL-3.0","Dialogue cleanup and audio editing.","https://github.com/audacity/audacity","Desktop application")+toolCard("GIMP","GPL-3.0+","Poster and still-image preparation.","https://github.com/GNOME/gimp","Desktop application")+toolCard("Subtitle Edit","GPL-3.0","Subtitle authoring and timing review.","https://github.com/SubtitleEdit/subtitleedit","Desktop application")+'</div>');
 }
-function screenplay(){return pageHead("WRITING ROOM",t("ስክሪፕት ክፍል","Screenplay Room"),t("አማርኛ ውይይትን በትክክለኛ የፊልም ቅርጽ ጻፍ።","Draft and review Amharic dialogue in a film-ready structure."),'<button class="button button-ghost" data-export="fountain">↓ Fountain</button>')+
- '<div class="notice info">'+t("የFountain ጽሑፍ ፋይል ነው፤ በWriterDuet፣ Highland ወይም ተስማሚ ሶፍትዌር ማስገባት ይቻላል። የአማርኛ ስርዓተ ነጥብና ንግግር በሰው አርታኢ ይመርመር።","Fountain is a text screenplay format. Review Amharic spelling, punctuation and dialogue with a fluent human editor.")+'</div>'+
- panel(t("የስክሪፕት ድራፍት","Screenplay draft"),'<div class="field"><label>'+t("INT./EXT.፣ የትዕይንት ርዕስ፣ ድርጊትና ውይይት","Scene headings, action and dialogue")+'</label><textarea id="screenplayText" style="min-height:430px;font-family:monospace">'+esc(project.screenplay)+'</textarea></div><div class="row"><button class="button" data-prompt="screenplay">✧ '+t("Scene prompt አዘጋጅ","Build scene prompt")+'</button><button class="button button-ghost" data-export="fountain">Export Fountain</button></div><div id="promptOutput"></div>');
+function toolCard(name,license,desc,url,note){return '<div class="tool-card"><h3>'+name+'</h3><div class="pill-row"><span class="tag info">'+license+'</span></div><p style="margin-top:8px">'+desc+'</p><span class="tiny">'+note+'</span><div style="margin-top:9px"><a class="button button-small button-ghost" href="'+url+'" target="_blank" rel="noopener">Open tool ↗</a></div></div>';}
+function renderWriters(){
+ return pageHead("STORY DEVELOPMENT","AI Writers' Room",$t("የታሪኩን መሠረት፣ ግጭት፣ የገጸ ባህሪ ውሳኔና የሶስት ክፍል መዋቅር አዘጋጅ።","Develop the premise, dramatic conflict, character decisions and three-act structure."),'<button class="button button-ghost button-small" data-task="writers">✧ Build AI prompt</button>')+
+ '<div class="grid grid-2">'+panel($t("የታሪክ ሀሳብ","Story premise"),'<div class="field"><label>Premise / መነሻ ሀሳብ</label><textarea data-project="premise">'+esc(project.premise)+'</textarea></div><div class="field"><label>Theme / ጭብጥ</label><textarea data-project="theme">'+esc(project.theme)+'</textarea></div><div class="field"><label>Logline</label><textarea data-project="logline">'+esc(project.logline)+'</textarea></div><div class="field"><label>Synopsis</label><textarea data-project="synopsis">'+esc(project.synopsis)+'</textarea></div>')+panel($t("Three-act structure","Three-act structure"),project.acts.map((a,i)=>'<div class="field"><label>'+a.name+'</label><textarea data-act="'+i+'">'+esc(a.summary)+'</textarea></div>').join(""))+'</div>'+
+ '<div id="writerPrompt"></div>'+renderRecordsPanel("writers");
 }
-function characters(){return pageHead("CAST & CONTINUITY",t("ገጸ ባህሪ ቢብል","Character Bible"),t("የእያንዳንዱን ገጸ ባህሪ መልክ፣ ልብስ፣ ባህሪና የቀጣይነት መመሪያ ቆልፍ።","Lock each character's appearance, wardrobe, personality and continuity rules."))+
- '<div class="grid grid-2">'+panel(t("አዲስ ገጸ ባህሪ","New character"),field(t("ስም","Name"),"charName","")+field(t("መልክ / ዕድሜ / ልዩ መለያ","Appearance / age / identifiers"),"charDescription","",{textarea:true})+field(t("ልብስ","Wardrobe"),"charWardrobe","")+field(t("ባህሪ እና ውስጣዊ ግጭት","Personality and inner conflict"),"charPersonality","",{textarea:true})+'<button class="button" data-add-character>＋ '+t("ገጸ ባህሪ ጨምር","Add character")+'</button>')+panel(t("የተመዘገቡ ገጸ ባህሪያት","Registered characters"),project.characters.length?'<div class="list">'+project.characters.map(c=>'<div class="list-row"><div><strong>'+esc(c.name)+'</strong><small>'+esc(c.description)+'</small><small>Wardrobe: '+esc(c.wardrobe)+'</small></div><button class="button button-small button-danger" data-remove-character="'+c.id+'">×</button></div>').join("")+'</div>':'<div class="empty">'+t("ገና ገጸ ባህሪ አልተጨመረም።","No characters added yet.")+'</div>')+'</div><div class="row" style="margin-top:14px"><button class="button button-ghost" data-prompt="continuity">✧ '+t("Continuity audit prompt","Continuity audit prompt")+'</button></div><div id="promptOutput"></div>';
+function renderScreenplay(){
+ return pageHead("WRITING ROOM","Screenplay",$t("አማርኛ screenplay ጻፍ፣ አርትዕ አድርግ፣ Fountain ወይም PDF ለማውጣት አዘጋጅ።","Draft and edit Amharic scenes; export Fountain text or print to PDF."),headerExport("Fountain","fountain")+'<button class="button button-ghost button-small" data-action="print-script">Print / PDF</button>')+
+ '<div class="notice info">'+$t("የፊልም ውይይት በቋንቋ ባለሙያ መመርመር አለበት። Fountain የጽሑፍ ቅርጽ ነው፤ የፊልም ፋይል አይደለም።","Have a fluent Amharic editor review dialogue. Fountain is a screenplay text format, not a rendered film.")+'</div>'+
+ panel($t("Screenplay Editor","Screenplay Editor"),'<div class="field"><label>'+project.title+'</label><textarea id="screenplayEditor" style="min-height:560px;font-family:ui-monospace,monospace;font-size:12px">'+esc(project.screenplay)+'</textarea></div><div class="form-actions"><button class="button" data-task="screenplay">✧ Build scene prompt</button><button class="button button-ghost" data-export="fountain">↓ Export Fountain</button><button class="button button-ghost" data-action="print-script">Print / PDF</button></div><div id="screenplayPrompt"></div>');
 }
-function production(){return pageHead("PRODUCTION MANAGEMENT",t("ትዕይንት እና ቀረጻ እቅድ","Scenes & Production"),t("ቦታ፣ ጊዜ፣ ድርጊት፣ ተዋናይና የካሜራ ቅጽበትን በዝርዝር አደራጅ።","Break down locations, timing, action, cast and camera coverage."))+
- '<div class="grid grid-2">'+panel(t("አዲስ ትዕይንት","New scene"),field(t("የትዕይንት ስም","Scene name"),"sceneName","")+field(t("ቦታ","Location"),"sceneLocation","")+field(t("ጊዜ","Time of day"),"sceneTime","Day")+field(t("የትዕይንቱ ዓላማ","Scene purpose"),"scenePurpose","",{textarea:true})+'<button class="button" data-add-scene>＋ '+t("ትዕይንት ጨምር","Add scene")+'</button>')+panel(t("የትዕይንት ዝርዝር","Scene breakdown"),project.scenes.length?'<div class="list">'+project.scenes.map(s=>'<div class="list-row"><div><strong>'+s.number+'. '+esc(s.name)+'</strong><small>'+esc(s.location)+' · '+esc(s.timeOfDay)+'</small><small>'+esc(s.purpose)+'</small></div><span class="tag">'+project.shots.filter(x=>x.sceneId===s.id).length+' shots</span></div>').join("")+'</div>':'<div class="empty">'+t("ትዕይንት ጨምር።","Add your first scene.")+'</div>')+'</div>'+
- panel(t("የቀረጻ ዝርዝር (Shot List)","Shot list"),project.scenes.length?'<div class="field"><label>'+t("ትዕይንት ምረጥ","Select scene")+'</label><select id="shotScene">'+project.scenes.map(s=>'<option value="'+s.id+'">'+s.number+'. '+esc(s.name)+'</option>').join("")+'</select></div>'+field(t("የተነሳ እርምጃ","Action"),"shotAction","")+field("Lens","shotLens","35mm")+field(t("Shot size","Shot size"),"shotSize","Medium")+field(t("የካሜራ እንቅስቃሴ","Camera movement"),"shotMovement","Static")+field(t("Continuity ማስታወሻ","Continuity notes"),"shotContinuity","")+ '<button class="button" data-add-shot>＋ '+t("Shot ጨምር","Add shot")+'</button>':'<div class="empty">'+t("መጀመሪያ ትዕይንት ፍጠር።","Create a scene first.")+'</div>')+
- '<div class="table-wrap" style="margin-top:16px"><table><thead><tr><th>SCENE</th><th>SHOT</th><th>SIZE</th><th>LENS</th><th>MOVEMENT</th><th>ACTION</th></tr></thead><tbody>'+project.shots.map(s=>{const sc=project.scenes.find(x=>x.id===s.sceneId)||{};return '<tr><td>'+esc(sc.name)+'</td><td>'+s.number+'</td><td>'+esc(s.size)+'</td><td>'+esc(s.lens)+'</td><td>'+esc(s.movement)+'</td><td>'+esc(s.action)+'</td></tr>'}).join("")+'</tbody></table></div><div class="row" style="margin-top:12px"><button class="button button-ghost" data-export="csv">↓ Export shot CSV</button><button class="button button-ghost" data-prompt="production">✧ Production breakdown prompt</button></div><div id="promptOutput"></div>';
+function renderCharacters(){return pageHead("CAST & CONTINUITY","Character Bible",$t("የገጸ ባህሪያትን መልክ፣ ልብስ፣ ድምፅና የባህሪ ቀጣይነት ቆልፍ።","Lock appearance, wardrobe, voice and character continuity.")+'' )+renderRecordsPanel("characters");}
+function renderStoryboard(){return pageHead("VISUAL DEVELOPMENT","Storyboard & Previsualization",$t("Scene-by-scene visual plan፣ frame prompt፣ reference notes እና continuity አዘጋጅ።","Create scene-by-scene visual plans, frame prompts, reference notes and continuity rules."),'<span class="tag warn">Prompt builder · no image generated</span>')+renderRecordsPanel("storyboard")+'<div class="notice info">'+$t("ምስል ፋይል ከመሣሪያህ በቀጥታ ማየት ትችላለህ፤ በዚህ ስሪት ወደ server አይጫንም።","You can preview an image from your device; this release does not upload it to a server.")+'</div><input type="file" id="storyboardImage" accept="image/*"><div id="storyboardPreview"></div>';}
+function renderCinematography(){return pageHead("CAMERA DEPARTMENT","Cinematography",$t("Camera plan፣ shot size፣ lens፣ movement፣ lighting እና color intent አዘጋጅ።","Plan shot sizes, lenses, camera movement, lighting and color intent."),headerExport("Shot CSV","shots"))+renderSceneQuickAdd()+renderRecordsPanel("cinematography")+'<div class="notice info">'+$t("Shot በትዕይንት ጋር በScene selector ያገናኝ፤ ይህ ቀጣይነት ለመፈተሽ ይረዳል።","Link each shot to a scene using the scene selector so continuity can be audited.")+'</div>';}
+function renderLocations(){return pageHead("ART & LOCATIONS","Locations & Set Design",$t("Location scouting፣ የሴት ዲዛይን፣ props፣ ፈቃድና የቀረጻ አደጋዎችን አደራጅ።","Organize location scouting, set design, props, permits and production risks." )+'' )+renderRecordsPanel("locations");}
+function renderProduction(){return pageHead("PRODUCTION MANAGEMENT","Production Manager",$t("Scene breakdown፣ call sheet tasks፣ schedule፣ cast/crew፣ logistics እና safety አስተዳድር።","Manage scene breakdowns, call-sheet tasks, schedules, cast/crew, logistics and safety."))+
+ panel($t("አዲስ ትዕይንት","Add scene"),'<form id="sceneForm"><div class="field-grid"><div class="field"><label>Scene title / የትዕይንት ስም</label><input name="name" required></div><div class="field"><label>Location</label><input name="location"></div><div class="field"><label>Time of day</label><select name="time"><option>Day</option><option>Dawn</option><option>Golden hour</option><option>Night</option></select></div><div class="field"><label>Cast</label><input name="cast"></div></div><div class="field"><label>የትዕይንቱ ማጠቃለያ</label><textarea name="summary"></textarea></div><div class="field"><label>Props / እቃዎች</label><input name="props"></div><button class="button" type="submit">＋ '+$t("ትዕይንት ጨምር","Add scene")+'</button></form>')+
+ panel($t("የትዕይንት ዝርዝር","Scene breakdown"),project.scenes.length?'<div class="list">'+project.scenes.map(s=>'<div class="list-row"><div><strong>'+s.number+'. '+esc(s.name)+'</strong><small>'+esc(s.location)+' · '+esc(s.time)+' · '+esc(s.cast)+'</small><small>'+esc(s.summary)+'</small></div><button class="button button-small button-danger" data-delete-scene="'+esc(s.id)+'">Delete</button></div>').join("")+'</div>':'<div class="empty">'+$t("ትዕይንት ገና የለም።","No scenes yet.")+'</div>')+renderRecordsPanel("production");}
+function renderSceneQuickAdd(){return project.scenes.length?'<div class="notice info">'+$t("ትዕይንቶች ተገኝተዋል፤ Shot records ከታች ሲጨምሩ ትዕይንት ይምረጡ።","Scenes are available; select a scene when adding shot records below.")+'</div>':'<div class="notice warn">'+$t("መጀመሪያ Production Manager ውስጥ ትዕይንት ፍጠር።","Add a scene in Production Manager first.")+'</div>';}
+function renderSound(){return pageHead("AUDIO DEPARTMENT","Sound Department",$t("የአማርኛ ድምፅ ፍጠር፣ Sound FX አዘጋጅ፣ ከዚያ በFinal Editor አገናኝ።","Generate Amharic voice-over and sound effects, then assemble them in the Final Editor.")) +renderAudioStudio(language,project)+renderRecordsPanel("sound");}
+function renderPost(){return pageHead("POST-PRODUCTION","Post-production",$t("Local media preview፣ edit decision፣ picture lock እና final delivery ቁጥጥር።","Review local media, edit decisions, picture lock and final delivery."))+
+ panel($t("የቪዲዮ / ምስል ፋይል በአካባቢ ገምግም","Preview a local video or image"),'<div class="field"><label>MP4 / MOV / WebM / Image</label><input type="file" id="localMedia" accept="video/*,image/*,audio/*"></div><div id="localMediaPreview" class="tiny">'+$t("ፋይሉ በመሣሪያህ ላይ ብቻ ይቆያል።","The file stays on your device.")+'</div><div class="notice info">'+$t("ይህ NLE editor አይደለም። ሙሉ editing ለማድረግ Kdenlive ወይም Shotcut ተጠቀም።","This is not a non-linear editor. Use Kdenlive or Shotcut for full editing.")+'</div>')+renderRecordsPanel("post");}
+function renderVfx(){return pageHead("VISUAL EFFECTS","VFX & Motion Graphics",$t("Cleanup፣ compositing፣ tracking፣ green screen እና motion graphics shot list አዘጋጅ።","Plan cleanup, compositing, tracking, green-screen and motion-graphics shots."))+renderRecordsPanel("vfx");}
+function renderLocalization(){return pageHead("LANGUAGE & ACCESS","Localization & Subtitles",$t("የአማርኛና English subtitles አዘጋጅ፤ SRT/VTT አውጣ።","Prepare Amharic and English subtitles; export SRT or VTT."),headerExport("SRT","srt")+'<button class="button button-ghost button-small" data-export="vtt">↓ VTT</button>')+renderRecordsPanel("localization")+'<div class="notice warn">'+$t("Subtitle timing፣ line length፣ punctuation እና translation በሰው አርታኢ መመርመር አለበት።","A human editor must review timing, line length, punctuation and translation.")+'</div>';}
+function renderQuality(){
+ const q=qualitySummary(project.qualityEvidence);
+ return pageHead("FINAL QUALITY GATE","Film Quality Control",$t("100-point internal rubric። ነጥብ የሚሰጠው እያንዳንዱን ማረጋገጫ በእጅ ስትፈትሽ ብቻ ነው።","A 100-point internal rubric. Points count only when you manually verify each criterion."))+
+ '<div class="grid grid-3">'+stat($t("የQC ነጥብ","QC score"),q.score+"/100",$t("የተረጋገጡ ማስረጃዎች","checks evidenced"),"gold")+stat($t("የተፈተሹ","Completed"),q.checked+"/"+q.count,$t("የተፈተሹ መስፈርቶች","criteria passed"))+stat($t("የምርመራ ሂደት","Review progress"),q.percent+"%",$t("በእጅ የተፈተሹ","manual checks"))+'</div><div class="notice warn">'+$t("ይህ የውስጥ QC መለኪያ ነው፤ የኢትዮጵያ ይፋዊ የሽልማት ወይም የፊልም ምደባ ማረጋገጫ አይደለም። ቪዲዮው ሳይታይ የCinematography ወይም Acting ነጥብ አትስጥ።","This is an internal QC rubric, not an official Ethiopian award or classification. Do not award cinematography or acting points without viewing the footage.")+'</div>'+
+ QUALITY_RUBRIC.map(g=>panel(g.label+' <span class="tag info">'+g.max+' pts</span>','<div>'+g.checks.map((c,i)=>'<label class="check-row"><input type="checkbox" data-qc="'+g.id+'" data-index="'+i+'" '+(project.qualityEvidence[g.id]?.[i]?"checked":"")+'><span>'+esc(c)+'</span></label>').join("")+'</div>')).join("")+
+ '<div class="form-actions">'+button("Export QC report","export-qc","button button-ghost")+'</div>';
 }
-function storyboard(){return pageHead("VISUAL DEVELOPMENT",t("Storyboard & Shot Design","Storyboard & Shot Design"),t("AI ምስል ከመፍጠር በፊት የተደራጀ የካሜራና የምስል መመሪያ አዘጋጅ።","Prepare precise camera and visual direction before creating any frames."))+
- panel(t("የStoryboard Prompt Pack","Storyboard prompt pack"),'<p>'+t("የፕሮጀክትህን ገጸ ባህሪ፣ ትዕይንትና shot ዝርዝር ይጠቀማል።","Uses your character bible, scenes and shot list.")+'</p><button class="button" data-prompt="storyboard">✧ '+t("Storyboard prompts ፍጠር","Build storyboard prompts")+'</button><div id="promptOutput" style="margin-top:14px"></div>')+
- panel(t("የእያንዳንዱ shot መለኪያ","Shot design checklist"),'<div class="grid grid-3">'+["Subject & action","Framing & lens","Camera movement","Lighting motivation","Color palette","Character continuity","Composition","Duration & pacing","No text / no watermark"].map(x=>'<span class="tag">'+x+'</span>').join("")+'</div><div class="notice info" style="margin-top:14px">'+t("Prompt መፍጠር የምስል ጀነሬሽን አይደለም። ነፃ የምስል ሞተር እስኪገናኝ ድረስ እዚህ የተዘጋጀውን prompt ወደ ምትጠቀምበት ክፍት ሞዴል ማስገባት ትችላለህ።","Prompt creation is not image generation. Copy the prompt into a compatible open model; no image engine is connected here.")+'</div>');
+function renderMarketing(){return pageHead("AUDIENCE & RELEASE","Marketing & Distribution",$t("Poster brief፣ trailer beat sheet፣ press kit፣ festival submissions እና የልቀት ዕቅድ አዘጋጅ።","Plan poster briefs, trailer beats, press kits, festival submissions and release strategy."))+renderRecordsPanel("marketing");}
+function renderFinance(){
+ const b=budgetSummary(project),rows=project.records.budgetItems||[];
+ return pageHead("PRODUCTION FINANCE","Budget & Finance",$t("የፊልም ወጪዎችን በኢትዮጵያ ብር (ETB) አቅድ፣ እውነተኛ ወጪን ከበጀት ጋር አነጻጽር።","Plan film expenses in Ethiopian Birr (ETB) and compare actual spend against budget."))+
+ '<div class="grid grid-3">'+stat("Planned ETB",b.planned.toLocaleString(),$t("የታቀደ በጀት","planned budget"),"gold")+stat("Actual ETB",b.actual.toLocaleString(),$t("የተከፈለ ወጪ","actual spend"))+stat("Variance ETB",b.variance.toLocaleString(),$t("የቀረ / ከበጀት በላይ","remaining / overrun"),b.variance<0?"":"gold")+'</div>'+renderRecordsPanel("finance")+
+ '<div class="notice info">'+$t("የተጠቀሱ ዋጋዎችን በደረሰኝና በተረጋገጠ የገበያ ዋጋ አረጋግጥ። ይህ ራስ-ሰር የክፍያ ወይም የባንክ ስርዓት አይደለም።","Verify estimates with quotes and receipts. This is not a payment or banking system.")+'</div>';
 }
-function sound(){return pageHead("AUDIO DEPARTMENT",t("ድምፅ፣ ውይይት እና ንዑስ ጽሑፍ","Sound, Dialogue & Subtitles"),t("የውይይት ቀረጻ፣ ambience፣ sound effects እና SRT አዘጋጅ።","Plan dialogue recording, ambience, effects and subtitle timing."))+
- '<div class="grid grid-2">'+panel(t("የድምፅ ምልክት ጨምር","Add sound cue"),field("Cue type","cueType","Dialogue / Ambience")+field(t("የድምፅ መግለጫ","Sound description"),"cueText","",{textarea:true})+'<button class="button" data-add-cue>＋ '+t("Cue ጨምር","Add cue")+'</button>')+panel(t("የድምፅ ዝርዝር","Sound cue sheet"),project.soundCues.length?'<div class="list">'+project.soundCues.map(c=>'<div class="list-row"><div><strong>'+esc(c.type)+'</strong><small>'+esc(c.text)+'</small></div></div>').join("")+'</div>':'<div class="empty">'+t("የድምፅ cue ገና የለም።","No sound cues yet.")+'</div>')+'</div>'+
- panel(t("Subtitle / SRT builder","Subtitle / SRT builder"),'<div class="field"><label>'+t("የሚታይ ጽሑፍ","Subtitle text")+'</label><textarea id="subText" placeholder="እንደገና እንገናኛለን።"></textarea></div><div class="grid grid-2">'+field("Start time (HH:MM:SS,mmm)","subStart","00:00:01,000")+field("End time (HH:MM:SS,mmm)","subEnd","00:00:03,000")+'</div><button class="button" data-add-subtitle>＋ Add subtitle</button> <button class="button button-ghost" data-export="srt">↓ Export SRT</button><div class="list" style="margin-top:12px">'+project.subtitles.map((s,i)=>'<div class="list-row"><div><strong>'+(i+1)+'. '+esc(s.text)+'</strong><small>'+s.start+' → '+s.end+'</small></div></div>').join("")+'</div>')+
- '<div class="row" style="margin-top:12px"><button class="button button-ghost" data-prompt="sound">✧ '+t("Audio plan prompt","Audio plan prompt")+'</button></div><div id="promptOutput"></div>';
+function renderSettings(){return pageHead("WORKSPACE SETTINGS","Settings & Project Data",$t("Backup፣ restore፣ local storage፣ ነባር ፕሮጀክት ማስገባትና የደህንነት መረጃ።","Backup, restore, local storage, import an existing project and review privacy."))+
+ renderInstallPanel()+'<div class="grid grid-2">'+panel($t("Project","ፕሮጀክት"),'<p><b>'+esc(project.title)+'</b></p><p class="tiny">Schema v'+project.schemaVersion+' · '+esc(project.updatedAt)+'</p><div class="form-actions"><button class="button" data-export="json">↓ Export JSON</button><button class="button button-ghost" data-action="import">↑ Restore JSON</button></div>')+panel($t("Privacy and data","ግላዊነትና ውሂብ"),'<div class="notice info">'+$t("ውሂብ በIndexedDB ወይም fallback localStorage ይቀመጣል። ወደ server አይላክም። በየጊዜው JSON backup አውርድ።","Data stays in IndexedDB or fallback localStorage. It is not uploaded to a server. Export a JSON backup regularly.")+'</div>')+'</div>'+
+ panel($t("Legacy project import","ነባር ፕሮጀክት ማስገባት"),'<p class="muted">'+$t("የቀድሞው Antenehe AI STUDIO JSON backup ወደ አዲሱ schema ይቀየራል።","The previous Antenehe AI STUDIO JSON backup is migrated into the new project schema.")+'</p><button class="button button-ghost" data-action="import">Choose JSON backup</button>')+
+ panel($t("Reset local project","የፕሮጀክት መረጃ ማጥፋት"),'<div class="notice danger">'+$t("ይህ በዚህ browser ያለውን ፕሮጀክት ይተካል። ከመቀጠልህ በፊት backup አድርግ።","This replaces the project in this browser. Back up before continuing.")+'</div><button class="button button-danger" data-action="new-project">Create new project</button>');
 }
-function post(){return pageHead("POST-PRODUCTION",t("Post-production እና የመጨረሻ ውጤት","Post-production & Delivery"),t("የተቀረጹ ፋይሎችን በመሳሪያህ ላይ ገምግም፣ የedit ማስታወሻ አዘጋጅ፣ የdelivery መስፈርት አረጋግጥ።","Review local media, prepare edit notes and check delivery requirements."))+
- '<div class="notice info">'+t("ይህ ሞጁል የቪዲዮ ኤዲተር አይደለም። ፋይሎችህን በbrowser ውስጥ በጊዜያዊነት ያሳያል፤ ለሙሉ editing የKdenlive፣ Shotcut ወይም DaVinci Resolve ያስፈልጋል።","This is not a video editor. It previews local files in the browser; use Kdenlive, Shotcut or DaVinci Resolve for full editing.")+'</div>'+
- panel(t("የተቀረጸ ቪዲዮ ገምግም","Review a local video"),'<div class="field"><label>MP4 / MOV / WebM</label><input type="file" id="videoFile" accept="video/*"></div><video id="videoPreview" class="media-preview" controls playsinline></video><p id="videoMeta" class="muted">'+t("ፋይል ምረጥ፤ ፋይሉ ወደ server አይላክም።","Choose a file. It stays on this device.")+'</p>')+
- panel(t("የመጨረሻ delivery checklist","Final delivery checklist"),'<div class="grid grid-2">'+["Picture lock approved","Amharic spelling and subtitles reviewed","Dialogue intelligibility checked","Music and effects licensed","Color and skin tones checked","Audio/video sync checked","Export resolution and frame rate confirmed","Backup master and project files"].map(x=>'<label class="check-row"><input type="checkbox" data-delivery="'+esc(x)+'" '+(project.qualityChecks["delivery:"+x]?"checked":"")+'><span>'+x+'</span></label>').join("")+'</div>');
+function renderRecordsPanel(deptId){
+ const d=DEPARTMENTS.find(x=>x.id===deptId),collection=d.collection,fields=FIELDS[collection]||FIELDS[deptId]||[],items=project.records[collection]||[];
+ const current=editing?.collection===collection?items.find(x=>x.id===editing.id):null;
+ const formFields=fields.map(field=>{
+  const key=field.key==="scene"?"sceneId":field.key;
+  const value=current?.[key]??(field.key==="scene"?"": "");
+  let input="";
+  if(field.key==="scene"){
+   input=project.scenes.length?'<select name="sceneId" required>'+sceneOptions(value)+'</select>':'<select name="sceneId" disabled><option value="">'+$t("መጀመሪያ ትዕይንት ፍጠር","Create a scene first")+'</option></select>';
+  }
+  else if(field.type==="textarea")input='<textarea name="'+key+'">'+esc(value)+'</textarea>';
+  else if(field.type==="select")input='<select name="'+key+'">'+field.options.map(o=>'<option '+(value===o?"selected":"")+'>'+esc(o)+'</option>').join("")+'</select>';
+  else input='<input type="'+(field.type==="number"?"number":field.type==="date"?"date":"text")+'" name="'+key+'" value="'+esc(value)+'" '+(field.required?"required":"")+' step="'+(field.type==="number"?"0.01":"any")+'">';
+  return '<div class="field '+(field.type==="textarea"?"full":"")+'"><label>'+field.label+(field.required?" *":"")+'</label>'+input+'</div>';
+ }).join("");
+ const recordCards=items.length?'<div class="list">'+items.slice().reverse().map(item=>{
+  const main=item.name||item.task||item.title||item.item||item.scene||item.clip||item.effect||item.cue||item.beat||"Record";
+  const sub=Object.entries(item).filter(([k,v])=>!["id","createdAt","status",fields[0]?.key].includes(k)&&v!==""&&v!==null&&k!=="sceneId").slice(0,4).map(([k,v])=>k+": "+v).join(" · ");
+  const status=item.status||item.review||"planned";
+  return '<div class="list-row"><div style="min-width:0"><strong>'+esc(main)+'</strong><small>'+esc(sub)+'</small><small class="mono">'+esc(item.id)+'</small></div><div class="list-actions"><select class="status-select" data-status-collection="'+collection+'" data-status-id="'+esc(item.id)+'">'+["planned","in progress","review","approved","complete","blocked"].map(s=>'<option '+(status===s?"selected":"")+'>'+s+'</option>').join("")+'</select><button class="button button-small button-ghost" data-edit="'+collection+'" data-edit-id="'+esc(item.id)+'">Edit</button><button class="button button-small button-danger" data-delete="'+collection+'" data-delete-id="'+esc(item.id)+'">×</button></div></div>';
+ }).join("")+'</div>':'<div class="empty">'+$t("ገና መዝገብ የለም። ከላይ አንድ መዝገብ ጨምር።","No records yet. Add the first record above.")+'</div>';
+ return panel($t("የክፍሉ መዝገብ","Department records")+' · '+items.length,'<form id="recordForm" data-collection="'+collection+'"><div class="field-grid">'+formFields+'</div><div class="form-actions"><button class="button" type="submit">'+(current?$t("ለውጥ አስቀምጥ","Save changes"):$t("መዝገብ ጨምር","Add record"))+'</button>'+(current?'<button class="button button-ghost" type="button" data-action="cancel-edit">Cancel edit</button>':"")+'</div></form><div class="divider"></div>'+recordCards);
 }
-function quality(){const q=scoreQuality(project.qualityChecks);return pageHead("QUALITY GATE",t("የፊልም ጥራት ቁጥጥር","Film Quality Control"),t("ይህ የውስጥ የምርመራ መለኪያ ነው፤ የፊልም ሽልማት ወይም የገበያ ደረጃ ዋስትና አይደለም።","An internal review rubric, not an award certification or market ranking."))+
- '<div class="grid grid-3">'+stat(t("የምርመራ ነጥብ","Review score"),q.score+"/100",qualityStatus(q.score),"gold")+stat(t("የተፈተሹ","Checks passed"),q.done+"/"+q.all,t("የተረጋገጡ ነጥቦች","completed checks"))+stat(t("የፕሮጀክት ዝግጁነት","Project readiness"),readiness(project).percent+"%",t("የሂደት ደረጃ","pipeline progress"))+'</div><div class="notice warn" style="margin:14px 0">'+t("ነጥብ የሚሰጠው እያንዳንዱን የምርመራ ነጥብ በእጅ ሲያረጋግጡ ብቻ ነው። የቪዲዮ ፋይል በትክክል አልተመረመረም ከሆነ የጥራት ነጥብ አትስጡ።","Points are earned only by manually confirming each check. Do not award a video-quality score if the actual footage has not been reviewed.")+'</div>'+
- QUALITY_RUBRIC.map(g=>panel(g.label+' <span class="tag">'+g.max+' pts</span>','<div>'+g.checks.map((c,i)=>'<label class="check-row"><input type="checkbox" data-qc="'+g.id+'" data-index="'+i+'" '+(project.qualityChecks[g.id]?.[i]?"checked":"")+'><span>'+c+'</span></label>').join("")+'</div>')).join("")+
- '<div class="row"><button class="button button-ghost" data-prompt="quality">✧ '+t("Strict review prompt","Strict review prompt")+'</button></div><div id="promptOutput"></div>';
-}
-function ai(){return pageHead("AI PROVIDER CONTROL",t("AI ሞተሮች እና ግንኙነት","AI Engines & Connections"),t("ነፃ እና በእውነት የሚገኙ ሞዴሎችን ብቻ እንጠቀማለን። ያልተገናኘ ሞዴል እንደተገናኘ አናሳይም።","Only use genuinely available free models. Disconnected models are never shown as active."))+
- '<div class="notice warn">⚡ '+t("Gemma 4 በHugging Face ላይ ነፃ የWebGPU ሙከራ አለው። ይህ ከStudio ውጭ የሚሰራ ሙከራ ነው፤ በዚህ App ውስጥ አልተዋሃደም።","Gemma 4 has a free WebGPU demo on Hugging Face. It runs separately and is not embedded in this studio.")+'</div>'+
- '<div class="grid grid-2" style="margin-top:14px">'+panel("Google Gemma 4 E2B · Mobile QAT",'<span class="tag good">Apache 2.0 · Open weights</span><p>'+t("2.3 GB አካባቢ የሞዴል ፋይል። WebGPU የሚደግፍ ዘመናዊ browser እና ተስማሚ GPU ያስፈልጋል። የመጀመሪያ ጭነት ብዙ ዳታ ሊወስድ ይችላል።","About 2.3 GB of model weights. Requires a recent WebGPU-capable browser and compatible GPU. The first load uses substantial data.")+'</p><p class="mono">'+MODEL_ID+'</p><div class="row"><a class="button" href="https://huggingface.co/spaces/webml-community/gemma-4-webgpu-kernels" target="_blank" rel="noopener">↗ '+t("Gemma 4 ነፃ ሙከራ ክፈት","Open free Gemma 4 demo")+'</a><a class="button button-ghost" href="https://huggingface.co/'+MODEL_ID+'" target="_blank" rel="noopener">Model card ↗</a></div><p class="muted">'+t("ማስጠንቀቂያ፦ በስልክህ ላይ WebGPU ካልተደገፈ ሞዴሉ አይጫንም። እኛ በዚህ መሳሪያ ላይ እስካሁን አልፈተሸነውም።","If your phone lacks WebGPU support, the model will not load. We have not tested it on your device.")+'</p>')+panel(t("የAI ማስገቢያ መንገድ","AI integration strategy"),'<div class="list"><div class="list-row"><div><strong>Gemma 4 WebGPU demo</strong><small>Free on-device experiment; separate Hugging Face Space.</small></div><span class="tag warn">Experimental</span></div><div class="list-row"><div><strong>Studio prompt pipeline</strong><small>Project-aware Amharic prompts with copy/export.</small></div><span class="tag good">Available</span></div><div class="list-row"><div><strong>Image / video generation</strong><small>No verified unlimited zero-cost generator connected.</small></div><span class="tag off">Not connected</span></div><div class="list-row"><div><strong>Amharic TTS</strong><small>Device speech voices vary; no studio TTS engine.</small></div><span class="tag off">Not connected</span></div></div>')+'</div>'+
- panel(t("ከStudio ወደ Gemma የስራ ሂደት","Studio-to-Gemma workflow"),'<div class="field"><label>'+t("የAI ሥራ ምረጥ","Choose an AI task")+'</label><select id="aiTask"><option value="story">Story development</option><option value="screenplay">Amharic screenplay scene</option><option value="continuity">Character continuity audit</option><option value="storyboard">Storyboard shot prompts</option><option value="production">Production breakdown</option><option value="sound">Sound design plan</option><option value="edit">Edit decision list</option><option value="quality">Strict film quality review</option></select></div><button class="button" data-ai-prompt>✧ '+t("የፕሮጀክት prompt አዘጋጅ","Build project-aware prompt")+'</button><div id="promptOutput" style="margin-top:12px"></div><div class="notice info" style="margin-top:14px">'+t("Prompt-ን ኮፒ አድርግ፣ Gemma demo ክፈት፣ ሞዴሉ ከተጫነ በኋላ አስገባ። የተመለሰውን ውጤት ወደ Studio በመመለስ በScreenplay ወይም Story Lab አስቀምጥ።","Copy the prompt, open the Gemma demo, load the model and paste it. Bring the response back into the Screenplay or Story Lab editor.")+'</div>');
-}
-function settings(){return pageHead("WORKSPACE SETTINGS",t("ቅንብሮች እና የፋይል አስተዳደር","Settings & Project Data"),t("ፕሮጀክትህ በዚህ browser ውስጥ ይቀመጣል። Backup አድርግ።","Your project is stored in this browser. Keep an external backup."))+
- '<div class="grid grid-2">'+panel(t("የፕሮጀክት መረጃ","Project information"),'<p><b>'+esc(project.title)+'</b></p><p class="muted">Updated: '+esc(project.updatedAt)+'</p><div class="row"><button class="button" id="restoreTrigger">↑ Restore JSON</button><button class="button button-ghost" id="backupAgain">↓ Export backup</button></div>')+panel(t("Privacy እና ደህንነት","Privacy & security"),'<div class="notice info">'+t("የስክሪፕትና ፕሮጀክት ውሂብ በlocalStorage ውስጥ በዚህ browser ብቻ ይቀመጣል። ለserver አይላክም። በpublic device ላይ ሚስጥራዊ ስክሪፕት አትተው።","Project data is stored in this browser's localStorage and is not uploaded to a server. Do not leave confidential scripts on shared devices.")+'</div>')+'</div>'+
- panel(t("የፕሮጀክት ማጽዳት","Reset project"),'<p>'+t("ይህ በዚህ browser ውስጥ ያለውን ፕሮጀክት ይሰርዛል። ከመቀጠልህ በፊት backup አድርግ።","This removes the current local project. Export a backup first.")+'</p><button class="button button-danger" data-reset>Reset local project</button>');
-}
-function bind(){
+function bindPage(){
  app.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
- app.querySelectorAll("[data-field]").forEach(el=>el.oninput=()=>{project[el.dataset.field]=el.value;save()});
- app.querySelectorAll("[data-act]").forEach(el=>el.oninput=()=>{project.acts[Number(el.dataset.act)].summary=el.value;save()});
- const screenplayText=$("#screenplayText");if(screenplayText)screenplayText.oninput=()=>{project.screenplay=screenplayText.value;save()};
- app.querySelectorAll("[data-prompt]").forEach(b=>b.onclick=()=>showPrompt(b.dataset.prompt));
- app.querySelectorAll("[data-copy-prompt]").forEach(b=>b.onclick=()=>copyPrompt(b.dataset.copyPrompt));
- const aiPrompt=$("[data-ai-prompt]");if(aiPrompt)aiPrompt.onclick=()=>showPrompt($("#aiTask").value);
- app.querySelectorAll("[data-export]").forEach(b=>b.onclick=()=>doExport(b.dataset.export));
- const addChar=$("[data-add-character]");if(addChar)addChar.onclick=()=>{const name=$("#charName").value.trim();if(!name)return toast(t("ስም አስገባ።","Enter a name."));project.characters.push({id:"ch_"+Date.now(),name,description:$("#charDescription").value,wardrobe:$("#charWardrobe").value,personality:$("#charPersonality").value});save();render()};
- app.querySelectorAll("[data-remove-character]").forEach(b=>b.onclick=()=>{project.characters=project.characters.filter(c=>c.id!==b.dataset.removeCharacter);save();render()});
- const addScene=$("[data-add-scene]");if(addScene)addScene.onclick=()=>{createScene(project,{name:$("#sceneName").value,location:$("#sceneLocation").value,timeOfDay:$("#sceneTime").value,purpose:$("#scenePurpose").value});save();render()};
- const addShot=$("[data-add-shot]");if(addShot)addShot.onclick=()=>{try{createShot(project,$("#shotScene").value,{action:$("#shotAction").value,lens:$("#shotLens").value,size:$("#shotSize").value,movement:$("#shotMovement").value,continuity:$("#shotContinuity").value});save();render()}catch(e){toast(e.message)}};
- const addCue=$("[data-add-cue]");if(addCue)addCue.onclick=()=>{project.soundCues.push({type:$("#cueType").value,text:$("#cueText").value});save();render()};
- const addSub=$("[data-add-subtitle]");if(addSub)addSub.onclick=()=>{const text=$("#subText").value.trim();if(!text)return toast("Enter subtitle text");project.subtitles.push({text,start:$("#subStart").value,end:$("#subEnd").value});save();render()};
- app.querySelectorAll("[data-qc]").forEach(el=>el.onchange=()=>{const k=el.dataset.qc,i=Number(el.dataset.index);project.qualityChecks[k]??=[];project.qualityChecks[k][i]=el.checked;save();render()});
- app.querySelectorAll("[data-delivery]").forEach(el=>el.onchange=()=>{project.qualityChecks["delivery:"+el.dataset.delivery]=el.checked;save()});
- const video=$("#videoFile");if(video)video.onchange=()=>{const f=video.files[0];if(!f)return;const url=URL.createObjectURL(f);$("#videoPreview").src=url;$("#videoMeta").textContent=f.name+" · "+(f.size/1024/1024).toFixed(1)+" MB · "+f.type};
- const restore=$("#restoreTrigger");if(restore)restore.onclick=()=>$("#restoreFile").click();
- const backup=$("#backupAgain");if(backup)backup.onclick=()=>download("application/json",exportBackup(project),safeFilename(project.title)+".json");
- const reset=$("[data-reset]");if(reset)reset.onclick=()=>{if(confirm(t("የአሁኑ ፕሮጀክት ይሰረዝ?","Delete the current project?"))){project=createProject();save();render()}};
+ app.querySelectorAll("[data-project]").forEach(el=>el.addEventListener("input",()=>{project[el.dataset.project]=el.value;scheduleSave()}));
+ app.querySelectorAll("[data-act]").forEach(el=>el.addEventListener("input",()=>{project.acts[Number(el.dataset.act)].summary=el.value;scheduleSave()}));
+ const script=$("#screenplayEditor");if(script)script.addEventListener("input",()=>{project.screenplay=script.value;scheduleSave()});
+ const sceneForm=$("#sceneForm");if(sceneForm)sceneForm.onsubmit=e=>{e.preventDefault();const data=Object.fromEntries(new FormData(sceneForm));try{createScene(project,data);editing=null;scheduleSave();render()}catch(err){toast(err.message)}};
+ const recordForm=$("#recordForm");if(recordForm)recordForm.onsubmit=e=>{
+  e.preventDefault();const collection=recordForm.dataset.collection,data=Object.fromEntries(new FormData(recordForm));
+  if(["shots","storyboards"].includes(collection)&&!data.sceneId){toast($t("መጀመሪያ በProduction Manager ትዕይንት ፍጠር።","Create a scene in Production Manager first."));return;}
+  if(editing?.collection===collection){const item=project.records[collection].find(x=>x.id===editing.id);if(item)Object.assign(item,data);editing=null;toast($t("ተዘምኗል","Updated"))}
+  else{createRecord(project,collection,data);toast($t("መዝገብ ተጨምሯል","Record added"))}
+  scheduleSave();render();
+ };
+ app.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>{editing={collection:b.dataset.edit,id:b.dataset.editId};render()});
+ app.querySelectorAll("[data-delete]").forEach(b=>b.onclick=()=>{if(confirm($t("ይህን መዝገብ ማጥፋት?","Delete this record?"))){deleteRecord(project,b.dataset.delete,b.dataset.deleteId);scheduleSave();render()}});
+ app.querySelectorAll("[data-status-collection]").forEach(s=>s.onchange=()=>{const item=project.records[s.dataset.statusCollection].find(x=>x.id===s.dataset.statusId);if(item){item.status=s.value;scheduleSave()}});
+ app.querySelectorAll("[data-delete-scene]").forEach(b=>b.onclick=()=>{if(confirm($t("ይህን ትዕይንት ማጥፋት?","Delete this scene?"))){const id=b.dataset.deleteScene;project.scenes=project.scenes.filter(s=>s.id!==id);scheduleSave();render()}});
+ app.querySelectorAll("[data-qc]").forEach(el=>el.onchange=()=>{const key=el.dataset.qc,index=Number(el.dataset.index);project.qualityEvidence[key]??=[];project.qualityEvidence[key][index]=el.checked;scheduleSave();render()});
+ app.querySelectorAll("[data-task]").forEach(b=>b.onclick=()=>{const prompt=buildDirectorPrompt(project,b.dataset.task,language);promptText=prompt;const host=$("#writerPrompt")||$("#screenplayPrompt")||$("#promptOutput");if(host){host.innerHTML='<div class="prompt-box">'+esc(prompt)+'</div><div class="form-actions"><button class="button button-ghost" data-copy-inline>Copy prompt</button></div>';host.querySelector("[data-copy-inline]").onclick=()=>copyText(prompt)}});
+ app.querySelectorAll("[data-export]").forEach(b=>b.onclick=()=>exportData(b.dataset.export));
+ app.querySelectorAll("[data-action]").forEach(b=>b.onclick=()=>action(b.dataset.action));
+ const local=$("#localMedia");if(local)local.onchange=()=>previewLocalMedia(local.files[0],"localMediaPreview");
+ const image=$("#storyboardImage");if(image)image.onchange=()=>previewLocalMedia(image.files[0],"storyboardPreview");
+ const aiBuild=$("[data-action='build-director']");if(aiBuild)aiBuild.onclick=buildDirector;
 }
-function go(view){activeView=view;render();$("#sidebar").classList.remove("open");window.scrollTo(0,0)}
-function showPrompt(task){const box=$("#promptOutput");if(!box)return;box.innerHTML='<div class="prompt-box" id="promptText">'+esc(buildProductionPrompt(project,task))+'</div><div class="row" style="margin-top:10px"><button class="button button-small" data-copy-generated>Copy prompt</button><span class="tag good">Prompt ready · not generated output</span></div>';$("#promptOutput").querySelector("[data-copy-generated]").onclick=()=>navigator.clipboard?.writeText(buildProductionPrompt(project,task)).then(()=>toast("Prompt copied")).catch(()=>toast("Select and copy the prompt manually"))}
-function copyPrompt(task){navigator.clipboard?.writeText(buildProductionPrompt(project,task)).then(()=>toast("Prompt copied")).catch(()=>{showPrompt(task);toast("Select and copy the prompt")})}
-function doExport(type){if(type==="fountain")download("text/plain;charset=utf-8",buildFountain(project),safeFilename(project.title)+".fountain");if(type==="csv")download("text/csv;charset=utf-8",buildShotCsv(project),safeFilename(project.title)+"-shots.csv");if(type==="srt")download("text/plain;charset=utf-8",buildSrt(project.subtitles),safeFilename(project.title)+".srt")}
-function download(type,text,name){const a=document.createElement("a"),u=URL.createObjectURL(new Blob([text],{type}));a.href=u;a.download=name;a.click();URL.revokeObjectURL(u)}
-function toast(msg){const el=document.createElement("div");el.className="toast";el.textContent=msg;document.body.append(el);setTimeout(()=>el.remove(),2400)}
-document.querySelectorAll(".nav-item[data-view]").forEach(b=>b.onclick=()=>go(b.dataset.view));
-document.querySelectorAll("[data-i18n]").forEach(el=>{const k=el.dataset.i18n;el.textContent=translations.am[k]||el.textContent});
-$("#langToggle").onclick=()=>{lang=lang==="am"?"en":"am";document.documentElement.lang=lang;$("#langToggle").textContent=lang==="am"?"EN":"አማ";document.querySelectorAll("[data-i18n]").forEach(el=>el.textContent=translations[lang][el.dataset.i18n]||el.textContent);render()};
-$("#exportProject").onclick=()=>download("application/json",exportBackup(project),safeFilename(project.title)+".json");
-$("#restoreFile").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{project=restoreBackup(await f.text());const v=validateProject(project);if(!v.valid)throw new Error(v.errors.join(" "));save();render();toast("Project restored")}catch(err){toast("Restore failed: "+err.message)}e.target.value=""};
-$("#mobileMenu").onclick=()=>$("#sidebar").classList.toggle("open");
-if("serviceWorker" in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{});
-render();
+function previewLocalMedia(file,targetId){
+ if(!file)return;const host=$("#"+targetId);if(!host)return;
+ if(mediaUrl)URL.revokeObjectURL(mediaUrl);mediaUrl=URL.createObjectURL(file);
+ if(file.type.startsWith("video/"))host.innerHTML='<video class="media-preview" controls playsinline src="'+mediaUrl+'"></video>';
+ else if(file.type.startsWith("image/"))host.innerHTML='<img class="media-preview" src="'+mediaUrl+'" alt="Local preview">';
+ else if(file.type.startsWith("audio/"))host.innerHTML='<audio controls src="'+mediaUrl+'"></audio>';
+ host.insertAdjacentHTML("beforeend",'<p class="tiny">'+esc(file.name)+' · '+(file.size/1024/1024).toFixed(1)+' MB · '+$t("ፋይሉ አልተጫነም","not uploaded")+'</p>');
+}
+function copyText(text){
+ if(navigator.clipboard?.writeText){navigator.clipboard.writeText(text).then(()=>toast($t("ተቅድቷል","Copied"))).catch(()=>toast($t("እባክህ በእጅ ቅዳ","Please copy manually")))}
+ else toast($t("Clipboard አይደገፍም","Clipboard unavailable"));
+}
+function buildDirector(){
+ const task=$("#directorTask")?.value||"writers",lang=$("#directorLanguage")?.value||language;
+ promptText=buildDirectorPrompt(project,task,lang)+($("#directorExtra")?.value?"\n\nADDITIONAL DIRECTOR DIRECTION:\n"+$("#directorExtra").value:"");
+ const host=$("#directorOutput");if(host)host.textContent=promptText;
+ toast($t("Prompt ተዘጋጅቷል፤ ይህ AI ውጤት አይደለም።","Prompt ready; this is not generated AI output."));
+}
+function exportData(kind){
+ if(kind==="json"){backup();return}
+ if(kind==="fountain")download(buildFountain(project),"text/plain;charset=utf-8",safeFilename(project.title)+".fountain");
+ if(kind==="shots")download(buildShotCsv(project),"text/csv;charset=utf-8",safeFilename(project.title)+"-shots.csv");
+ if(kind==="srt")download(buildSrt(project),"text/plain;charset=utf-8",safeFilename(project.title)+".srt");
+ if(kind==="vtt")download(buildVtt(project),"text/vtt;charset=utf-8",safeFilename(project.title)+".vtt");
+ if(kind==="prompt")download(promptText,"text/plain;charset=utf-8",safeFilename(project.title)+"-director-prompt.txt");
+ if(kind==="qc")download(JSON.stringify({project:project.title,score:qualitySummary(project.qualityEvidence),evidence:project.qualityEvidence,rubric:QUALITY_RUBRIC},null,2),"application/json",safeFilename(project.title)+"-qc-report.json");
+}
+function loadSampleFilm(){
+ try{
+  const next=createSampleFilmProject(),validation=validateProject(next);
+  if(!validation.valid)throw new Error(validation.errors.join(" "));
+  project=next;pendingSampleLoad=false;editing=null;promptText="";
+  scheduleSave();render();
+  toast($t("ናሙናው ተጭኗል፤ ውሂቡ በዚህ መሣሪያ ላይ ተቀምጧል።","Sample project loaded and queued for local save."));
+ }catch(error){
+  pendingSampleLoad=false;render();
+  toast($t("ናሙናው መጫን አልቻለም፦ ","Could not load sample: ")+error.message);
+ }
+}
+function action(kind){
+ if(kind.startsWith("go:")){go(kind.slice(3));return;}
+ if(kind==="import")$("#restoreFile").click();
+ if(kind==="cancel-edit"){editing=null;render()}
+ if(kind==="load-sample"){
+  if(isProjectEmpty(project))loadSampleFilm();
+  else{pendingSampleLoad=true;render();app.querySelector('[data-action="cancel-load-sample"]')?.focus();}
+  return;
+ }
+ if(kind==="confirm-load-sample"){loadSampleFilm();return;}
+ if(kind==="cancel-load-sample"){pendingSampleLoad=false;render();return;}
+ if(kind==="print-script")window.print();
+ if(kind==="copy-prompt")copyText(promptText);
+ if(kind==="export-qc")exportData("qc");
+ if(kind==="new-project"&&confirm($t("የአሁኑን ፕሮጀክት በአዲስ መተካት? መጀመሪያ backup አድርግ።","Replace the current project? Export a backup first."))){project=createProject();editing=null;scheduleSave();go("overview")}
+ if(kind==="build-director")buildDirector();
+}
+function setNavOpen(open){
+ const sidebar=$("#sidebar"),button=$("#mobileMenu"),backdrop=$("#sidebarBackdrop");
+ sidebar.classList.toggle("open",open);
+ document.body.classList.toggle("nav-open",open);
+ if(backdrop){backdrop.classList.toggle("is-visible",open);backdrop.hidden=!open;backdrop.setAttribute("aria-hidden",String(!open));}
+ button?.setAttribute("aria-expanded",String(open));
+ if(open)sidebar.querySelector('.nav-item[data-view]')?.focus();
+ else if(sidebar.contains(document.activeElement))button?.focus();
+}
+function go(next){if(view==="editor"&&next!=="editor")destroyVideoEditor();view=next;editing=null;render();setNavOpen(false);window.scrollTo(0,0)}
+function wireChrome(){
+ void initStudioAuth().catch(error=>{if(navigator.onLine)console.error("Supabase account initialization failed:",error);});
+ window.addEventListener("beforeinstallprompt",event=>{
+  event.preventDefault();deferredInstallPrompt=event;syncInstallControls();
+ });
+ window.addEventListener("appinstalled",()=>{
+  appInstallCompleted=true;deferredInstallPrompt=null;syncInstallControls();
+  toast($t("Antenehe AI STUDIO በስልክህ ላይ ተጭኗል።","Antenehe AI STUDIO was installed on this device."));
+ });
+ window.addEventListener("online",()=>{
+  syncConnectionStatus();toast($t("Internet ተመልሷል።","Internet connection restored."));
+ });
+ window.addEventListener("offline",syncConnectionStatus);
+ app.addEventListener("click",event=>{
+  const button=event.target.closest("[data-install-app]");
+  if(button){event.preventDefault();void requestAppInstall(button);}
+ });
+ syncConnectionStatus();
+ document.addEventListener("keydown",event=>{
+  if(event.key!=="Escape")return;
+  if(pendingSampleLoad){pendingSampleLoad=false;render();app.querySelector('[data-action="load-sample"]')?.focus();return;}
+  setNavOpen(false);
+ });
+ document.querySelectorAll(".nav-item[data-view]").forEach(b=>b.onclick=()=>go(b.dataset.view));
+ document.querySelectorAll("[data-mobile-go]").forEach(b=>b.onclick=()=>go(b.dataset.mobileGo));
+ document.querySelector("[data-mobile-more]")?.addEventListener("click",()=>setNavOpen(!$("#sidebar").classList.contains("open")));
+ $("#mobileMenu").onclick=()=>setNavOpen(!$("#sidebar").classList.contains("open"));
+ $("#sidebarBackdrop").onclick=()=>setNavOpen(false);
+ $("#exportProject").onclick=backup;
+ $("#importButton").onclick=()=>$("#restoreFile").click();
+ $("#restoreFile").onchange=async e=>{
+  const file=e.target.files[0];if(!file)return;
+  try{const imported=restoreProject(await file.text()),validation=validateProject(imported);if(!validation.valid)throw new Error(validation.errors.join(" "));project=imported;scheduleSave();go("overview");toast($t("ፕሮጀክቱ ተመልሷል","Project restored"))}
+  catch(err){toast($t("Restore አልተሳካም፦ ","Restore failed: ")+err.message)}
+  e.target.value="";
+ };
+ $("#langToggle").onclick=()=>{
+  language=language==="am"?"en":"am";document.documentElement.lang=language;
+  setStudioAuthLanguage(language);
+  $("#langToggle").textContent=language==="am"?"EN":"አማ";
+  document.querySelectorAll(".nav-item span[data-am]").forEach(el=>el.textContent=el.dataset[language]);
+  document.querySelectorAll("[data-mobile-go] small[data-am]").forEach(el=>el.textContent=el.dataset[language]);
+  render();
+ };
+}
+async function boot(){
+ project=await loadProject();wireChrome();render();
+ if("serviceWorker" in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js?v=20261217-pwa-v24",{updateViaCache:"none"}).catch(()=>{});
+}
+boot();

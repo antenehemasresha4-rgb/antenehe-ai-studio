@@ -1,10 +1,48 @@
 {
-  "name": "Antenehe AI STUDIO",
-  "short_name": "Antenehe Studio",
-  "description": "Amharic-first film production workspace",
+  "name": "Antenehe AI STUDIO — Professional Amharic Film Production",
+  "short_name": "Antenehe AI",
+  "description": "Installable Amharic-first film production studio for Android, iOS and desktop.",
   "start_url": "./",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#0c1018",
-  "theme_color": "#0c1018",
-  "icons": []
+  "background_color": "#0b1018",
+  "theme_color": "#0b1018",
+  "icons": [
+    {
+      "src": "./assets/app-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/app-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/app-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./assets/app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "categories": [
+    "productivity",
+    "video",
+    "entertainment"
+  ],
+  "id": "./",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "any",
+  "prefer_related_applications": false
 }

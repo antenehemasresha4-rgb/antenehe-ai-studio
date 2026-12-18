@@ -1,0 +1,85 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { readFileSync } from "node:fs";
+
+const authSource = await readFile(new URL("../studio-auth.js", import.meta.url), "utf8");
+const quotaSource = await readFile(new URL("../supabase/functions/studio-quota/index.ts", import.meta.url), "utf8");
+const generateSource = await readFile(new URL("../supabase/functions/studio-generate/index.ts", import.meta.url), "utf8");
+const generationCoreSource = await readFile(new URL("../supabase/functions/studio-generate/generation-core.js", import.meta.url), "utf8");
+
+test("browser does not execute privileged quota RPCs directly", () => {
+  assert.match(authSource, /requestStudioQuota\("status", session\)/);
+  assert.match(authSource, /requestStudioQuota\("consume", sessionData\.session \|\| null, feature\)/);
+  assert.doesNotMatch(authSource, /client\.rpc\(["'](?:consume_my_ai_quota|get_my_studio_status)["']/);
+});
+
+test("quota edge function authenticates members before server-side quota access", () => {
+  assert.match(quotaSource, /admin\.auth\.getUser\(tokenMatch\[1\]\)/);
+  assert.match(quotaSource, /admin\.rpc\(["']consume_ai_quota["']/);
+  assert.match(quotaSource, /admin\.from\(["']profiles["']\)/);
+  assert.match(quotaSource, /admin\.from\(["']ai_usage_daily["']\)/);
+  assert.match(quotaSource, /email_confirmed_at/);
+  assert.match(quotaSource, /consume_guest_ai_quota/);
+});
+
+test("text generation verifies identity and consumes quota server-side", () => {
+  assert.match(generateSource, /admin\.auth\.getUser\(token\)/);
+  assert.match(generateSource, /admin\.rpc\(["']consume_ai_quota["']/);
+  assert.match(generateSource, /release_ai_quota/);
+  assert.match(generateSource, /getTaskTokenBudget/);
+  assert.match(generateSource, /MAX_GENERATION_ROUNDS/);
+  assert.match(generateSource, /Client\.connect\(SPACE_ID/);
+  assert.match(generateSource, /client\.submit\("\/chat"/);
+  assert.match(generateSource, /huggingface-projects\/gemma-4-e4b-it/);
+  assert.doesNotMatch(generateSource, /kenken999-gemma-4-e4b-it-gm/);
+});
+
+test("privileged owner/status APIs are not exposed to authenticated clients", async () => {
+  // This migration is recorded in Supabase. The source guard prevents a
+  // future UI refactor from reintroducing direct SECURITY DEFINER RPC calls.
+  assert.doesNotMatch(authSource, /consume_my_ai_quota|get_my_studio_status/);
+});
+
+test("text generation accepts standard Authorization bearer spacing", () => {
+  const slash = String.fromCharCode(92);
+  assert.ok(generateSource.includes("authHeader.match(/^Bearer" + slash + "s+"));
+  assert.ok(!generateSource.includes("authHeader.match(/^Bearer" + slash + slash + "s+"));
+});
+
+
+test("studio-generate continues incomplete Gemma output and only accepts a marked completion", () => {
+  assert.match(generationCoreSource, /concept: 1500/);
+  assert.match(generationCoreSource, /outline: 1700/);
+  assert.match(generationCoreSource, /screenplay: 1800/);
+  assert.match(generationCoreSource, /COMPLETION REQUIREMENT/);
+  assert.match(generateSource, /buildGradioChatArgs\(system, prompt, combinedContent, maxTokens\)/);
+  assert.match(generateSource, /client\.submit\("\/chat", args\)/);
+  assert.match(generateSource, /MAX_GENERATION_ROUNDS/);
+  assert.ok(generateSource.includes("hasCompletionMarker(combinedContent)"));
+  assert.match(generateSource, /truncated: true/);
+  assert.match(generateSource, /quotaRefunded: true/);
+  assert.doesNotMatch(generateSource, /partialContent/);
+});
+test("movie creator never saves or applies an incomplete AI response as a completed draft", () => {
+  const movie = readFileSync(new URL("../movie-studio.js", import.meta.url), "utf8");
+  assert.match(movie, /data\.truncated === true/);
+  assert.match(movie, /outputReady\(Boolean\(output\.value\.trim\(\)\), false, false\)/);
+  assert.match(movie, /Incomplete output was not accepted; quota restored/);
+});
+
+
+test("public account and quota messages use neutral product language", () => {
+  assert.doesNotMatch(authSource, /free daily|free AI limits|ነፃ የAI|ነፃ ሙከራ/i);
+  assert.doesNotMatch(quotaSource, /Your free|free guest/i);
+  assert.doesNotMatch(generateSource, /Your free|free guest/i);
+  assert.match(authSource, /daily guest allowance/);
+  assert.match(quotaSource, /daily guest allowance/);
+});
+
+
+test("owner account shows one localized quota explanation and a distinct signed-in status", () => {
+  assert.match(authSource, /ownerQuota: "በStudio ውስጥ የAI አጠቃቀም/);
+  assert.match(authSource, /status\.textContent = accountState\.user \? t\("signedIn"\) : t\("signedOut"\)/);
+  assert.doesNotMatch(authSource, /accountState\.role === "owner" \? t\("ownerQuota"\) : t\("signedIn"\)/);
+});

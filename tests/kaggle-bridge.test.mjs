@@ -37,6 +37,26 @@ test("Kaggle voice CSV exports only dialogue and ADR type records",()=>{
   assert.doesNotMatch(value,/የከተማ ድምፅ/);
 });
 
+test("Kaggle refuses full-film readiness when all shots are concentrated in one scene", () => {
+  const scenes = Array.from({ length: 5 }, (_, i) => ({
+    id: "scene_" + (i + 1), number: i + 1, name: "Scene " + (i + 1)
+  }));
+  const concentrated = {
+    ...project,
+    scenes,
+    records: {
+      ...project.records,
+      storyboards: Array.from({ length: 180 }, (_, i) => ({
+        sceneId: "scene_1", frame: i + 1,
+        prompt: "A distinct cinematic action shot showing an Ethiopian character performing a precise movement in a detailed location, with clear foreground and background composition, continuous wardrobe and props, deliberate 35mm lens framing, natural human motion, motivated lighting, realistic skin texture, restrained color grading, and no text or logos. Variation " + i
+      }))
+    }
+  };
+  const manifest = makeKaggleManifest(concentrated);
+  assert.equal(manifest.availableStoryboardShots, 180);
+  assert.equal(manifest.renderPlanReady, false);
+});
+
 test("Kaggle manifest is versioned and explicitly marks media as excluded",()=>{
   const value=makeKaggleManifest(project);
   assert.equal(value.packageFormat,"antenehe-kaggle-film-project");
@@ -108,11 +128,11 @@ test("Kaggle voice tracks are limited to rendered scenes and mixed at scene offs
   assert.match(source, /scene_cursors/);
   assert.match(source, /shot_actual_durations/);
   assert.match(source, /video_duration = sum\(shot_actual_durations\)/);
-  assert.match(source, /candidate_start = explicit_start if explicit_start is not None and explicit_start < rendered_duration_seconds else fallback_start/);
-  assert.match(source, /rendered_subtitles\.srt/);
+  assert.match(source, /authored_timecode_used/);
   assert.match(source, /def format_srt_timecode\(seconds\):/);
-  assert.match(source, /track\['text'\]\.strip\(\)/);
+  assert.match(source, /rendered_subtitles\.srt/);
   assert.match(source, /subtitleFile/);
+  assert.match(source, /track\['text'\]\.strip\(\)/);
   assert.match(source, /adelay=/);
   assert.match(source, /amix=inputs=/);
   assert.match(source, /not frame-accurate lip-synced/);

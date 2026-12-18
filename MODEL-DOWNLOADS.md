@@ -1,0 +1,3 @@
+Z-Image-Turbo Apache-2.0 ComfyUI files: qwen_3_4b.safetensors (~7.49 GB) in models/text_encoders; z_image_turbo_bf16.safetensors (~11.46 GB) in models/diffusion_models; ae.safetensors (~319.8 MB) in models/vae. Download from Comfy-Org/z_image_turbo and move files from split_files into matching model folders.
+
+Wan2.2 TI2V-5B Apache-2.0: wan2.2_ti2v_5B_fp16.safetensors (~9.31 GB) and wan2.2_vae.safetensors (~1.31 GB) from Comfy-Org/Wan_2.2_ComfyUI_Repackaged; umt5_xxl_fp8_e4m3fn_scaled.safetensors (~6.27 GB) from Comfy-Org/Wan_2.1_ComfyUI_repackaged. Place in diffusion_models, vae and text_encoders. Total about 36 GB before cache. Z BF16 card says 16GB VRAM; Wan is a heavy video model and not phone-ready.

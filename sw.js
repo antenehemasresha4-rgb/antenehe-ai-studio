@@ -1,5 +1,104 @@
-const CACHE="antenehe-studio-shell-v2";
-const FILES=["./","./index.html","./styles.css","./app.js","./core.js","./manifest.json"];
-self.addEventListener("install",e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES))));
-self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k))))));
-self.addEventListener("fetch",e=>{if(e.request.method!=="GET")return;const u=new URL(e.request.url);if(u.origin!==location.origin)return;e.respondWith(caches.match(e.request).then(cached=>cached||fetch(e.request).then(r=>{if(r.ok){const copy=r.clone();caches.open(CACHE).then(c=>c.put(e.request,copy))}return r}).catch(()=>caches.match("./index.html"))))});
+const CACHE_NAME = "antenehe-studio-shell-v27";
+const CACHE_PREFIX = "antenehe-studio-shell-";
+const REQUIRED_ASSETS = [
+  "./",
+  "./index.html",
+  "./styles.css?v=20261217-pwa-v27",
+  "./app.js?v=20261217-pwa-v27",
+  "./manifest.json",
+  "./studio-auth.js",
+  "./core.js",
+  "./cloud-media-lab.js",
+  "./movie-studio.js",
+  "./audio-studio.js",
+  "./video-editor.js",
+  "./kaggle-bridge.js",
+  "./film-render-plan.js",
+  "./sample-film.js",
+  "./assets/app-icon.svg",
+  "./assets/app-icon-192.png",
+  "./assets/app-icon-512.png",
+  "./assets/apple-touch-icon.png"
+];
+function hasExpectedContentType(url, response) {
+  const path = url.pathname.toLowerCase();
+  const type = (response.headers.get("content-type") || "").toLowerCase();
+
+  if (path.endsWith(".css")) return type.includes("text/css");
+  if (path.endsWith(".js")) return type.includes("javascript") || type.includes("ecmascript");
+  if (path.endsWith(".json")) return type.includes("application/json") || type.includes("text/json");
+  if (path === "/" || path.endsWith(".html")) return type.includes("text/html");
+  return true;
+}
+
+self.addEventListener("install", event => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    await cache.addAll(REQUIRED_ASSETS);
+    await self.skipWaiting();
+  })());
+});
+
+self.addEventListener("activate", event => {
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys
+      .filter(key => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
+      .map(key => caches.delete(key)));
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener("fetch", event => {
+  const request = event.request;
+  if (request.method !== "GET") return;
+
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+
+  const isNavigation = request.mode === "navigate" || url.pathname === "/" || url.pathname === "/index.html";
+
+  event.respondWith((async () => {
+    try {
+      // Revalidate app-shell files instead of serving an old cached CSS/JS bundle.
+      const freshRequest = isNavigation ? request : new Request(request, { cache: "reload" });
+      const response = await fetch(freshRequest);
+
+      if (response.ok && hasExpectedContentType(url, response)) {
+        const cache = await caches.open(CACHE_NAME);
+        await cache.put(request, response.clone());
+        return response;
+      }
+
+      const cached = await caches.match(request);
+      if (cached) return cached;
+
+      if (isNavigation) {
+        const index = await caches.match("./index.html");
+        if (index) return index;
+      }
+
+      if (response.ok) {
+        return new Response("Studio asset returned an unexpected Content-Type.", {
+          status: 502,
+          headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" }
+        });
+      }
+      return response;
+    } catch {
+      const cached = await caches.match(request);
+      if (cached) return cached;
+
+      // Only navigation may fall back to index.html. Never send HTML as CSS or JavaScript.
+      if (isNavigation) {
+        const index = await caches.match("./index.html");
+        if (index) return index;
+      }
+
+      return new Response("Studio asset unavailable while offline.", {
+        status: 503,
+        headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" }
+      });
+    }
+  })());
+});

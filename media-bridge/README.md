@@ -1,0 +1,1 @@
+Start ComfyUI at http://127.0.0.1:8188. From repo root run python3 -m http.server 8000, then python3 media-bridge/server.py in another terminal. Paste the one-time token printed by the bridge into AI Media Lab. Python standard library only. Default bind is 127.0.0.1:8765. Do not bind publicly or forward the port. Set STUDIO_ORIGINS for another exact local origin.

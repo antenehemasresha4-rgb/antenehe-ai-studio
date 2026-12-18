@@ -30,9 +30,8 @@ for marker in (
     "Character identity and wardrobe continuity", "voice_lines = []", "MAX_SHOTS == 0 and not voice_lines",
     "tpad=stop_mode=clone", "rendered_scene_ids", "rendered_duration_seconds", "def parse_timecode(value):",
     "explicit_start = parse_timecode(line.get(", "shot_actual_durations", "video_duration = sum(shot_actual_durations)",
-    "scene_cursors", "candidate_start = explicit_start if explicit_start is not None",
-    "def format_srt_timecode(seconds):", "rendered_subtitles.srt", "subtitleFile",
-    "adelay=", "amix=inputs=", "videoDurationSeconds",
+    "scene_cursors", "authored_timecode_used", "def format_srt_timecode(seconds):",
+    "rendered_subtitles.srt", "subtitleFile", "adelay=", "amix=inputs=", "videoDurationSeconds",
     "voice_profiles", "create_voice_clone_prompt", "voice_clone_prompt", "profile_duration < 10.0",
     "BURN_AMHARIC_SUBTITLES = True", "NotoSansEthiopic-Regular.ttf", "subtitlesBurnedIn", "not frame-accurate lip-synced", "antenehe-kaggle-result.zip"
 ):

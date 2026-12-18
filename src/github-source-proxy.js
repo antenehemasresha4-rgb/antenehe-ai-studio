@@ -1,0 +1,78 @@
+// Cloudflare online-first edge gateway for the public Studio shell.
+// The source origin is pinned to an immutable Git commit; the Worker caches
+// static module assets at the edge and never receives Supabase/service secrets.
+const BASE = "https://raw.githubusercontent.com/antenehemasresha4-rgb/antenehe-ai-studio/8c5043faa7396aac927f6cee4195b229207c4ce5";
+const ALLOWED = new Set([
+  "/index.html","/app.js","/audio-studio.js","/cloud-media-lab.js","/core.js","/film-render-plan.js",
+  "/kaggle-bridge.js","/manifest.json","/movie-studio.js","/sample-film.js",
+  "/studio-auth.js","/styles.css","/sw.js","/video-editor.js",
+  "/assets/app-icon-192.png","/assets/app-icon-512.png","/assets/app-icon.svg",
+  "/assets/apple-touch-icon.png"
+]);
+const MIME = {
+  ".html":"text/html; charset=utf-8",
+  ".js":"text/javascript; charset=utf-8",
+  ".css":"text/css; charset=utf-8",
+  ".json":"application/json; charset=utf-8",
+  ".svg":"image/svg+xml",
+  ".png":"image/png"
+};
+function mime(path) {
+  const dot=path.lastIndexOf(".");
+  return MIME[dot>=0?path.slice(dot):""] || "application/octet-stream";
+}
+export default {
+  async fetch(request) {
+    if (request.method !== "GET" && request.method !== "HEAD") {
+      return new Response("Method not allowed.", {status:405,headers:{"Allow":"GET, HEAD"}});
+    }
+    const url=new URL(request.url);
+    const path=url.pathname==="/" ? "/index.html" : url.pathname;
+    if (!ALLOWED.has(path)) return new Response("Not found.",{status:404});
+    const isHtml=path==="/index.html";
+    let upstream;
+    try {
+      upstream=await fetch(BASE+path,{method:request.method,headers:{"Accept":"*/*"}});
+    } catch {
+      return new Response("Studio source origin is temporarily unavailable.",{status:502});
+    }
+    if (!upstream.ok) return new Response("Studio asset unavailable.",{status:upstream.status});
+    const headers=new Headers(upstream.headers);
+    // GitHub Raw can attach a restrictive sandbox CSP to source files.
+    // Never inherit an upstream document policy onto the hosted Studio.
+    headers.delete("Content-Security-Policy");
+    headers.delete("Content-Security-Policy-Report-Only");
+    headers.set("Content-Type",mime(path));
+    headers.set("X-Content-Type-Options","nosniff");
+    headers.set("Referrer-Policy","strict-origin-when-cross-origin");
+    headers.set("Permissions-Policy","camera=(), microphone=(), geolocation=()");
+    headers.set("Cross-Origin-Resource-Policy","same-origin");
+    headers.set("Content-Security-Policy",[
+      "default-src 'self'",
+      "base-uri 'self'",
+      "object-src 'none'",
+      "frame-ancestors 'none'",
+      "form-action 'self'",
+      "script-src 'self' https://esm.sh https://cdn.jsdelivr.net",
+      "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net",
+      "img-src 'self' data: blob: https:",
+      "font-src 'self' data: https://cdn.jsdelivr.net",
+      "connect-src 'self' https://bcwctlmhxjclftpgpelf.supabase.co https://*.supabase.co https://*.hf.space https://huggingface.co https://*.huggingface.co https://cdn.jsdelivr.net https://esm.sh wss://*.hf.space wss://*.gradio.live",
+      "media-src 'self' data: blob: https:",
+      "worker-src 'self' blob:",
+      "manifest-src 'self'",
+      "frame-src 'self' https://www.kaggle.com https://*.hf.space https://*.gradio.live",
+      "upgrade-insecure-requests"
+    ].join("; "));
+    if (path==="/sw.js") {
+      headers.set("Service-Worker-Allowed","/");
+      headers.set("Cache-Control","no-cache");
+    } else if (isHtml || path==="/manifest.json") {
+      headers.set("Cache-Control","no-cache");
+    } else {
+      headers.set("Cache-Control","public, max-age=300");
+    }
+    const response=new Response(request.method==="HEAD"?null:upstream.body,{status:200,headers});
+    return response;
+  }
+};
