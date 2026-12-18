@@ -7,7 +7,7 @@ import {
 } from "../core.js";
 
 test("Platinum version contains command center plus fourteen production departments",()=>{
- assert.equal(APP_VERSION,"0.12.1"); assert.equal(DEPARTMENTS.length,14);
+ assert.equal(APP_VERSION,"0.13.4"); assert.equal(DEPARTMENTS.length,14);
  assert.equal(DEPARTMENTS.filter(d=>d.collection).length,13); // Screenplay is stored in the project.screenplay field, not a record collection.
  assert.ok(DEPARTMENTS.some(d=>d.id==="finance")); assert.ok(DEPARTMENTS.some(d=>d.id==="localization"));
 });
@@ -73,8 +73,10 @@ test("Amharic project names remain valid in exported filenames",()=>{
  assert.match(safeFilename("ቀሪው ፊልም"),/ቀሪው-ፊልም/);
 });
 test("model registry accurately marks external runtimes and open licenses",()=>{
- assert.equal(MODEL_CATALOG.llm.license,"Apache-2.0");assert.equal(MODEL_CATALOG.video.license,"Apache-2.0");
- assert.match(MODEL_CATALOG.video.vram,/8.19 GB/);assert.equal(MODEL_CATALOG.tts.length,2);
+ assert.equal(MODEL_CATALOG.llm.id,"google/gemma-4-e4b-it");assert.equal(MODEL_CATALOG.llm.license,"Apache-2.0");
+ assert.equal(MODEL_CATALOG.video.id,"Lightricks/LTX-2.5");assert.equal(MODEL_CATALOG.video.license,"LTX-2.x Community License");
+ assert.equal(MODEL_CATALOG.video.localFallback.license,"Apache-2.0");assert.match(MODEL_CATALOG.video.localFallback.vram,/8.19 GB/);
+ assert.equal(MODEL_CATALOG.tts[0].id,"Lab-et/omnivoice-amharic");assert.equal(MODEL_CATALOG.tts[1].license,"CC-BY-NC-4.0");
 });
 
 test("video editor metadata survives schema migration and JSON backup",()=>{

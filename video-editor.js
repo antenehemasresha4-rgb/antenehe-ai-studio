@@ -2,6 +2,25 @@ const CANVAS_URL = "https://esm.sh/@webav/av-canvas@1.2.8?bundle";
 const CLIP_URL = "https://esm.sh/@webav/av-cliper@1.2.8?bundle";
 let apiPromise = null, api = null, editor = null;
 
+export const H264_CODEC_PREFERENCES = Object.freeze([
+  "avc1.42E01F",
+  "avc1.4D401F",
+  "avc1.64001F",
+  "avc1.42E032"
+]);
+
+export async function chooseSupportedVideoCodec(combinator, settings) {
+  if (!combinator || typeof combinator.isSupported !== "function") return null;
+  for (const videoCodec of H264_CODEC_PREFERENCES) {
+    try {
+      if (await combinator.isSupported({ ...settings, videoCodec })) return videoCodec;
+    } catch {
+      // A browser may reject an unsupported profile; continue to the next one.
+    }
+  }
+  return null;
+}
+
 export function createVideoEditState() {
   return {version:1,settings:{width:1280,height:720,fps:24,bitrate:2600000},assets:[]};
 }
@@ -117,6 +136,43 @@ async function metadata(file,kind){
     return {duration:media.duration,width:media.videoWidth||0,height:media.videoHeight||0};
   }finally{media.pause?.();media.removeAttribute("src");media.load();URL.revokeObjectURL(url);}
 }
+
+export function createGeneratedMediaAsset(project,file,{name="AI-generated media",kind="",mime=""}={},meta={},id=makeId()){
+  const resolvedKind=kind||kindOf(file);
+  if(!["video","audio","image"].includes(resolvedKind))throw new Error("Generated media must be video, audio or image.");
+  const resolvedMime=String(mime||file?.type||"");
+  const size=Math.max(0,Number(file?.size)||0);
+  if(!size)throw new Error("Generated media file is empty.");
+  if(size>350*1048576)throw new Error("Generated media exceeds the 350 MB per-file limit.");
+  const duration=resolvedKind==="image"?4:Number(meta.duration);
+  if(!Number.isFinite(duration)||duration<=0)throw new Error("Generated media duration could not be read.");
+  project.videoEdit=normalizeVideoEdit(project.videoEdit);
+  const assets=project.videoEdit.assets;
+  const offset=resolvedKind==="audio"?getTimelineDuration(assets.filter(a=>a.track==="audio")):getTimelineDuration(assets.filter(a=>a.track!=="audio"));
+  const asset={id,blobId:id,name:String(name||"AI-generated media").slice(0,180),kind:resolvedKind,mime:resolvedMime,size,
+    mediaDuration:duration,sourceIn:0,duration,offset,track:resolvedKind==="audio"?"audio":"video",volume:1,text:"",fontSize:44};
+  return asset;
+}
+
+export async function addGeneratedMediaToProject(project,dbOpen,blob,options={}){
+  if(!project||typeof dbOpen!=="function")throw new Error("Project storage is unavailable.");
+  const kind=options.kind||kindOf(blob);
+  if(!["video","audio","image"].includes(kind))throw new Error("Unsupported generated media type.");
+  const mime=options.mime||blob?.type||({video:"video/mp4",audio:"audio/wav",image:"image/png"}[kind]);
+  const source=blob?.type?blob:new Blob([blob],{type:mime});
+  const meta=await metadata(source,kind);
+  const asset=createGeneratedMediaAsset(project,source,{...options,kind,mime},meta);
+  const db=await dbOpen();
+  await new Promise((resolve,reject)=>{
+    const tx=db.transaction("mediaAssets","readwrite");
+    tx.objectStore("mediaAssets").put(source,project.id+":"+asset.blobId);
+    tx.oncomplete=()=>resolve();
+    tx.onerror=()=>reject(tx.error||new Error("Could not store generated media."));
+    tx.onabort=()=>reject(tx.error||new Error("Generated media storage was cancelled."));
+  }).finally(()=>db.close());
+  project.videoEdit.assets.push(asset);
+  return asset;
+}
 function drawTitle(asset){
   const w=editor.settings.width,h=editor.settings.height,c=document.createElement("canvas");c.width=w;c.height=h;
   const x=c.getContext("2d");if(!x)throw new Error("Canvas rendering is unavailable.");
@@ -170,10 +226,12 @@ async function capability(){
   const has=typeof VideoEncoder!=="undefined"&&typeof VideoDecoder!=="undefined"&&typeof AudioEncoder!=="undefined"&&typeof AudioDecoder!=="undefined"&&typeof OffscreenCanvas!=="undefined";
   editor.root.querySelector("#veWebCodecs").textContent=has?"Available":"Not available";
   editor.root.querySelector("#veStorage").textContent=typeof navigator.storage?.getDirectory==="function"?"IndexedDB + OPFS":"IndexedDB only";
-  if(!has){editor.root.querySelector("#veCodec").textContent="Missing";status("Your browser lacks one or more WebCodecs APIs required for MP4 export. Update Chrome or use a supported desktop browser.","warn");return false;}
-  const a=await loadApi(),ok=await a.Combinator.isSupported({videoCodec:"avc1.42E032",width:editor.settings.width,height:editor.settings.height,bitrate:editor.settings.bitrate});
-  editor.root.querySelector("#veCodec").textContent=ok?"H.264 + AAC ready":"Encoder unavailable";
-  status(ok?"Device check passed. Test a short export before a longer film.":"This device does not expose a working H.264/AAC codec configuration.","warn");return ok;
+  if(!has){editor.videoCodec=null;editor.root.querySelector("#veCodec").textContent="Missing";status("Your browser lacks one or more WebCodecs APIs required for MP4 export. Use a current Chrome-based browser or render through the Kaggle FFmpeg workflow.","warn");return false;}
+  const a=await loadApi();
+  const videoCodec=await chooseSupportedVideoCodec(a.Combinator,{width:editor.settings.width,height:editor.settings.height,bitrate:editor.settings.bitrate});
+  editor.videoCodec=videoCodec;
+  editor.root.querySelector("#veCodec").textContent=videoCodec?"H.264 + AAC ready · "+videoCodec:"Encoder unavailable";
+  status(videoCodec?"Device check passed using "+videoCodec+". Test a short export before a longer film.":"No supported H.264/AAC encoder profile was found. Render the final MP4 with the Kaggle FFmpeg workflow.","warn");return Boolean(videoCodec);
 }
 async function importFiles(files){
   await loadApi();await ensureCanvas();
@@ -255,7 +313,7 @@ async function exportMp4(){
   const btn=editor.root.querySelector("#veExport");btn.disabled=true;
   editor.root.querySelector("#veProgressWrap").hidden=false;
   try{
-    const combo=await editor.canvas.createCombinator({width:editor.settings.width,height:editor.settings.height,fps:editor.settings.fps,bitrate:editor.settings.bitrate,videoCodec:"avc1.42E032",audio:true});
+    const combo=await editor.canvas.createCombinator({width:editor.settings.width,height:editor.settings.height,fps:editor.settings.fps,bitrate:editor.settings.bitrate,videoCodec:editor.videoCodec,audio:true});
     combo.on("OutputProgress",p=>{editor.root.querySelector("#veProgress").style.width=Math.round(p*100)+"%";editor.root.querySelector("#veExportStatus").textContent="Rendering locally: "+Math.round(p*100)+"%";});
     const stream=combo.output({maxTime:total*1e6});await saveStream(stream,safeName(editor.project.title)+"-final.mp4");
     editor.root.querySelector("#veExportStatus").textContent="MP4 export completed. Check Downloads / Files.";
@@ -267,7 +325,7 @@ function downloadSrt(){
 }
 export async function bindVideoEditor(root,context){
   destroyVideoEditor();const project=context.project;ensureState(project);
-  editor={root,project,language:context.language,onChange:context.onChange,toast:context.toast,dbOpen:context.dbOpen,settings:{...project.videoEdit.settings},canvas:null,sprites:new Map(),playhead:0};
+  editor={root,project,language:context.language,onChange:context.onChange,toast:context.toast,dbOpen:context.dbOpen,settings:{...project.videoEdit.settings},canvas:null,sprites:new Map(),playhead:0,videoCodec:null};
   root.querySelector("#veCheck").onclick=async()=>{try{await loadApi();await ensureCanvas();await capability();}catch(e){status(e.message,"danger");}};
   root.querySelector("#veFiles").onchange=async e=>{try{await importFiles(Array.from(e.target.files||[]));}catch(err){status(err.message,"danger");}e.target.value="";};
   root.querySelector("#veAddText").onclick=async()=>{try{await loadApi();await ensureCanvas();await addText();}catch(e){toast(e.message);}};

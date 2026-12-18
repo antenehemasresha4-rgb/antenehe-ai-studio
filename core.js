@@ -1,11 +1,37 @@
-export const APP_VERSION = "0.12.1";
+export const APP_VERSION = "0.13.4";
 export const MODEL_CATALOG = {
-  llm: {id:"google/gemma-4-E2B-it-qat-mobile-transformers",license:"Apache-2.0",size:"2.34 GB",status:"open-weights; local runtime required"},
+  llm: {
+    id:"google/gemma-4-e4b-it",
+    license:"Apache-2.0",
+    size:"4.5B effective parameters (8B including embeddings)",
+    status:"active hosted writing model through the Supabase studio-generate function"
+  },
   tts: [
-    {id:"gheero-Leyu/amharic-omnivoice-tts",license:"Apache-2.0",size:"612 MB",status:"candidate; quality and runtime need local validation"},
-    {id:"natidotnet/mms-tts-amharic-finetuned",license:"CC BY 4.0",size:"36 MB",status:"candidate; attribution required; validate pronunciation"}
+    {
+      id:"Lab-et/omnivoice-amharic",
+      license:"Apache-2.0",
+      size:"~2.45 GB checkpoint",
+      status:"active Amharic specialist; pronunciation, dialect and dialogue quality still require human review"
+    },
+    {
+      id:"facebook/mms-tts-amh",
+      license:"CC-BY-NC-4.0",
+      size:"~145 MB checkpoint",
+      status:"research/local fallback only; non-commercial license and Latin uroman input conversion required"
+    }
   ],
-  video: {id:"Wan-AI/Wan2.1-T2V-1.3B",license:"Apache-2.0",vram:"8.19 GB VRAM (model card)",status:"local GPU workflow; not hosted in this app"}
+  video: {
+    id:"Lightricks/LTX-2.5",
+    license:"LTX-2.x Community License",
+    vram:"Hosted Hugging Face ZeroGPU xlarge inference; provider quota and queue apply",
+    status:"active hosted generator for short clips; feature-length films require unique shot coverage and editing",
+    localFallback:{
+      id:"Wan-AI/Wan2.1-T2V-1.3B",
+      license:"Apache-2.0",
+      vram:"8.19 GB VRAM (model card)",
+      status:"optional local GPU workflow; not the active hosted engine"
+    }
+  }
 };
 export const QUALITY_RUBRIC = [
   {id:"story",label:"Story / ታሪክ",max:20,checks:["የታሪኩ ዋና ጥያቄና ግጭት ግልጽ ነው።","የገጸ ባህሪያት ውሳኔ ውጤት ያመጣል።","ውይይቱ ተፈጥሯዊ ሲነበብ ይሰማል።"]},

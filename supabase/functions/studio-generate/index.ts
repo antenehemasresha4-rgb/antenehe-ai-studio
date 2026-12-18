@@ -1,19 +1,19 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { Client } from "npm:@gradio/client@2.8.0";
 import {
   getTaskTokenBudget,
   CONTINUATION_TOKEN_BUDGET,
   MAX_GENERATION_ROUNDS,
-  buildInitialMessages,
-  buildContinuationMessages,
+  buildGradioChatArgs,
   appendGenerationChunk,
   getAssistantText,
   hasCompletionMarker,
   stripCompletionMarker,
 } from "./generation-core.js";
 
-const SPACE_API = "https://kenken999-gemma-4-e4b-it-gm.hf.space/v1/chat/completions";
-const ALLOWED_TASKS = new Set(["concept", "outline", "screenplay", "scene", "characters", "storyboard", "shotlist", "visual", "dialogue"]);
+const SPACE_ID = "huggingface-projects/gemma-4-e4b-it";
+const ALLOWED_TASKS = new Set(["concept", "outline", "screenplay", "scene", "characters", "storyboard", "storyboardBatch", "shotlist", "visual", "dialogue"]);
 const ALLOWED_LANGUAGES = new Set(["am", "en"]);
 const MAX_PROMPT_CHARS = 28000;
 const MAX_BODY_BYTES = 110000;
@@ -173,55 +173,35 @@ Deno.serve(async (request: Request) => {
     }
   };
 
-  const headers: Record<string, string> = {
-    "Content-Type": "application/json",
-    "Accept": "application/json",
-  };
   const hfToken = Deno.env.get("HF_TOKEN")?.trim() ?? "";
-  if (hfToken) headers.Authorization = "Bearer " + hfToken;
 
   try {
-    let messages = buildInitialMessages(system, prompt);
+    const client = await Client.connect(SPACE_ID, hfToken ? { token: hfToken } : {});
     let combinedContent = "";
-    let modelName = "gemma-4-e4b";
+    let modelName = "Gemma 4 E4B · official Hugging Face Space";
     let generationRounds = 0;
-    let lastFinishReason: string | null = null;
 
-    // Each Space call is capped at 54s (the model Space reserves up to 50s of GPU time).
-    // Two calls remain inside the Supabase Free request idle limit, while allowing one continuation.
+    // Use the official Gradio queue client: this Space is a ZeroGPU app, not an OpenAI-compatible API.
+    // Each generation round is bounded; incomplete output is continued with explicit chat history.
     for (let round = 0; round < MAX_GENERATION_ROUNDS; round++) {
       generationRounds = round + 1;
       const maxTokens = round === 0
         ? getTaskTokenBudget(task)
         : CONTINUATION_TOKEN_BUDGET;
-
-      const upstream = await fetch(SPACE_API, {
-        method: "POST",
-        headers,
-        body: JSON.stringify({
-          model: "gemma-4-e4b",
-          messages,
-          temperature: 0.7,
-          top_p: 0.9,
-          max_tokens: maxTokens,
-        }),
-        signal: AbortSignal.timeout(54000),
-      });
-
-      const result = await upstream.json().catch(() => ({}));
-      if (!upstream.ok) {
-        await refund();
-        const upstreamMessage = (result as any)?.error?.message
-          || (result as any)?.error
-          || (result as any)?.detail
-          || "The AI writing service is temporarily unavailable.";
-        return json({
-          ok: false,
-          error: String(upstreamMessage).slice(0, 400),
-          upstreamStatus: upstream.status,
-          quotaRefunded: true,
-          generationRounds,
-        }, 502);
+      const args = buildGradioChatArgs(system, prompt, combinedContent, maxTokens);
+      const job = client.submit("/chat", args);
+      let timeoutId: ReturnType<typeof setTimeout> | undefined;
+      let result: unknown;
+      try {
+        const timeoutPromise = new Promise<never>((_, reject) => {
+          timeoutId = setTimeout(() => reject(new Error("Gemma 4 Space request timed out after 54 seconds.")), 54000);
+        });
+        result = await Promise.race([job.result(), timeoutPromise]);
+      } catch (error) {
+        try { await job.cancel(); } catch { /* best-effort cancellation */ }
+        throw error;
+      } finally {
+        if (timeoutId !== undefined) clearTimeout(timeoutId);
       }
 
       const chunk = getAssistantText(result);
@@ -237,16 +217,9 @@ Deno.serve(async (request: Request) => {
 
       combinedContent = appendGenerationChunk(combinedContent, chunk);
       modelName = typeof (result as any).model === "string" ? (result as any).model : modelName;
-      lastFinishReason = typeof (result as any)?.choices?.[0]?.finish_reason === "string"
-        ? (result as any).choices[0].finish_reason
-        : null;
-
       if (hasCompletionMarker(combinedContent)) break;
 
       if (round + 1 < MAX_GENERATION_ROUNDS) {
-        // The current public Space hard-codes finish_reason="stop", even when
-        // max_new_tokens is reached. The explicit marker is therefore authoritative.
-        messages = buildContinuationMessages(system, prompt, combinedContent);
         console.info(JSON.stringify({
           event: "ai_output_continuation",
           task,
@@ -263,7 +236,6 @@ Deno.serve(async (request: Request) => {
         task,
         visitor_type: user ? "member" : "guest",
         generation_rounds: generationRounds,
-        finish_reason: lastFinishReason,
         output_chars: combinedContent.length,
       }));
       return json({

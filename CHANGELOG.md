@@ -2,6 +2,42 @@
 
 All notable changes to Antenehe AI STUDIO are documented here.
 
+## [0.13.4] - 2026-12-17
+
+### Added
+- Add AI Storyboard Batch in Movie Creator with an explicit scene selector; validate JSON, exact scene ID, exact requested batch size, unique frames, English prompts and duplicate detection before append-only project import. Normal batches use 8–12 shots; the final coverage batch may contain fewer.
+- Add backend task allowlisting and a dedicated token budget for structured storyboard batches.
+- Add resumable feature-film coverage generation that distributes required shots across saved scenes, stores each successful batch immediately and resumes from the remaining unique coverage.
+- Extend Film Factory with subtitle-timecode voice placement, actual generated-frame duration accounting, optional consent-based character voice profiles and Ethiopic subtitle burn-in with an SRT fallback.
+- Record the selected Amharic TTS model, license and timed voice tracks in the render manifest without exposing private audio paths.
+- Negotiate multiple H.264 browser codec profiles instead of relying on a single fixed profile.
+
+### Fixed
+- Use the official, running `Lightricks/LTX-2.5` ZeroGPU Space and its real `/run` Gradio API (10 inputs, 4 outputs).
+- Match the official Space's exact `/run` parameter order, 832-minor-side dimensions, 1–5 second manual duration, 15-second auto-length cap and output metadata indexes.
+- Permit public anonymous Space access; an optional Hugging Face read token remains memory-only. Keep explicit LTX-2.x license acknowledgement.
+- Remove the obsolete Movie Creator `/api/movie-ai` and Netlify route helper after the duplicate Worker proxy was removed.
+- Make Kaggle Film Factory consume exported `render-plan.csv`, guard full-film mode when the plan is incomplete, and enable the Apache-2.0 OmniVoice Amharic TTS step by default.
+- Retire the obsolete LTX-Video 0.9.8 Cinema notebook and point the UI at the smaller Wan2.1 1.3B Kaggle fallback. Clarify that Kaggle voice is a narration track, not lip-sync.
+- Rotate PWA cache to v27 and align app/package/core version at 0.13.4.
+
+### Validation boundary
+- Exact draft head `d4d2693dab6f3db5f025f0877663e300be66ae48` passed 172/172 automated tests, responsive browser QA, provider API-contract checks, Kaggle notebook validation, Worker dry-runs and packaging.
+- A separate live official LTX-2.5 ZeroGPU smoke request returned a 49-frame / 2.04-second MP4 result from a public test image. This was not a reviewed project scene or feature-film output.
+- A synthetic FFmpeg test confirms H.264/AAC assembly and Ethiopic subtitle burn-in. CI and these smoke tests do not certify Amharic voice quality, real Kaggle GPU execution, Android-device export, frame-accurate lip-sync or a complete 15-minute film.
+
+## [0.13.3] - 2026-12-17
+
+### Fixed
+- Align the model registry with the active hosted Gemma 4 E4B, OmniVoice Amharic and LTX-2.5 providers, and clearly separate optional Wan2.1 local inference and the non-commercial MMS-TTS fallback.
+- Match the Media Lab label to its active LTX-2.5 provider and replace obsolete Cloudflare Access troubleshooting text with the current Supabase AI endpoint.
+- Add checked-in Supabase Edge Function configuration so guest-capable functions retain custom server-side authentication behavior on future CLI deployments.
+- Remove unused Netlify and duplicate Cloudflare Access AI proxy code, tests and deployment configuration.
+- Rotate the PWA cache to v26 and align the visible app, core and package version at 0.13.3.
+
+### Validation boundary
+- Automated CI verifies the code, PWA, responsive browser workflows and provider contracts. It does not prove hosted GPU inference, Amharic pronunciation quality, or a feature-length final MP4.
+
 ## [0.12.1] - 2026-12-13
 
 ### Changed

@@ -52,7 +52,7 @@ test("Final Video Editor is wired into navigation, offline shell and production 
  assert.ok(html.includes('data-view="editor"'));assert.ok(app.includes("renderVideoEditor(language,project)"));
  assert.ok(app.includes("bindVideoEditor("));assert.ok(worker.includes("./video-editor.js"));
  assert.ok(build.includes('"video-editor.js"'));assert.ok(pkg.scripts.check.includes("video-editor.js"));
- assert.ok(video.includes("Combinator.isSupported"));assert.ok(video.includes("combo.output"));
+ assert.ok(video.includes("chooseSupportedVideoCodec"));assert.ok(video.includes("Combinator"));assert.ok(video.includes("editor.videoCodec"));assert.ok(video.includes("combo.output"));
  assert.ok(video.includes("Split at playhead"));assert.ok(video.includes("mediaAssets"));
 });
 
@@ -63,8 +63,9 @@ test("canonical Wrangler configs preserve private preview, public proxy and prod
  const holdWorker=readFileSync(new URL("../src/hold-worker.js",import.meta.url),"utf8");
  const pkg=JSON.parse(readFileSync(new URL("../package.json",import.meta.url),"utf8"));
  assert.equal(current.main,"./src/worker.js");
- assert.deepEqual(current.previews.vars,{APP_MODE:"private-preview"});
- assert.deepEqual(current.vars,{APP_MODE:"production-disabled"});
+ assert.deepEqual(current.previews,{});
+ assert.equal(current.vars,undefined);
+ assert.deepEqual(current.assets.run_worker_first,["/api/*"]);
  assert.equal(proxy.main,"./src/github-source-proxy.js");
  assert.equal(hold.main,"./src/hold-worker.js");
  assert.ok(holdWorker.includes('url.pathname.startsWith("/api/")'));
@@ -99,14 +100,18 @@ test("loading sample into an existing project requires an in-page confirmation",
 
 test("sample confirmation can be dismissed with Escape and shows the backup warning",()=>{
  assert.ok(app.includes("Escape")&&app.includes("pendingSampleLoad"));
- assert.ok(app.includes("Download a JSON Backup from Settings before continuing."));
+ assert.ok(app.includes("Download a JSON backup first."));
+ assert.ok(app.includes("JSON Backup"));
+ assert.ok(app.includes('data-action="confirm-load-sample"'));
  assert.ok(css.includes(".sample-confirm .form-actions .button{min-height:44px"));
 });
 
 test("Android quick dock routes to core sections and opens the full navigation",()=>{
  const shell=readFileSync(new URL("../index.html",import.meta.url),"utf8");
  assert.ok(shell.includes('id="mobileDock"'));
- for(const id of ["overview","writers","media","editor"])assert.ok(shell.includes('data-mobile-go="'+id+'"'));
+ for(const id of ["overview","movie","media","editor"])assert.ok(shell.includes('data-mobile-go="'+id+'"'));
+ assert.ok(shell.includes('data-en="Film"'));
+ assert.ok(shell.includes('data-en="AI Video"'));
  assert.ok(shell.includes("data-mobile-more"));
  assert.ok(app.includes('document.querySelectorAll("[data-mobile-go]")'));
  assert.ok(app.includes("data-mobile-more"));
@@ -150,11 +155,15 @@ test("mobile navigation has keyboard dismissal and accessible expanded state",()
 });
 
 
-test("home screen routes the primary action to real AI Movie Creator and labels cloud/local AI accurately", () => {
- assert.match(app, /data-go="movie">✦ '\+\$t\("AI Movie Creator","AI Movie Creator"\)/);
- assert.match(app, /Cloud AI · daily usage limits/);
- assert.match(app, /Local models are optional/);
- assert.doesNotMatch(app, /AI engines require local setup/);
+test("simple home routes users through create, generate and export in three clear steps", () => {
+ assert.ok(app.includes('data-go="movie"'));
+ assert.ok(app.includes('data-go="media"'));
+ assert.ok(app.includes('data-go="editor"'));
+ assert.ok(app.includes('class="simple-steps"'));
+ assert.ok(app.includes("Create your film"));
+ assert.ok(app.includes("Generate AI video"));
+ assert.ok(app.includes("Edit and download"));
+ assert.ok(app.includes("More tools and project settings"));
 });
 
 
@@ -166,7 +175,7 @@ test("public Studio branding avoids free-tier messaging and provider implementat
  const audio=readFileSync(new URL("../audio-studio.js",import.meta.url),"utf8");
  const publicCopy=[shell,app,movie,media,audio].join("\\n");
  assert.doesNotMatch(publicCopy,/FREE-FIRST|Free quota varies|Free ZeroGPU|free daily|free guest|ነፃ ZeroGPU|ነፃ መለያ|ZeroGPU ነፃ/i);
- assert.match(app,/PROFESSIONAL WORKFLOW/);
+ assert.match(app,/AMHARIC FIRST · SIMPLE WORKFLOW/);
  assert.match(movie,/AI WRITING ENGINE/);
  assert.match(audio,/CLOUD AUDIO ENGINE/);
 });
@@ -175,10 +184,10 @@ test("public Studio branding avoids free-tier messaging and provider implementat
 test("home page department totals match the 14 registered production departments", () => {
  const app = readFileSync(new URL("../app.js", import.meta.url), "utf8");
  assert.equal(DEPARTMENTS.length, 14);
- assert.match(app, /14 የሥራ ክፍሎችን/);
- assert.match(app, /Connect 14 production departments/);
- assert.match(app, /14 PRODUCTION DEPARTMENTS/);
- assert.match(app, /across 14 departments/);
+ assert.match(app, /DEPARTMENTS\.map\(d=>/);
+ assert.match(app, /More tools and project settings/);
+ assert.match(app, /DEPARTMENTS\.reduce\(\(n,d\)/);
+ assert.match(app, /<details class="advanced-tools">/);
  assert.doesNotMatch(app, /15 PRODUCTION DEPARTMENTS|Connect 15 studio departments/);
 });
 
@@ -195,4 +204,11 @@ test("optional ComfyUI templates remain source-only and are excluded from the cl
  assert.equal(proxy.includes('"/workflows/'), false);
  assert.ok(media.includes("feature/supabase-public-access/workflows"));
  assert.equal(media.includes("feature/platinum-film-studio-v1/workflows"), false);
+});
+
+test("movie studio labels active providers accurately and no longer directs users to old Access preview", () => {
+ const movie=readFileSync(new URL("../movie-studio.js",import.meta.url),"utf8");
+ assert.match(movie,/AI Media Lab · FLUX \/ LTX-2\.5/);
+ assert.match(movie,/Supabase AI writing service or network connection is unavailable/);
+ assert.doesNotMatch(movie,/Private preview and its access policy|Private preview እና Access/);
 });

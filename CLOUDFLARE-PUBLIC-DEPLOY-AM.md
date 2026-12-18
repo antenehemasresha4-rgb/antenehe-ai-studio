@@ -4,14 +4,14 @@ The app has passed the GitHub CI suite on branch feature/supabase-public-access.
 
 ## One-time Cloudflare setup
 
-The connected Cloudflare OAuth permission cannot create API tokens. Do not paste a token into chat or commit it to the repository.
+The `antenehe-ai-studio` Worker and its `workers.dev` hostname already exist. Reuse that Worker; do not create a duplicate or change its hostname. The connected Cloudflare OAuth permission cannot create API tokens. Do not paste a token into chat or commit it to the repository.
 
-1. In Cloudflare Dashboard, create the Worker named antenehe-ai-studio without enabling its workers.dev address yet. This reserves the Worker so the deployment token can be scoped to that one Worker.
-2. In My Profile → API Tokens, create a custom token. Grant Workers → Editor for the single antenehe-ai-studio Worker only. Do not grant account-wide Admin, Zone DNS, KV, R2, or Routes permissions. The worker is deployed on its existing workers.dev subdomain and does not need a custom domain or zone route.
-3. In the GitHub repository Settings → Secrets and variables → Actions, add a repository secret named CLOUDFLARE_API_TOKEN with the token value. Never put the value in source code or a public issue.
-4. Do not send the token in chat. After the CLOUDFLARE_API_TOKEN secret has been saved, notify me. The next push to feature/supabase-public-access triggers the deployment workflow automatically; I can create that trigger commit without changing the production branch.
+1. In Cloudflare Dashboard, confirm the existing `antenehe-ai-studio` Worker is present. Keep its current `workers.dev` hostname; no custom domain or zone route is needed.
+2. Only if the GitHub Actions secret is not already configured, create a custom token in My Profile → API Tokens. Grant Workers → Editor for the single `antenehe-ai-studio` Worker only. Do not grant account-wide Admin, Zone DNS, KV, R2, or Routes permissions.
+3. Only if not already saved, add the token as the GitHub repository secret `CLOUDFLARE_API_TOKEN` under Settings → Secrets and variables → Actions. Never paste it into chat, source code, or a public issue.
+4. **Production deployment runs only after a commit reaches `main`**, and only after the entire CI validation job passes. Feature-branch pushes and pull-request runs do not deploy. The manual `workflow_dispatch` path also deploys only when run against `main`. The owner must review and approve any promotion/merge to `main`; this setup does not merge or deploy a release.
 
-The workflow runs tests, syntax checks, creates the static asset bundle, checks the model-provider API contracts without generating anything, then deploys the Worker. It uses the existing Workers account and workers.dev subdomain. If the secret is absent, the deployment job deliberately skips the deploy step.
+The workflow runs tests, syntax checks, builds the static asset bundle, checks model-provider API contracts without generating media, pins the Worker source and cache to the exact `main` commit, then deploys the Worker. If `CLOUDFLARE_API_TOKEN` is absent, the deploy step deliberately skips and leaves the currently deployed Worker unchanged.
 
 ## Public URL
 

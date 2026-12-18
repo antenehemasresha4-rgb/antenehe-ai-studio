@@ -1,10 +1,10 @@
-const CACHE_NAME = "antenehe-studio-shell-v21";
+const CACHE_NAME = "antenehe-studio-shell-v27";
 const CACHE_PREFIX = "antenehe-studio-shell-";
 const REQUIRED_ASSETS = [
   "./",
   "./index.html",
-  "./styles.css?v=20261213-pwa-v21",
-  "./app.js?v=20261213-pwa-v21",
+  "./styles.css?v=20261217-pwa-v27",
+  "./app.js?v=20261217-pwa-v27",
   "./manifest.json",
   "./studio-auth.js",
   "./core.js",
@@ -13,6 +13,7 @@ const REQUIRED_ASSETS = [
   "./audio-studio.js",
   "./video-editor.js",
   "./kaggle-bridge.js",
+  "./film-render-plan.js",
   "./sample-film.js",
   "./assets/app-icon.svg",
   "./assets/app-icon-192.png",

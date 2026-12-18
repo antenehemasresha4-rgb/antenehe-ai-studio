@@ -15,6 +15,7 @@ const files = [
   "audio-studio.js",
   "video-editor.js",
   "kaggle-bridge.js",
+  "film-render-plan.js",
   "sample-film.js",
   "manifest.json",
   "sw.js"
@@ -31,4 +32,4 @@ if (deploymentBranch === "cloudflare-production-hold") {
 for (const file of files) cpSync(resolve(root, file), resolve(out, file));
 cpSync(resolve(root, "assets"), resolve(out, "assets"), { recursive: true });
 // Local ComfyUI workflow templates remain source-only, not part of the cloud-first PWA.
-console.log("Netlify static bundle created in dist/.");
+console.log("Cloudflare Workers PWA assets built successfully in dist/.");

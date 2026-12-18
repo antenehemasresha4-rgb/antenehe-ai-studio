@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { renderAudioStudio, validateSoundPrompt, validateVoiceText } from "../audio-studio.js";
 
 test("Amharic voice validation accepts Ethiopic text and rejects empty or oversized input", () => {
@@ -22,9 +23,11 @@ test("Audio Studio renders in-app TTS, optional reference voice and SFX controls
   assert.match(page, /voiceReferenceAudio/);
   assert.match(page, /voiceGenerate/);
   assert.match(page, /OmniVoice/);
+  assert.match(page, /ወደ Final Editor timeline/);
+  assert.match(renderAudioStudio("en", {}), /Final Editor timeline/);
   assert.match(page, /sfxGenerate/);
   assert.match(page, /MOSS/);
-  assert.match(page, /የርቀት የድምፅ አገልግሎቶች/);
+  assert.match(page, /የአማርኛ Voice እና Sound FX/);
   assert.match(renderAudioStudio("en", {}), /remote audio services/i);
   assert.match(page, /provider-settings/);
   assert.doesNotMatch(page, /free|ZeroGPU/i);
@@ -37,4 +40,13 @@ test("Audio Studio output controls are independent and download-friendly", () =>
   assert.match(page, /sfxOutput/);
   assert.match(page, /audio-result/);
   assert.match(page, /permission before using another person's voice/i);
+});
+
+test("Amharic TTS client follows the live EPFL Space generate contract", async () => {
+  const source = await readFile(new URL("../audio-studio.js", import.meta.url), "utf8");
+  assert.match(source, /Professor\/epfl-light-tts-comparison/);
+  assert.match(source, /client\.submit\("\/generate", \[/);
+  assert.match(source, /"OmniVoice — Amharic specialist",\s*"Amharic",\s*referenceFile/);
+  assert.match(source, /findAudioPayload\(result\?\.data\?\.\[0\]\)/);
+  assert.match(source, /VOICE_HOST/);
 });

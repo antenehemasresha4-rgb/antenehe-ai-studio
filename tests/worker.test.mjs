@@ -22,18 +22,16 @@ test("Worker delegates regular app requests to static assets", async () => {
   assert.equal(received, "https://preview.example.workers.dev/");
 });
 
-test("Worker routes Movie AI only in the private preview environment", async () => {
+test("Worker blocks obsolete AI routes with a JSON 404 in preview", async () => {
   const response = await worker.fetch(request("/api/movie-ai", "POST"), {
-    APP_MODE: "private-preview",
     ASSETS: { fetch: async () => new Response("asset") }
   });
-  assert.equal(response.status, 403);
-  assert.match((await response.json()).error, /Cloudflare Access authentication/);
+  assert.equal(response.status, 404);
+  assert.deepEqual(await response.json(), { ok: false, error: "API endpoint not found." });
 });
 
-test("Worker keeps Movie AI disabled on production configuration", async () => {
+test("Worker does not mount the removed AI proxy in production", async () => {
   const response = await worker.fetch(request("/api/movie-ai", "POST"), {
-    APP_MODE: "production-disabled",
     ASSETS: { fetch: async () => new Response("asset") }
   });
   assert.equal(response.status, 404);

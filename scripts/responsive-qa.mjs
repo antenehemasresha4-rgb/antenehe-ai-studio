@@ -227,6 +227,8 @@ try {
     defaultEngine: document.querySelector("#cloudVideoEngine")?.value,
     ltxApiLabel: document.querySelector("#cloudVideoEngineInfo")?.textContent || "",
     duration: document.querySelector("#cloudDuration")?.value,
+    autoLengthToggle: Boolean(document.querySelector("#cloudAutoLength")),
+    autoLengthWrapVisible: !document.querySelector("#cloudAutoLengthWrap")?.hidden,
     decoder: document.querySelector("#cloudLtxDecoder")?.value,
     promptEnhancerDefault: document.querySelector("#cloudLtxEnhance")?.checked === true,
     sourceOptional: document.querySelector("#cloudSourceImage")?.required === false,
@@ -237,6 +239,8 @@ try {
   }));
   assert.equal(results.videoGeneration.defaultEngine, "ltx25");
   assert.equal(results.videoGeneration.duration, "2");
+  assert.equal(results.videoGeneration.autoLengthToggle, true);
+  assert.equal(results.videoGeneration.autoLengthWrapVisible, true);
   assert.equal(results.videoGeneration.decoder, "diffusion");
   assert.equal(results.videoGeneration.promptEnhancerDefault, true);
   assert.equal(results.videoGeneration.sourceOptional, true);
@@ -247,18 +251,32 @@ try {
   await page.locator("#cloudLtxTokenLink").click();
   results.videoGeneration.advancedTokenPanelOpens = await page.locator("#cloudToken").evaluate(node => node.closest("details")?.open === true);
   assert.equal(results.videoGeneration.advancedTokenPanelOpens, true, "LTX token link should open Advanced connection");
-  await page.locator("#cloudVideoEngine").selectOption("wan22");
-  results.videoGeneration.wanFallbackRequiresImage = await page.locator("#cloudSourceImage").evaluate(node => node.required);
-  results.videoGeneration.wanFallbackHidesLtxTerms = await page.locator("#cloudLtxTermsWrap").evaluate(node => node.hidden);
-  assert.equal(results.videoGeneration.wanFallbackRequiresImage, true);
-  assert.equal(results.videoGeneration.wanFallbackHidesLtxTerms, true);
-  await page.locator("#cloudVideoEngine").selectOption("ltx25");
   results.videoGeneration.ltxCanRunWithoutSourceImage = !(await page.locator("#cloudSourceImage").evaluate(node => node.required));
   assert.equal(results.videoGeneration.ltxCanRunWithoutSourceImage, true);
   // Browser-side Gradio connection verifies public Space CORS/config access; it does not submit inference.
   await page.locator("#cloudConnect").click();
   await page.waitForFunction(() => document.querySelector("#cloudConnectionBadge")?.classList.contains("good"), null, { timeout: 35000 });
   results.videoGeneration.browserSpaceConnect = true;
+
+  // Amharic Audio Studio: verify voice and sound-generation controls and the editor handoff.
+  await page.locator('.nav-item[data-view="sound"]').evaluate(element => element.click());
+  await page.waitForSelector("#app #voiceText");
+  await page.waitForSelector("#app #voiceGenerate");
+  await page.waitForSelector("#app #sfxGenerate");
+  results.audioStudio = await page.evaluate(() => ({
+    voiceText: Boolean(document.querySelector("#voiceText")),
+    voiceGenerate: Boolean(document.querySelector("#voiceGenerate")),
+    soundFxGenerate: Boolean(document.querySelector("#sfxGenerate")),
+    voiceOutput: Boolean(document.querySelector("#voiceOutput")),
+    soundFxOutput: Boolean(document.querySelector("#sfxOutput")),
+    editorHandoffCopy: document.querySelector("#app .audio-studio .notice.info")?.textContent || ""
+  }));
+  assert.equal(results.audioStudio.voiceText, true);
+  assert.equal(results.audioStudio.voiceGenerate, true);
+  assert.equal(results.audioStudio.soundFxGenerate, true);
+  assert.equal(results.audioStudio.voiceOutput, true);
+  assert.equal(results.audioStudio.soundFxOutput, true);
+  assert.match(results.audioStudio.editorHandoffCopy, /Final Editor timeline/);
 
   // Final Video Editor route and initialization smoke test.
   await page.setViewportSize({ width: 390, height: 844 });
@@ -291,8 +309,8 @@ try {
   results.navigation.menuOpens = await page.locator("#mobileMenu").getAttribute("aria-expanded") === "true";
   await page.keyboard.press("Escape");
   results.navigation.escapeCloses = await page.locator("#mobileMenu").getAttribute("aria-expanded") === "false";
-  await page.locator('[data-mobile-go="writers"]').click();
-  results.navigation.dockChangesView = (await page.locator("#viewTitle").innerText()).includes("Writers");
+  await page.locator('[data-mobile-go="movie"]').click();
+  results.navigation.dockChangesView = /Movie Creator|AI Movie Creator|ፊልም/.test(await page.locator("#viewTitle").innerText());
   assert.equal(results.navigation.menuOpens, true);
   assert.equal(results.navigation.escapeCloses, true);
   assert.equal(results.navigation.dockChangesView, true);

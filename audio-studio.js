@@ -42,7 +42,7 @@ export function renderAudioStudio(language = "am", project = {}) {
         <span class="tag info">CLOUD AUDIO ENGINE</span>
       </div>
       <div class="notice info">
-        ${am ? "የVoice እና Sound FX ጥያቄዎች ወደ ተዋቀሩ የርቀት የድምፅ አገልግሎቶች ይሄዳሉ። Reference voice ለvoice cloning ይጠቀማል፤ የሌላ ሰው ድምፅ ከመጠቀምህ በፊት ፈቃድ አግኝ። የተፈጠረውን ድምፅ በጊዜው አውርድ።" : "Voice and sound prompts are sent to configured remote audio services. An uploaded reference voice can be used for voice cloning; get permission before using another person's voice. Download outputs promptly because hosted files may be temporary."}
+        ${am ? "የአማርኛ Voice እና Sound FX ያመንጫል። ውጤቱ ከተመለሰ በኋላ በProject ውስጥ ይቀመጣል እና ወደ Final Editor timeline ይጨመራል። Reference voice ለvoice cloning ይጠቀማል፤ የሌላ ሰው ድምፅ ከመጠቀምህ በፊት ፈቃድ አግኝ።" : "Voice and sound prompts are sent to configured remote audio services. An uploaded reference voice can be used for voice cloning; get permission before using another person's voice. Generated audio is saved to the Final Editor timeline when file retrieval succeeds; hosted URLs may expire."}
       </div>
       <details class="provider-settings">
         <summary style="cursor:pointer">Advanced provider connection (optional)</summary>
@@ -257,7 +257,7 @@ function showAudio(output, payload, host, filename) {
   output.append(player, link);
 }
 
-export function bindAudioStudio(root, { language = "am", project = {}, toast = () => {} } = {}) {
+export function bindAudioStudio(root, { language = "am", project = {}, toast = () => {}, onGeneratedMedia = null, onOpenEditor = null } = {}) {
   const $ = selector => root.querySelector(selector);
   const am = language === "am";
   const token = $("#audioHfToken");
@@ -281,6 +281,32 @@ export function bindAudioStudio(root, { language = "am", project = {}, toast = (
   };
 
   const getToken = () => setHuggingFaceToken(token.value.trim());
+  const saveAudioToEditor = async (payload, host, filename) => {
+    if (typeof onGeneratedMedia !== "function") return false;
+    let blob;
+    if (payload?.blob instanceof Blob) {
+      blob = payload.blob;
+    } else if (payload?.samples) {
+      blob = wavBlob(payload.sampleRate, payload.samples);
+    } else {
+      const url = audioUrl(payload, host);
+      const response = await fetch(url);
+      if (!response.ok) throw new Error("Could not retrieve generated audio for local Editor storage.");
+      blob = await response.blob();
+    }
+    if (!blob.size) throw new Error("The generated audio file is empty.");
+    await onGeneratedMedia(blob, { name: filename, kind: "audio", mime: blob.type || "audio/wav" });
+    return true;
+  };
+  const addEditorButton = output => {
+    if (typeof onOpenEditor !== "function") return;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "button button-ghost";
+    button.textContent = am ? "🎞 በEditor ክፈት" : "🎞 Open Final Editor";
+    button.addEventListener("click", () => onOpenEditor());
+    output.append(button);
+  };
 
   connectButton.addEventListener("click", async () => {
     connectButton.disabled = true;
@@ -363,8 +389,17 @@ export function bindAudioStudio(root, { language = "am", project = {}, toast = (
       const payload = findAudioPayload(result?.data?.[0]);
       if (!payload) throw new Error("The TTS Space returned no downloadable audio file.");
       showAudio(voiceOutput, payload, VOICE_HOST, "antenehe-amharic-voice.wav");
-      setStatus(voiceStatus, am ? "የአማርኛ ድምፅ ተፈጥሯል። አውርደህ አስቀምጥ።" : "Voice generated. Download it to keep a copy.", "good");
-      toast(am ? "የአማርኛ voice-over ተፈጥሯል።" : "Amharic voice-over generated.");
+      try {
+        const saved = await saveAudioToEditor(payload, VOICE_HOST, "antenehe-amharic-voice.wav");
+        if (saved) addEditorButton(voiceOutput);
+        setStatus(voiceStatus, saved
+          ? (am ? "የአማርኛ ድምፅ ተፈጥሯል፣ በProject ውስጥ ተቀምጧል፣ Editor timeline ላይም ገብቷል።" : "Amharic voice generated, saved in your project and added to the Editor timeline.")
+          : (am ? "የአማርኛ ድምፅ ተፈጥሯል። አውርደህ አስቀምጥ።" : "Voice generated. Download it to keep a copy."), "good");
+      } catch (saveError) {
+        addEditorButton(voiceOutput);
+        setStatus(voiceStatus, am ? "ድምፁ ተፈጥሯል፤ ግን auto-save አልተሳካም። ከዚህ አውርደህ በEditor ውስጥ አስገባ።" : "Voice generated, but automatic Editor storage failed. Download it here and import it into the Editor.", "danger");
+      }
+      toast(am ? "የአማርኛ voice-over ተዘጋጅቷል።" : "Amharic voice-over is ready.");
     } catch (err) {
       setStatus(voiceStatus, err.message || String(err), "danger");
       toast(err.message || "Voice generation failed.");
@@ -396,8 +431,17 @@ export function bindAudioStudio(root, { language = "am", project = {}, toast = (
       const payload = findAudioPayload(result?.data?.[0]);
       if (!payload) throw new Error("The sound-effect Space returned no downloadable audio file.");
       showAudio(sfxOutput, payload, SFX_HOST, "antenehe-sound-effect.wav");
+      let saved = false;
+      try {
+        saved = await saveAudioToEditor(payload, SFX_HOST, "antenehe-sound-effect.wav");
+        if (saved) addEditorButton(sfxOutput);
+      } catch (saveError) {
+        addEditorButton(sfxOutput);
+      }
       const returnedStatus = typeof result?.data?.[1] === "string" ? result.data[1] : "";
-      setStatus(sfxStatus, returnedStatus || (am ? "Sound FX ተፈጥሯል። አውርደህ አስቀምጥ።" : "Sound effect generated. Download it to keep a copy."), "good");
+      setStatus(sfxStatus, returnedStatus || (saved
+        ? (am ? "Sound FX ተፈጥሯል እና በEditor timeline ውስጥ ተቀምጧል።" : "Sound effect generated and saved to the Editor timeline.")
+        : (am ? "Sound FX ተፈጥሯል። አውርደህ አስቀምጥ።" : "Sound effect generated. Download it to keep a copy.")), "good");
       toast(am ? "Sound FX ተፈጥሯል።" : "Sound effect generated.");
     } catch (err) {
       setStatus(sfxStatus, err.message || String(err), "danger");

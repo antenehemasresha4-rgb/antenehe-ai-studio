@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { buildStoryboardCsv, buildVoiceLinesCsv, buildCharacterBibleCsv, buildLocationBibleCsv, buildFilmBibleJson, makeKaggleManifest, renderKaggleBridge } from "../kaggle-bridge.js";
 
 const project = {
@@ -13,6 +14,7 @@ const project = {
     storyboards: [{id:"board_1",sceneId:"scene_1",frame:1,visual:"ጨለማ ጎዳና",prompt:"A cinematic night street in Addis Ababa",camera:"35mm",lighting:"Street lamps",continuity:"Black coat"}],
     characters: [{name:"ANTENEH",role:"Lead",appearance:"Fictional Ethiopian man, medium-brown skin.",wardrobe:"Black hoodie, dark jeans.",personality:"Thoughtful.",arc:"Learns to act."}],
     locations: [{name:"Addis tea house",district:"Addis Ababa",kind:"Interior",time:"Night",art:"Wood tables",props:"Tea glasses",notes:"Warm practical lights."}],
+    subtitles: [{sceneId:"scene_1",text:"እኔ እመለሳለሁ።",start:"00:00:02,000",end:"00:00:04,000"}],
     soundCues: [
       {type:"Dialogue",sceneId:"scene_1",speaker:"ANTENEH",cue:"እኔ እመለሳለሁ።"},
       {type:"Ambience",sceneId:"scene_1",cue:"የከተማ ድምፅ"}
@@ -30,7 +32,29 @@ test("Kaggle storyboard CSV keeps Amharic and English generation prompts",()=>{
 test("Kaggle voice CSV exports only dialogue and ADR type records",()=>{
   const value=buildVoiceLinesCsv(project);
   assert.match(value,/እኔ እመለሳለሁ/);
+  assert.match(value,/00:00:02,000/);
+  assert.match(value,/00:00:04,000/);
   assert.doesNotMatch(value,/የከተማ ድምፅ/);
+});
+
+test("Kaggle refuses full-film readiness when all shots are concentrated in one scene", () => {
+  const scenes = Array.from({ length: 5 }, (_, i) => ({
+    id: "scene_" + (i + 1), number: i + 1, name: "Scene " + (i + 1)
+  }));
+  const concentrated = {
+    ...project,
+    scenes,
+    records: {
+      ...project.records,
+      storyboards: Array.from({ length: 180 }, (_, i) => ({
+        sceneId: "scene_1", frame: i + 1,
+        prompt: "A distinct cinematic action shot showing an Ethiopian character performing a precise movement in a detailed location, with clear foreground and background composition, continuous wardrobe and props, deliberate 35mm lens framing, natural human motion, motivated lighting, realistic skin texture, restrained color grading, and no text or logos. Variation " + i
+      }))
+    }
+  };
+  const manifest = makeKaggleManifest(concentrated);
+  assert.equal(manifest.availableStoryboardShots, 180);
+  assert.equal(manifest.renderPlanReady, false);
 });
 
 test("Kaggle manifest is versioned and explicitly marks media as excluded",()=>{
@@ -38,8 +62,9 @@ test("Kaggle manifest is versioned and explicitly marks media as excluded",()=>{
   assert.equal(value.packageFormat,"antenehe-kaggle-film-project");
   assert.equal(value.packageVersion,2);
   assert.equal(value.projectId,"project_test");
-  assert.equal(value.targetDurationMinutes,30);
+  assert.equal(value.targetDurationMinutes,15);
   assert.equal(value.containsSourceMedia,false);
+  assert.ok(value.videoPipeline.includes("Wan-AI/Wan2.1-T2V-1.3B"));
 });
 
 
@@ -61,8 +86,76 @@ test("Kaggle film bible retains Amharic story data and English visual continuity
 
 test("Kaggle UI links the notebook source and project export without replacing the editor", () => {
   const html = renderKaggleBridge("am", project);
-  assert.match(html, /antenehe_cinema_production\.ipynb/);
+  assert.match(html, /antenehe_film_factory\.ipynb/);
   assert.match(html, /kaggleExport/);
   assert.match(html, /kaggleOpenEditor/);
   assert.match(html, /character\/location bible/);
+  assert.match(html, /frame-accurate lip-sync/);
+});
+
+
+test("Kaggle Film Factory consumes the Studio render plan and protects resumable Amharic renders", async () => {
+  const notebook = JSON.parse(await readFile(new URL("../kaggle/antenehe_film_factory.ipynb", import.meta.url), "utf8"));
+  const source = notebook.cells.map(cell => Array.isArray(cell.source) ? cell.source.join("") : String(cell.source || "")).join("\n");
+  assert.match(source, /render-plan\.csv/);
+  assert.match(source, /renderPlanReady/);
+  assert.match(source, /fingerprint/);
+  assert.match(source, /ENABLE_AMHARIC_TTS = True/);
+  assert.match(source, /OmniVoice\.from_pretrained/);
+  assert.match(source, /Lab-et\/omnivoice-amharic/);
+  assert.match(source, /voiceTimeline/);
+  assert.match(source, /ttsLicense/);
+  assert.match(source, /Character identity and wardrobe continuity/);
+  assert.match(source, /tpad=stop_mode=clone/);
+  assert.match(source, /not frame-accurate lip-synced/);
+  assert.match(source, /voice_profiles/);
+  assert.match(source, /create_voice_clone_prompt/);
+  assert.match(source, /voice_clone_prompt/);
+  assert.match(source, /profile_duration < 10\.0/);
+  assert.match(source, /BURN_AMHARIC_SUBTITLES = True/);
+  assert.match(source, /NotoSansEthiopic-Regular\.ttf/);
+  assert.match(source, /subtitlesBurnedIn/);
+});
+
+test("Kaggle voice tracks are limited to rendered scenes and mixed at scene offsets", async () => {
+  const notebook = JSON.parse(await readFile(new URL("../kaggle/antenehe_film_factory.ipynb", import.meta.url), "utf8"));
+  const source = notebook.cells.map(cell => Array.isArray(cell.source) ? cell.source.join("") : String(cell.source || "")).join("\\n");
+  assert.match(source, /rendered_scene_ids/);
+  assert.match(source, /rendered_duration_seconds/);
+  assert.match(source, /def parse_timecode\(value\):/);
+  assert.match(source, /voice_lines = \[/);
+  assert.match(source, /explicit_start = parse_timecode\(line\.get\("start"\)\)/);
+  assert.match(source, /scene_cursors/);
+  assert.match(source, /shot_actual_durations/);
+  assert.match(source, /video_duration = sum\(shot_actual_durations\)/);
+  assert.match(source, /authored_timecode_used/);
+  assert.match(source, /def format_srt_timecode\(seconds\):/);
+  assert.match(source, /rendered_subtitles\.srt/);
+  assert.match(source, /subtitleFile/);
+  assert.match(source, /adelay=/);
+  assert.match(source, /amix=inputs=/);
+  assert.match(source, /not frame-accurate lip-synced/);
+});
+
+
+test("Kaggle voice CSV consumes repeated matching subtitles one-to-one in time order", () => {
+  const repeated = structuredClone(project);
+  repeated.records.soundCues.push({
+    type: "Dialogue",
+    sceneId: "scene_1",
+    speaker: "ANTENEH",
+    cue: "እኔ እመለሳለሁ።"
+  });
+  repeated.records.subtitles.push({
+    sceneId: "scene_1",
+    text: "እኔ እመለሳለሁ።",
+    start: "00:00:12,000",
+    end: "00:00:14,000"
+  });
+  const value = buildVoiceLinesCsv(repeated);
+  assert.match(value, /00:00:02,000/);
+  assert.match(value, /00:00:04,000/);
+  assert.match(value, /00:00:12,000/);
+  assert.match(value, /00:00:14,000/);
+  assert.equal((value.match(/እኔ እመለሳለሁ/g) || []).length, 2);
 });
