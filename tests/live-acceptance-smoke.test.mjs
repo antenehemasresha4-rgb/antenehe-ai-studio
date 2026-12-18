@@ -25,7 +25,10 @@ test("live acceptance covers the deployed PWA, Gemma Amharic writing, OmniVoice,
   ]) assert.ok(smoke.includes(required), "Missing live acceptance check: " + required);
 });
 
-test("live acceptance does not use paid APIs or request a Hugging Face token", () => {
-  assert.doesNotMatch(smoke, /HF_TOKEN|hf_[A-Za-z0-9]{20,}|service_role/i);
-  assert.doesNotMatch(smoke, /Workers Paid|paid API|billing endpoint/i);
+test("live acceptance uses an optional read-only HF token without persisting or printing it", () => {
+  assert.ok(smoke.includes("process.env.HF_TOKEN"));
+  assert.ok(smoke.includes("hfToken: HF_TOKEN"));
+  assert.ok(smoke.includes("LIVE_ACCEPTANCE_BLOCKED_NO_HF_TOKEN"));
+  assert.ok(smoke.includes("LIVE_ACCEPTANCE_BLOCKED_QUOTA"));
+  assert.doesNotMatch(smoke, /service_role|Workers Paid|paid API|billing endpoint/i);
 });

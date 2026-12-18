@@ -159,3 +159,12 @@ export function classifyGradioProviderFailure(error) {
     message: "The AI model is temporarily unavailable. Your Studio quota was restored. Try again later."
   };
 }
+
+
+export function resolveHuggingFaceToken(requestToken, serverToken = "") {
+  const supplied = String(requestToken ?? "").trim();
+  if (supplied && (!supplied.startsWith("hf_") || supplied.length > 512)) {
+    throw new TypeError("A valid Hugging Face read-only token is required.");
+  }
+  return supplied || String(serverToken ?? "").trim();
+}

@@ -148,3 +148,12 @@ test("all browser Gradio providers use the async-iterator adapter and do not cal
   assert.match(audio, /waitForGradioJob\(job/);
   assert.doesNotMatch(cloudSource + audio, /job\.result\(\)|job\.status\(\)/);
 });
+
+
+test("shared Hugging Face token UI explains tab-memory privacy and syncs the token for Movie Creator", () => {
+  assert.ok(cloudSource.includes('token.addEventListener("input", () => setHuggingFaceToken(token.value))'));
+  assert.match(cloudSource, /AI Movie Creator/);
+  assert.match(cloudSource, /not saved to localStorage, IndexedDB or the Studio database/i);
+  assert.match(cloudSource, /forwards it to Hugging Face/);
+  assert.doesNotMatch(cloudSource, /localStorage\.(?:setItem|getItem)\([^)]*hfToken/i);
+});

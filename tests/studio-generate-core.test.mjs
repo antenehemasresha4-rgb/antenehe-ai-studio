@@ -14,7 +14,8 @@ import {
   getAssistantText,
   getTaskTokenBudget,
   hasCompletionMarker,
-  stripCompletionMarker
+  stripCompletionMarker,
+  resolveHuggingFaceToken
 } from "../supabase/functions/studio-generate/generation-core.js";
 
 test("Gemma output budget has an explicit budget for every supported Movie Creator task", () => {
@@ -122,4 +123,14 @@ test("provider quota, timeout and availability failures have distinct safe user 
   const unavailable = classifyGradioProviderFailure(new Error("unexpected provider error"));
   assert.equal(unavailable.code, "provider_unavailable");
   assert.equal(unavailable.status, 503);
+});
+
+
+test("Hugging Face read token prefers the caller's tab-memory token and falls back to a server secret", () => {
+  assert.equal(resolveHuggingFaceToken("hf_user_read_token", "hf_server_token"), "hf_user_read_token");
+  assert.equal(resolveHuggingFaceToken("", "hf_server_token"), "hf_server_token");
+  assert.equal(resolveHuggingFaceToken(undefined, ""), "");
+  assert.equal(resolveHuggingFaceToken("  hf_user_read_token  ", ""), "hf_user_read_token");
+  assert.throws(() => resolveHuggingFaceToken("not-a-token", ""), /valid Hugging Face read-only token/i);
+  assert.throws(() => resolveHuggingFaceToken("hf_" + "a".repeat(600), ""), /valid Hugging Face read-only token/i);
 });

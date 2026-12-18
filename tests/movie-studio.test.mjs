@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { buildMovieMessages, buildStoryboardImportRecords, buildStoryboardCoverageDirection, createStoryboardCoveragePlan, getMovieTask, parseStoryboardBatch, renderMovieStudio, validateMovieRequest } from "../movie-studio.js";
 
 const project = {
@@ -334,4 +335,12 @@ test("storyboard batch parser rejects English prompts with insufficient visual d
     generation_prompt: "A man walks through rain at night. A cinematic shot with a camera and light."
   });
   assert.throws(() => parseStoryboardBatch(JSON.stringify(brief), storyboardProject), /at least 35 English words/i);
+});
+
+
+test("Movie Creator and storyboard requests pass only the tab-memory Hugging Face token to the backend", async () => {
+  const source = await readFile(new URL("../movie-studio.js", import.meta.url), "utf8");
+  assert.ok(source.includes('import { getHuggingFaceToken } from "./cloud-media-lab.js"'));
+  assert.equal((source.match(/hfToken: getHuggingFaceToken\(\)/g) || []).length, 2);
+  assert.doesNotMatch(source, /localStorage\.(?:setItem|getItem)\([^)]*hfToken/i);
 });

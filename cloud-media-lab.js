@@ -179,7 +179,7 @@ export function renderCloudMediaLab(lang = "am", project = {}) {
       <summary class="panel-head" style="cursor:pointer;list-style:none"><h2>Advanced connection</h2><span id="cloudConnectionBadge" class="tag warn">${am ? "አልተገናኘም" : "Not connected"}</span></summary>
       <div class="field"><label for="cloudToken">${am ? "Hugging Face access token (read-only)" : "Hugging Face access token (read-only)"}</label>
         <input id="cloudToken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="hf_••••••••••••••••">
-        <small>${am ? "በBrowser memory ብቻ ይቆያል፤ localStorage ወይም Studio server ላይ አይቀመጥም። LTX-2.5 ያለ token ሊሞከር ይችላል፤ optional read-only token የAccount ግንኙነትን ያሻሽላል። FLUX image generation ያለ token ይሰራል።" : "Held in browser memory only; never persisted or sent to the Studio backend. LTX-2.5 can be tried without a token; an optional read-only token can associate requests with your account. FLUX image generation can also be tried without one."}</small>
+        <small>${am ? "Read-only token በዚህ tab memory ብቻ ይቆያል፤ localStorage/IndexedDB/Studio database አይቀመጥም። AI Movie Creator ሲጠቀም በHTTPS ወደ Supabase generation function ይላካል እና Hugging Face ላይ የእርስዎን free ZeroGPU quota ለመጠቀም ይተላለፋል። በStudio ውስጥ አይመዘገብም። Free quota ውስን ነው፤ በቂ GPU seconds ካልቀሩ ሞዴሉ ጥያቄውን ሊከለክል ይችላል።" : "A read-only token stays in this tab memory only. It is not saved to localStorage, IndexedDB or the Studio database. AI Movie Creator sends it over HTTPS to the Supabase generation function, which forwards it to Hugging Face to use your own free ZeroGPU quota. The Studio does not persist it. Free quota is limited; a request may be rejected when too few GPU seconds remain."}</small>
       </div>
       <div class="row">
         <button class="button" id="cloudConnect">${am ? "ግንኙነት ፈትሽ" : "Connect & verify"}</button>
@@ -261,6 +261,7 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
   const mode = $("#cloudMode");
   const token = $("#cloudToken");
   token.value = hfToken;
+  token.addEventListener("input", () => setHuggingFaceToken(token.value));
   const connect = $("#cloudConnect");
   const generate = $("#cloudGenerate");
   const prompt = $("#cloudPrompt");
@@ -298,7 +299,7 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
     if (activeClients.has(key)) return activeClients.get(key);
     const { Client } = await loadGradioClient();
     const options = { events: ["data", "status"], ...(enteredToken ? { token: enteredToken } : {}) };
-    hfToken = enteredToken;
+    setHuggingFaceToken(enteredToken);
     const client = await Client.connect(provider.id, options);
     activeClients.set(key, client);
     $("#cloudConnectionBadge").textContent = am ? "ተገናኝቷል" : "Connected";
@@ -358,7 +359,7 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
     }
   });
   $("#cloudForgetToken").addEventListener("click", () => {
-    hfToken = "";
+    setHuggingFaceToken("");
     token.value = "";
     activeClients.clear();
     $("#cloudConnectionBadge").textContent = am ? "Token ተሰርዟል" : "Token cleared";

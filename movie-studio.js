@@ -1,4 +1,5 @@
 import { renderAudioStudio, bindAudioStudio } from "./audio-studio.js";
+import { getHuggingFaceToken } from "./cloud-media-lab.js";
 import { getStudioAccessToken, STUDIO_GENERATE_URL, STUDIO_SUPABASE_PUBLISHABLE_KEY } from "./studio-auth.js";
 import { createFilmRenderPlan, DEFAULT_FEATURE_DURATION_MINUTES, DEFAULT_SHOT_DURATION_SECONDS } from "./film-render-plan.js";
 
@@ -554,7 +555,7 @@ export function bindMovieStudio(root, { language = "am", project, onChange = () 
       const response = await fetch(STUDIO_GENERATE_URL, {
         method: "POST",
         headers,
-        body: JSON.stringify({ task: currentTask, language: currentLanguage, system: messages.system, prompt: messages.user })
+        body: JSON.stringify({ task: currentTask, language: currentLanguage, system: messages.system, prompt: messages.user, hfToken: getHuggingFaceToken() })
       });
       const data = await response.json().catch(() => ({}));
       if (data.truncated === true && typeof data.partialContent === "string") {
@@ -722,7 +723,7 @@ export function bindMovieStudio(root, { language = "am", project, onChange = () 
         const response = await fetch(STUDIO_GENERATE_URL, {
           method: "POST",
           headers,
-          body: JSON.stringify({ task: "storyboardBatch", language: "am", system: messages.system, prompt: messages.user })
+          body: JSON.stringify({ task: "storyboardBatch", language: "am", system: messages.system, prompt: messages.user, hfToken: getHuggingFaceToken() })
         });
         const data = await response.json().catch(() => ({}));
         if (data.truncated === true) throw new Error(data.error || "The storyboard batch was incomplete. No partial shots were imported.");

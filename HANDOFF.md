@@ -3,7 +3,7 @@
 ## Current release state
 - Repository: https://github.com/antenehemasresha4-rgb/antenehe-ai-studio
 - Product: Professional AI Amharic Movie Making Studio; Amharic-first, free-first, Android/PWA-focused.
-- App version: **v0.13.4**.
+- App version: **v0.13.5**.
 - Main application-code revision: `0ddce219b2d4e09a501f98ac19374194075daece`.
 - PR #15 was merged into `refactor/pwa-production-cleanup-v0-12-1`; PR #16 promoted the v0.13.4 release to `main` by squash merge at `627c097fcea29d177a445b2ab750715db89ff223`.
 - PR #16: https://github.com/antenehemasresha4-rgb/antenehe-ai-studio/pull/16 — merged.
@@ -29,7 +29,7 @@
 - LTX-2.5 does not provide automatic Amharic lip-sync; spoken Amharic is generated separately in Audio Studio.
 - TikTok Growth Center for `@antenehe_` remains local-first and does not publish or schedule content automatically.
 
-## Gemma production runtime fix — Supabase v10
+## Gemma production runtime fix — Supabase v11
 - Live acceptance on function v8 found that the official Gemma Space declares a Gradio `@app.api(name="chat")` endpoint while Studio sent a positional array.
 - Supabase logs showed the Gradio client `handle_payload` TypeError and a 54-second timeout. The guest text quota was refunded.
 - Fixed `buildGradioChatArgs()` to send the Python function's named fields as an object: `text`, `files`, `history`, `thinking`, `max_new_tokens`, `image_token_budget`, `system_prompt`, `temperature`, `top_p`, `top_k`, `repetition_penalty`.
@@ -69,3 +69,15 @@
 - The optional GitHub Actions manual Wrangler deploy requires a least-privilege `CLOUDFLARE_API_TOKEN` repository secret. Do not confuse a skipped manual step with the separate successful Cloudflare Workers Builds deployment.
 - Never switch to Netlify, change repository visibility, or replace the existing Worker/app architecture.
 - Do not pay for GPU/API services, merge unreviewed code, or publish external/social content without explicit owner authorization.
+
+## Shared free Hugging Face token support — v0.13.5
+- The existing Advanced connection token input in AI Media Lab is now the shared read-only token source for Movie Creator, Audio Studio and Media Lab.
+- Input updates only a module-level in-memory value in the open browser tab. It is not written to localStorage, IndexedDB, project JSON or the Studio database.
+- Movie Creator requests include the caller's token only in that one HTTPS request. Supabase resolves the request token first, otherwise falls back to the optional server-side `HF_TOKEN` secret. It forwards the selected token to the official Gemma Space via `Client.connect`; token values are never returned or logged.
+- Users should create a Hugging Face read-only access token, enter it under AI Media Lab → Advanced connection, and click Connect & verify once before using AI Movie Creator. The same tab-memory token is reused by Audio Studio and Media Lab.
+- Hugging Face currently documents 2 minutes/day for unauthenticated ZeroGPU use and 5 minutes/day for Free authenticated accounts. This is provider quota, not unlimited usage; each model reservation may exceed the caller's remaining GPU seconds.
+- One-time CI live acceptance can optionally use a repository secret named `HF_TOKEN`. Without it, the workflow records a clear blocked status and skips all inference to avoid consuming anonymous shared quota. A quota rejection is recorded as a warning instead of failing unrelated static validation. No paid hardware is enabled.
+
+## Latest acceptance scope
+- App code and PWA release candidate: v0.13.5. v0.13.4 was already live; Workers Builds will redeploy this patch from `main` after CI/build success.
+- Real Gemma writing, Amharic TTS and final MP4 acceptance remain unproven until an authenticated live request completes and the generated artifacts are reviewed.

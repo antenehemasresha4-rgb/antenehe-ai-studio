@@ -11,6 +11,7 @@ import {
   appendGenerationChunk,
   getAssistantText,
   classifyGradioProviderFailure,
+  resolveHuggingFaceToken,
   hasCompletionMarker,
   stripCompletionMarker,
 } from "./generation-core.js";
@@ -120,6 +121,12 @@ Deno.serve(async (request: Request) => {
   const language = body.language ?? "am";
   const system = body.system;
   const prompt = body.prompt;
+  let hfToken = "";
+  try {
+    hfToken = resolveHuggingFaceToken(body.hfToken, Deno.env.get("HF_TOKEN") ?? "");
+  } catch {
+    return json({ ok: false, error: "The Hugging Face read-only token is invalid." }, 400);
+  }
 
   if (typeof task !== "string" || !ALLOWED_TASKS.has(task)) {
     return json({ ok: false, error: "Unknown movie task." }, 400);
@@ -175,8 +182,6 @@ Deno.serve(async (request: Request) => {
       }));
     }
   };
-
-  const hfToken = Deno.env.get("HF_TOKEN")?.trim() ?? "";
 
   try {
     const client = await Client.connect(SPACE_ID, { events: ["data", "status"], ...(hfToken ? { token: hfToken } : {}) });
