@@ -365,6 +365,20 @@ export async function reserveStudioUsage(feature) {
   }
 }
 
+const FEATURES_FOR_RELEASE = new Set(["text", "image", "video", "voice", "sfx"]);
+export async function releaseStudioUsage(feature) {
+  if (!FEATURES_FOR_RELEASE.has(feature)) throw new TypeError("Unsupported AI feature.");
+  const client = await getClient();
+  const { data, error } = await client.auth.getSession();
+  if (error) throw error;
+  const result = await requestStudioQuota("release", data.session || null, feature);
+  if (result.quota) {
+    accountState.features ||= {};
+    accountState.features[feature] = { daily_limit: result.quota.daily_limit, used: result.quota.used, remaining: result.quota.remaining };
+    renderAccount();
+  }
+  return result;
+}
 export async function getStudioAuthState() {
   await refreshAccount();
   return { ...accountState };
