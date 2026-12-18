@@ -6,6 +6,7 @@ import {
   CONTINUATION_TOKEN_BUDGET,
   MAX_GENERATION_ROUNDS,
   buildGradioChatArgs,
+  collectGradioJob,
   appendGenerationChunk,
   getAssistantText,
   hasCompletionMarker,
@@ -176,7 +177,7 @@ Deno.serve(async (request: Request) => {
   const hfToken = Deno.env.get("HF_TOKEN")?.trim() ?? "";
 
   try {
-    const client = await Client.connect(SPACE_ID, hfToken ? { token: hfToken } : {});
+    const client = await Client.connect(SPACE_ID, { events: ["data", "status"], ...(hfToken ? { token: hfToken } : {}) });
     let combinedContent = "";
     let modelName = "Gemma 4 E4B · official Hugging Face Space";
     let generationRounds = 0;
@@ -196,7 +197,7 @@ Deno.serve(async (request: Request) => {
         const timeoutPromise = new Promise<never>((_, reject) => {
           timeoutId = setTimeout(() => reject(new Error("Gemma 4 Space request timed out after 54 seconds.")), 54000);
         });
-        result = await Promise.race([job.result(), timeoutPromise]);
+        result = await Promise.race([collectGradioJob(job), timeoutPromise]);
       } catch (error) {
         try { await job.cancel(); } catch { /* best-effort cancellation */ }
         throw error;

@@ -1,4 +1,4 @@
-import { getHuggingFaceToken, setHuggingFaceToken, loadGradioClient } from "./cloud-media-lab.js";
+import { getHuggingFaceToken, setHuggingFaceToken, loadGradioClient, waitForGradioJob } from "./cloud-media-lab.js";
 import { reserveStudioUsage } from "./studio-auth.js";
 
 const VOICE_SPACE = "Professor/epfl-light-tts-comparison";
@@ -201,37 +201,22 @@ async function getClient(space, token) {
   const key = space;
   if (clients.has(key)) return clients.get(key);
   const { Client } = await loadGradioClient();
-  const client = await Client.connect(space, token ? { token } : {});
+  const client = await Client.connect(space, { events: ["data", "status"], ...(token ? { token } : {}) });
   clients.set(key, client);
   return client;
 }
 
 async function waitForJob(job, statusNode, label, timeoutSeconds = 600) {
-  const resultPromise = job.result();
-  let finished = false;
-  let resultValue;
-  let resultError;
-  resultPromise.then(value => { resultValue = value; finished = true; }, error => { resultError = error; finished = true; });
-  let elapsed = 0;
-  while (!finished && elapsed < timeoutSeconds) {
-    await pause(1800);
-    elapsed += 1.8;
-    try {
-      const state = await job.status();
-      const rank = state?.rank ?? state?.position;
-      const eta = state?.eta;
-      const details = [rank != null ? "Queue " + rank : "", eta != null ? "ETA " + Math.round(eta) + "s" : ""].filter(Boolean).join(" · ");
-      statusNode.textContent = label + details + " · " + Math.round(elapsed) + "s";
-    } catch {
-      statusNode.textContent = label + " · " + Math.round(elapsed) + "s";
-    }
-  }
-  if (!finished) {
-    try { job.cancel(); } catch {}
-    throw new Error("Remote generation timed out after 10 minutes. Try again later.");
-  }
-  if (resultError) throw resultError;
-  return resultValue;
+  return waitForGradioJob(job, state => {
+    const rank = state?.position ?? state?.rank;
+    const eta = state?.eta;
+    const details = [
+      rank != null ? "Queue " + rank : "",
+      eta != null ? "ETA " + Math.round(eta) + "s" : ""
+    ].filter(Boolean).join(" · ");
+    const stage = state?.stage === "generating" ? "GPU" : "Queue";
+    statusNode.textContent = label + stage + (details ? " · " + details : "");
+  }, timeoutSeconds);
 }
 
 function showAudio(output, payload, host, filename) {

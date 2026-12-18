@@ -50,3 +50,11 @@ test("Amharic TTS client follows the live EPFL Space generate contract", async (
   assert.match(source, /findAudioPayload\(result\?\.data\?\.\[0\]\)/);
   assert.match(source, /VOICE_HOST/);
 });
+
+
+test("voice and sound effects use Gradio's documented async iterator stream", async () => {
+  const source = await readFile(new URL("../audio-studio.js", import.meta.url), "utf8");
+  assert.match(source, /waitForGradioJob\(job/);
+  assert.match(source, /events: \["data", "status"\]/);
+  assert.doesNotMatch(source, /job\.result\(\)|job\.status\(\)/);
+});

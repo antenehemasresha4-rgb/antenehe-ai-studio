@@ -81,6 +81,27 @@ export function buildGradioChatArgs(system, prompt, previousContent, maxNewToken
   ];
 }
 
+export async function collectGradioJob(job) {
+  if (!job || typeof job[Symbol.asyncIterator] !== "function") {
+    throw new TypeError("The Gradio job did not return an async iterator.");
+  }
+  let latestData;
+  let receivedData = false;
+  for await (const event of job) {
+    if (event?.type === "status") {
+      const status = event.status && typeof event.status === "object" ? event.status : event;
+      if (status.stage === "error" || (status.success === false && status.stage !== "complete")) {
+        throw new Error(status.message || "Gemma 4 Space reported a queue error.");
+      }
+    } else if (event?.type === "data") {
+      latestData = event.data;
+      receivedData = true;
+    }
+  }
+  if (!receivedData) throw new Error("Gemma 4 Space completed without returning data.");
+  return { data: latestData };
+}
+
 export function getAssistantText(payload) {
   const openAiContent = payload?.choices?.[0]?.message?.content;
   if (typeof openAiContent === "string") return openAiContent;

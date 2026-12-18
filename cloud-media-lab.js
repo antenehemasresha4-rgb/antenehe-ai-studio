@@ -108,6 +108,50 @@ export async function loadGradioClient() {
   return gradioModulePromise;
 }
 
+export async function waitForGradioJob(job, onStatus = () => {}, timeoutSeconds = 600) {
+  if (!job || typeof job[Symbol.asyncIterator] !== "function") {
+    throw new TypeError("The Gradio job did not return an async iterator.");
+  }
+
+  let latestData;
+  let receivedData = false;
+  let timeoutId;
+  const streamPromise = (async () => {
+    for await (const event of job) {
+      if (event?.type === "status") {
+        const status = event.status && typeof event.status === "object" ? event.status : event;
+        onStatus(status);
+        if (status.stage === "error" || (status.success === false && status.stage !== "complete")) {
+          throw new Error(status.message || "The hosted AI service reported a queue error.");
+        }
+      } else if (event?.type === "data") {
+        latestData = event.data;
+        receivedData = true;
+      }
+    }
+    if (!receivedData) {
+      throw new Error("The hosted AI service finished without returning data.");
+    }
+    return { data: latestData };
+  })();
+
+  const timeoutPromise = new Promise((_, reject) => {
+    timeoutId = setTimeout(
+      () => reject(new Error("Remote generation timed out after " + timeoutSeconds + " seconds. Try again later.")),
+      Math.max(1, Number(timeoutSeconds) || 600) * 1000
+    );
+  });
+
+  try {
+    return await Promise.race([streamPromise, timeoutPromise]);
+  } catch (error) {
+    try { await job.cancel?.(); } catch { /* best-effort cancellation */ }
+    throw error;
+  } finally {
+    if (timeoutId !== undefined) clearTimeout(timeoutId);
+  }
+}
+
 function providerText(mode, lang) {
   if (mode === "video") {
     return lang === "am"
@@ -253,7 +297,7 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
     const key = provider.id + ":" + enteredToken;
     if (activeClients.has(key)) return activeClients.get(key);
     const { Client } = await loadGradioClient();
-    const options = enteredToken ? { token: enteredToken } : {};
+    const options = { events: ["data", "status"], ...(enteredToken ? { token: enteredToken } : {}) };
     hfToken = enteredToken;
     const client = await Client.connect(provider.id, options);
     activeClients.set(key, client);
@@ -403,27 +447,19 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
       setProgress(12);
       setStatus(am ? "GPU queue ላይ ተልኳል። እባክህ ጠብቅ..." : "Submitted to the GPU queue. Please wait...");
       const job = client.submit(provider.api, inputs);
-      const resultPromise = job.result();
-      let elapsed = 0;
-      let finished = false;
-      resultPromise.then(() => { finished = true; }, () => { finished = true; });
-      while (!finished && elapsed < 600) {
-        await delay(1800);
-        elapsed += 1.8;
-        try {
-          const current = await job.status();
-          const rank = current?.rank ?? current?.position;
-          const eta = current?.eta;
-          const detail = [rank != null ? "Queue " + rank : "", eta != null ? "ETA " + Math.round(eta) + "s" : ""].filter(Boolean).join(" · ");
-          setStatus((am ? "በGPU ላይ በመስራት ላይ... " : "Generating on remote GPU... ") + detail + " · " + Math.round(elapsed) + "s");
-          setProgress(Math.min(92, 12 + elapsed / 600 * 80));
-        } catch {}
-      }
-      if (!finished) {
-        try { job.cancel(); } catch {}
-        throw new Error("Generation timed out after 10 minutes. Try again later.");
-      }
-      const result = await resultPromise;
+      const result = await waitForGradioJob(job, state => {
+        const rank = state?.position ?? state?.rank;
+        const eta = state?.eta;
+        const detail = [
+          rank != null ? "Queue " + rank : "",
+          eta != null ? "ETA " + Math.round(eta) + "s" : ""
+        ].filter(Boolean).join(" · ");
+        const label = state?.stage === "generating"
+          ? (am ? "በGPU ላይ በመስራት ላይ..." : "Generating on remote GPU...")
+          : (am ? "GPU queue ላይ..." : "GPU queue...");
+        setStatus(label + (detail ? " " + detail : ""));
+        if (state?.stage === "generating") setProgress(60);
+      }, 600);
       const file = findMediaFile(result?.data);
       if (!file) {
         const errorText = result?.data?.find?.(item => typeof item === "string" && item.trim());

@@ -109,3 +109,42 @@ test("LTX-2.5 clearly separates synchronized soundtrack from Amharic speech gene
   assert.match(page, /spoken Amharic dialogue must be generated separately in Audio Studio with OmniVoice/);
   assert.match(page, /Automatic lip-sync is not included/);
 });
+
+
+test("Gradio media jobs are consumed as async iterators, not Promise jobs", async () => {
+  const { waitForGradioJob } = await import("../cloud-media-lab.js");
+  const statuses = [];
+  const job = {
+    async *[Symbol.asyncIterator]() {
+      yield { type: "status", stage: "pending", position: 2, eta: 4 };
+      yield { type: "status", stage: "generating" };
+      yield { type: "data", data: [ { path: "/tmp/result.mp4" } ] };
+    },
+    cancel() { throw new Error("Unexpected cancellation"); }
+  };
+  const result = await waitForGradioJob(job, state => statuses.push(state), 2);
+  assert.deepEqual(result.data, [{ path: "/tmp/result.mp4" }]);
+  assert.equal(statuses.length, 2);
+  assert.equal(statuses[0].position, 2);
+});
+
+test("Gradio media job rejects provider status errors and missing data", async () => {
+  const { waitForGradioJob } = await import("../cloud-media-lab.js");
+  const failed = {
+    async *[Symbol.asyncIterator]() {
+      yield { type: "status", stage: "error", message: "GPU queue unavailable" };
+    },
+    cancel() {}
+  };
+  await assert.rejects(waitForGradioJob(failed, () => {}, 1), /GPU queue unavailable/);
+  const empty = { async *[Symbol.asyncIterator]() {} };
+  await assert.rejects(waitForGradioJob(empty, () => {}, 1), /without returning data/i);
+});
+
+test("all browser Gradio providers use the async-iterator adapter and do not call removed job methods", async () => {
+  const audio = await readFile(new URL("../audio-studio.js", import.meta.url), "utf8");
+  assert.match(cloudSource, /client\.submit\(provider\.api, inputs\)/);
+  assert.match(cloudSource, /waitForGradioJob\(job/);
+  assert.match(audio, /waitForGradioJob\(job/);
+  assert.doesNotMatch(cloudSource + audio, /job\.result\(\)|job\.status\(\)/);
+});
