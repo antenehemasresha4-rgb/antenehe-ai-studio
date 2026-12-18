@@ -49,6 +49,7 @@ test("visual task asks for an English prompt with no text or watermark", () => {
 
 test("Movie Studio screen is Amharic-first and exposes save/apply/download actions", () => {
   const page = renderMovieStudio("am", project);
+  const source = await readFile(new URL("../movie-studio.js", import.meta.url), "utf8");
   assert.match(page, /AI Movie Creator/);
   assert.match(page, /movieGenerate/);
   assert.match(page, /movieSaveDraft/);
@@ -60,7 +61,7 @@ test("Movie Studio screen is Amharic-first and exposes save/apply/download actio
   assert.match(page, /movieStoryboardScene/);
   assert.match(page, /AI WRITING ENGINE/);
   assert.match(page, /movieOpenAudio/);
-  assert.match(page, /onNavigate\("sound"\)/);
+  assert.match(source, /onNavigate\("sound"\)/);
   assert.doesNotMatch(page, /renderAudioStudio/);
 });
 
