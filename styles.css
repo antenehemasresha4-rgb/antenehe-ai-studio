@@ -374,3 +374,68 @@ body.account-open{overflow:hidden}
  .simple-step{background:linear-gradient(145deg,#fff,#f5f7fa);color:#172333}
  .advanced-tools{background:#fff}
 }
+
+/* v0.14.0 — calm, task-first media workflow */
+.top-actions #importButton,.top-actions #exportProject{display:none}
+.cloud-details-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;list-style:none}
+.cloud-details-summary::-webkit-details-marker{display:none}
+.cloud-advanced-options{border:1px solid var(--line);border-radius:12px;padding:0 14px;margin:16px 0;background:#0f1824}
+.cloud-advanced-options>summary,.cloud-advanced-kaggle>summary{padding:13px 2px;cursor:pointer;color:var(--gold2);font-size:11px;font-weight:700;list-style:none}
+.cloud-advanced-options>summary::-webkit-details-marker,.cloud-advanced-kaggle>summary::-webkit-details-marker{display:none}
+.cloud-advanced-options[open]>summary,.cloud-advanced-kaggle[open]>summary{border-bottom:1px solid var(--line);margin-bottom:12px}
+.cloud-advanced-grid{padding-bottom:7px}
+.cloud-advanced-grid .field{min-width:0}
+.cloud-advanced-grid .field.full{grid-column:1/-1}
+.cloud-advanced-grid .check-row{margin:4px 0}
+.internal-control{display:none!important}
+.media-page-head{margin-bottom:14px}
+.media-create-panel{max-width:880px;margin:0 auto 16px;padding:22px}
+.media-create-intro{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:14px}
+.media-create-intro h2{font-size:19px;margin:7px 0 0}
+.media-mode-field{max-width:260px}
+.media-mode-field select{min-height:46px;font-size:16px}
+.media-prompt-field textarea{min-height:145px;font-size:16px;line-height:1.7}
+.media-prompt-field small,.media-upload-field small{font-size:10px;color:var(--muted)}
+.media-license{border:1px solid #806743;background:#4c391c30;border-radius:11px;padding:10px 12px;margin:12px 0}
+.media-license .check-row{border:0;padding:0}
+.media-license .check-row strong{font-size:11px}
+.media-license .check-row small{font-size:10px;line-height:1.6}
+.media-license a{color:var(--gold2);text-underline-offset:3px}
+.media-action-row{display:flex;align-items:center;gap:9px;margin-top:17px}
+.media-generate-button{min-height:48px;min-width:190px;font-size:13px}
+.media-reset-button{min-height:44px}
+.media-local-note{font-size:10px;color:var(--muted2);line-height:1.6;margin:13px 0 0}
+.media-result-panel{max-width:880px;margin:0 auto 16px}
+.media-result-panel .panel-head{margin-bottom:8px}
+.media-result-panel .empty{min-height:92px;display:grid;place-items:center}
+.media-result-panel #cloudStatus{margin:8px 0}
+.cloud-auth,.cloud-reference{max-width:880px;margin:12px auto}
+.cloud-auth[open],.cloud-reference[open]{padding-bottom:16px}
+.cloud-auth>summary,.cloud-reference>summary{padding:2px;min-height:28px}
+.cloud-auth[open]>summary,.cloud-reference[open]>summary{padding-bottom:13px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.cloud-auth .field input{font-size:16px;min-height:46px}
+.cloud-auth-actions{display:flex;flex-wrap:wrap;gap:8px}
+.cloud-auth-actions>*{min-height:44px}
+.cloud-advanced-kaggle{margin:18px 0;border:1px solid var(--line);border-radius:13px;background:var(--panel);padding:0 15px}
+.cloud-advanced-kaggle[open]>summary{padding-left:2px}
+.sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+@media(max-width:780px){
+  .media-create-panel{padding:16px}
+  .media-create-intro{align-items:flex-start}
+  .media-create-intro h2{font-size:17px}
+  .media-mode-field{max-width:none}
+  .media-prompt-field textarea{min-height:135px}
+  .media-action-row{align-items:stretch}
+  .media-generate-button{flex:1;min-height:50px}
+  .media-reset-button{min-height:50px}
+  .cloud-auth-actions>*{flex:1 1 100%;justify-content:center}
+}
+@media(max-width:380px){
+  .media-create-intro{flex-direction:column}
+  .media-action-row{flex-direction:column}
+  .media-generate-button,.media-reset-button{width:100%}
+}
+@media(prefers-color-scheme:light){
+  .cloud-advanced-options{background:#f8fafc}
+  .cloud-advanced-kaggle{background:#fff}
+}
