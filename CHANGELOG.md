@@ -2,6 +2,21 @@
 
 All notable changes to Antenehe AI STUDIO are documented here.
 
+## [0.14.3] - 2026-12-18
+
+### Added
+- Add WaveForcing-1.3B (Apache-2.0) as the default hosted text-to-video model: 832×480, 16 FPS, 4-step/5-step, 3.75–12 second clips through the inspected public ZeroGPU Space. Keep LTX-2.5 as an optional higher-quality alternative with its own license acknowledgement and higher quota use.
+- Simplify Movie Creator: keep the beginner story-and-output flow visible, collapse storyboard coverage and specialist tools by default, and route voice/SFX to the dedicated Sound Department.
+
+### Fixed
+- Match WaveForcing's exact Gradio /generate contract and input/output order; keep its image input disabled and map clip lengths to the model's latent-frame units.
+- Align PWA shell, asset URLs and service-worker registration at cache v31; bump package/core/displayed version to 0.14.3.
+- Update model registry, provider contract smoke tests, responsive QA and documentation for the new free-first video path.
+
+### Validation boundary
+- A real free WaveForcing 4-step inference returned a 60-frame MP4 (832×480 at 16 FPS, 3.75 seconds); the temporary provider output has not yet been downloaded and visually reviewed.
+- CI validates browser workflows and provider API contracts without allocating inference quota. Chatterbox Kaggle GPU inference, Gemma/OmniVoice/LTX live inference, reviewed Amharic narration mixed with video, and real Android export remain separate acceptance gates.
+
 ## [0.14.2] - 2026-12-18
 
 ### Fixed
