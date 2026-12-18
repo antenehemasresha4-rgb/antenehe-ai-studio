@@ -439,3 +439,15 @@ body.account-open{overflow:hidden}
   .cloud-advanced-options{background:#f8fafc}
   .cloud-advanced-kaggle{background:#fff}
 }
+
+
+/* Movie Creator keeps the beginner flow visible and tucks specialist workflows away. */
+.movie-advanced-panel{padding:0;overflow:hidden}
+.movie-advanced-panel>summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;font-weight:700;color:var(--text)}
+.movie-advanced-panel>summary::-webkit-details-marker{display:none}
+.movie-advanced-panel>summary::after{content:"＋";font-size:1.1rem;color:var(--muted)}
+.movie-advanced-panel[open]>summary::after{content:"−"}
+.movie-advanced-panel[open]>summary{border-bottom:1px solid var(--border)}
+.movie-advanced-content{display:grid;gap:14px;padding:14px}
+.movie-advanced-content>.panel{margin:0}
+@media(max-width:600px){.movie-advanced-panel>summary{padding:14px}.movie-advanced-content{padding:10px;gap:10px}}
