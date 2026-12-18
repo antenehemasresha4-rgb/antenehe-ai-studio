@@ -17,7 +17,7 @@ This branch adds account access and server-controlled AI quotas without moving f
 ## Verified live function versions and compatibility
 - Last checked 2026-12-18: `studio-generate` is ACTIVE v12 and `studio-quota` is ACTIVE v6.
 - The current production browser shell (v0.13.5) sends quota-consume requests as `{ feature }`. The deployed v5 quota function requires an explicit `action`, so media quota reservations can fail until the compatible Edge Function update is deployed.
-- The v0.14.3 branch fixes this safely: the browser sends explicit `action`; the new quota function also accepts the old `{ feature }` shape as a consume-only compatibility path, rejects unknown explicit actions, enforces a 2 KB UTF-8 body limit, and pins `@supabase/supabase-js@2.120.0`.
+- The v0.14.3 branch fixes this safely: the browser sends explicit `action`; deployed quota v6 also accepts the old `{ feature }` shape as a consume-only compatibility path, rejects unknown explicit actions, enforces a 2 KB UTF-8 body limit, and pins `@supabase/supabase-js@2.120.0`.
 - Both branch Edge Function updates are deployed and verified active: `studio-quota` v6 and `studio-generate` v12. Quota v6 preserves the legacy consume request used by the production v0.13.5 shell while supporting explicit actions in v0.14.3.
 - The legacy `auth.uid()` quota RPC permissions migration has already been applied to the live database; the old RPCs are no longer executable by `anon`, `authenticated` or `service_role`. Current quota RPCs remain service-role-only.
 
