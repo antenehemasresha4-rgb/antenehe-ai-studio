@@ -6,7 +6,7 @@ const workflow = await readFile(new URL("../.github/workflows/ci.yml", import.me
 const smoke = await readFile(new URL("../scripts/live-acceptance-smoke.mjs", import.meta.url), "utf8");
 
 test("live Amharic acceptance is a one-time explicitly tagged main-push test", () => {
-  assert.match(workflow, /contains\(github\.event\.head_commit\.message, '\\[live-acceptance\\]'\)/);
+  assert.ok(workflow.includes("contains(github.event.head_commit.message, '[live-acceptance]')"));
   assert.match(workflow, /name: Run live Amharic AI acceptance test/);
   assert.match(workflow, /name: Upload live Amharic acceptance artifacts/);
 });
