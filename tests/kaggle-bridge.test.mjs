@@ -120,7 +120,7 @@ test("Kaggle Film Factory consumes the Studio render plan and protects resumable
   assert.match(source, /tpad=stop_mode=clone/);
   assert.match(source, /not frame-accurate lip-synced/);
   assert.match(source, /voice_profiles/);
-  assert.match(source, /VOICE_CLONING_CONSENT_CONFIRMED/);
+  assert.match(source, /VOICE_CLONING_CONSENT_CONFIRMED = False/);
   assert.match(source, /audio_prompt_path=str\(profile\) if profile is not None else None/);
   assert.match(source, /profile_duration < 10\.0/);
   assert.match(source, /BURN_AMHARIC_SUBTITLES = True/);
