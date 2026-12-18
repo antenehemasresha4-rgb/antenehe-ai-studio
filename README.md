@@ -43,7 +43,7 @@ The app integrates public model Spaces through their documented APIs; model weig
 | Tool/model | License / status | Intended role |
 |---|---|---|
 | [Gemma 4 E4B IT](https://huggingface.co/google/gemma-4-e4b-it) | Apache-2.0 | Integrated Amharic story and screenplay writing through the official Hugging Face Space. |
-| [Chatterbox Amharic](https://huggingface.co/gabar-tech/chatterbox-amharic) | CC-BY-SA-4.0 adapter + MIT base | Kaggle Film Factory Amharic TTS; include attribution and comply with share-alike terms. Default model voice is available; voice cloning requires informed consent. |
+| [Chatterbox Amharic](https://huggingface.co/gabar-tech/chatterbox-amharic) (adapter; [MIT base](https://huggingface.co/ResembleAI/chatterbox)) | CC-BY-SA-4.0 adapter + MIT base | Kaggle Film Factory Amharic TTS; include attribution and comply with share-alike terms. Default model voice is available; voice cloning requires informed consent. |
 | [OmniVoice Amharic Specialist](https://huggingface.co/Lab-et/omnivoice-amharic) | Fine-tune metadata says Apache-2.0; upstream base is CC-BY-NC-4.0 | Audio Studio preview only; non-commercial testing only. Commercial rights are not cleared. |
 | [MOSS-SoundEffect v2.0](https://huggingface.co/OpenMOSS-Team/MOSS-SoundEffect-v2.0) | Apache-2.0 | Integrated text-to-audio ambience and Foley generation (1–30 seconds). |
 | [FLUX.1 Schnell](https://huggingface.co/black-forest-labs/FLUX.1-schnell) | Apache-2.0 model weights | Hosted text-to-image through an inspected public ZeroGPU Space. |
