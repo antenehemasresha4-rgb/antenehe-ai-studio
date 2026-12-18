@@ -9,6 +9,8 @@ All notable changes to Antenehe AI STUDIO are documented here.
 - Preserve compatibility with the currently deployed browser shell: quota consumption accepts the legacy `{ feature }` request as a consume action while the current shell sends an explicit action. Unknown explicit actions remain rejected.
 - Bound quota request bodies by actual UTF-8 byte length and pin Supabase Edge Function SDK imports to `@supabase/supabase-js@2.120.0`.
 - Revoke legacy `auth.uid()` quota RPC grants from `anon`, `authenticated` and `service_role`; apply the matching permission migration to the live Supabase project.
+- Remove the retired LTX-Video Cinema and legacy Media Lab notebooks; keep one supported Kaggle Film Factory notebook and validate it directly.
+- Remove the redundant PR-only and manual Pages-hold workflows so the full CI pipeline is the single PR validator.
 - Replace the Kaggle Film Factory's OmniVoice default with Chatterbox Amharic: CC-BY-SA-4.0 adapter over MIT base, pinned model revisions, attribution file in result ZIP, and an explicit consent gate for reference-voice cloning.
 - Mark the EPFL OmniVoice Audio Studio preview as non-commercial only because its upstream base model is CC-BY-NC-4.0; require acknowledgement before generation and informed consent before using a reference voice.
 - Make the live acceptance smoke version-aware, connect directly to inspected Space hosts before metadata fallback, use the generated Amharic narration and English visual prompt, and mix LTX soundtrack with narration in the final MP4.
