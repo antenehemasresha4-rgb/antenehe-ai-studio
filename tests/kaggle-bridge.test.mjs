@@ -132,6 +132,7 @@ test("Kaggle voice tracks are limited to rendered scenes and mixed at scene offs
   assert.match(source, /def format_srt_timecode\(seconds\):/);
   assert.match(source, /rendered_subtitles\.srt/);
   assert.match(source, /subtitleFile/);
+  assert.match(source, /track\['text'\]\.strip\(\)/);
   assert.match(source, /adelay=/);
   assert.match(source, /amix=inputs=/);
   assert.match(source, /not frame-accurate lip-synced/);
