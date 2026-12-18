@@ -49,7 +49,7 @@ test("final acceptance preserves LTX soundtrack while mixing Amharic narration a
 });
 
 test("quota-blocked acceptance records completed stages instead of falsely claiming no inference ran", () => {
-  assert.ok(smoke.includes("completedStages"));
+  assert.ok(smoke.includes("completedStages"));\n  assert.ok(smoke.includes("CC-BY-NC-4.0"));\n  assert.ok(smoke.includes("commercialUse: OMNIVOICE_QA_LICENSE_NOTICE"));
   assert.ok(smoke.includes("inferenceExecuted: completedStages.length > 0"));
   assert.ok(smoke.includes("failedStage"));
   assert.ok(smoke.includes("LIVE_ACCEPTANCE_BLOCKED_QUOTA"));
