@@ -5,7 +5,7 @@ This branch adds account access and server-controlled AI quotas without moving f
 ## Current public hosting
 - Public URL: https://antenehe-ai-studio.antenehemasresha4.workers.dev/
 - Hosting is online-first on the existing Cloudflare Worker. Offline/PWA behavior is optional and is not required for the studio to operate.
-- The public Worker serves the static application from an immutable Git commit and does not contain Supabase service-role credentials or AI provider secrets.
+- The public Worker uses `src/worker.js` and `wrangler.jsonc` to serve the built `dist/` Static Assets bundle through the `ASSETS` binding. It does not contain Supabase service-role credentials or AI provider secrets.
 - GitHub's automatic Cloudflare deploy workflow requires a repository Actions secret named `CLOUDFLARE_API_TOKEN` with Worker Scripts write permission. The current release was deployed directly through the authorized Cloudflare connection; do not paste API tokens into chat or commit them to Git.
 
 ## Supabase project
@@ -46,8 +46,10 @@ For image/video/voice/sound calls that currently run directly from the browser t
 ## Data and security
 - Film projects and source media are not synced to Supabase by this integration; they remain in the browser.
 - Supabase stores accounts, roles, and daily aggregate usage counters only.
-- `profiles` and `ai_usage_daily` have RLS enabled and direct table access revoked from browser roles.
+- `profiles` and `ai_usage_daily` have RLS enabled and direct table access revoked from browser roles. No browser-facing RLS policies are intentionally defined; the Edge Functions access these tables through the service-role client.
 - The owner allowlist is stored in the private schema and is not exposed through the REST API.
+- Legacy `auth.uid()` quota RPCs are revoked from `anon`, `authenticated` and `service_role`; the current server-only quota RPCs are callable only by `service_role`.
+- Supabase Security Advisor currently reports **Leaked Password Protection Disabled**. Enable leaked-password protection in the Supabase Dashboard under Authentication security settings; the connected Supabase tools do not expose this Auth toggle.
 - Never commit the Supabase service-role key or Hugging Face tokens.
 
 
