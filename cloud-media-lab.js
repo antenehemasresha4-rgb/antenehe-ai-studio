@@ -238,7 +238,7 @@ export function renderCloudMediaLab(language = "am", project = {}) {
           </div>
           <div class="field" id="cloudVideoEngineWrap" hidden>
             <label for="cloudVideoEngine">${am ? "የቪዲዮ ሞዴል" : "Video model"}</label>
-            <select id="cloudVideoEngine" aria-label="Video model"><option value="wave4" selected>WaveForcing 1.3B · Fast / Apache-2.0</option><option value="ltx25">LTX-2.5 22B · Higher quality / Community License</option></select>
+            <select id="cloudVideoEngine" aria-label="Video model"><option value="wave4" selected>WaveForcing 1.3B · ${am ? "ፈጣን" : "Fast"} / Apache-2.0</option><option value="ltx25">LTX-2.5 22B · ${am ? "ከፍተኛ ጥራት" : "Higher quality"} / Community License</option></select>
             <small id="cloudVideoEngineInfo">${providerText("video", language)}</small>
           </div>
           <div id="cloudLtxControlsWrap" class="field full" hidden>
@@ -375,8 +375,8 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
     const duration = $("#cloudDuration");
     const previousDuration = duration.value;
     const durationOptions = isLtx
-      ? [[1,"1 second"],[2,"2 seconds"],[3,"3 seconds"],[4,"4 seconds"],[5,"5 seconds"]]
-      : [[15,"3.75 seconds · 60 frames"],[24,"6 seconds · 96 frames"],[33,"8.25 seconds · 132 frames"],[48,"12 seconds · 192 frames"]];
+      ? [[1,am ? "1 ሰከንድ" : "1 second"],[2,am ? "2 ሰከንድ" : "2 seconds"],[3,am ? "3 ሰከንድ" : "3 seconds"],[4,am ? "4 ሰከንድ" : "4 seconds"],[5,am ? "5 ሰከንድ" : "5 seconds"]]
+      : [[15,am ? "3.75 ሰከንድ · 60 frames" : "3.75 seconds · 60 frames"],[24,am ? "6 ሰከንድ · 96 frames" : "6 seconds · 96 frames"],[33,am ? "8.25 ሰከንድ · 132 frames" : "8.25 seconds · 132 frames"],[48,am ? "12 ሰከንድ · 192 frames" : "12 seconds · 192 frames"]];
     duration.innerHTML = durationOptions.map(([value,label]) => '<option value="' + value + '">' + label + '</option>').join("");
     duration.value = durationOptions.some(([value]) => String(value) === previousDuration)
       ? previousDuration : String(isLtx ? 2 : 15);
