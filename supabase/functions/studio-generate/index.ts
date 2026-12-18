@@ -10,6 +10,7 @@ import {
   collectGradioJob,
   appendGenerationChunk,
   getAssistantText,
+  classifyGradioProviderFailure,
   hasCompletionMarker,
   stripCompletionMarker,
 } from "./generation-core.js";
@@ -270,19 +271,19 @@ Deno.serve(async (request: Request) => {
     });
   } catch (error) {
     await refund();
-    const timedOut = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
+    const providerFailure = classifyGradioProviderFailure(error);
     console.error(JSON.stringify({
       event: "ai_provider_error",
       user_id: user?.id ?? null,
       visitor_type: user ? "member" : "guest",
+      provider_code: providerFailure.code,
       message: error instanceof Error ? error.message : String(error),
     }));
     return json({
       ok: false,
-      error: timedOut
-        ? "The AI model took too long. Your quota was restored. Try a shorter request."
-        : "The AI model is unavailable. Your quota was restored. Try again later.",
+      error: providerFailure.message,
+      providerCode: providerFailure.code,
       quotaRefunded: true,
-    }, timedOut ? 504 : 503);
+    }, providerFailure.status);
   }
 });

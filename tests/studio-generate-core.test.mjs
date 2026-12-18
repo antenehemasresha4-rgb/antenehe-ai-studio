@@ -9,6 +9,7 @@ import {
   appendGenerationChunk,
   buildContinuationMessages,
   buildGradioChatArgs,
+  classifyGradioProviderFailure,
   buildInitialMessages,
   getAssistantText,
   getTaskTokenBudget,
@@ -104,3 +105,21 @@ function expectString(value) {
   assert.equal(typeof value, "string");
   return value;
 }
+
+
+test("provider quota, timeout and availability failures have distinct safe user messages", () => {
+  const quota = classifyGradioProviderFailure(new Error("You have exceeded your ZeroGPU quota (180s requested vs. 126s left)."));
+  assert.equal(quota.code, "zerogpu_quota_exhausted");
+  assert.equal(quota.status, 503);
+  assert.match(quota.message, /free Hugging Face GPU quota is temporarily exhausted/i);
+  assert.match(quota.message, /Studio quota was restored/i);
+
+  const timeout = classifyGradioProviderFailure(new Error("Gemma request timed out after 65 seconds."));
+  assert.equal(timeout.code, "provider_timeout");
+  assert.equal(timeout.status, 504);
+  assert.match(timeout.message, /shorter request/i);
+
+  const unavailable = classifyGradioProviderFailure(new Error("unexpected provider error"));
+  assert.equal(unavailable.code, "provider_unavailable");
+  assert.equal(unavailable.status, 503);
+});

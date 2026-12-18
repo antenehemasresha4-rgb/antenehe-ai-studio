@@ -135,3 +135,27 @@ export function stripCompletionMarker(content) {
   }
   return clean.slice(0, -COMPLETION_MARKER.length).trimEnd();
 }
+
+
+export function classifyGradioProviderFailure(error) {
+  const message = error instanceof Error ? error.message : String(error ?? "Unknown provider error");
+  if (/exceeded your zerogpu quota/i.test(message)) {
+    return {
+      code: "zerogpu_quota_exhausted",
+      status: 503,
+      message: "The free Hugging Face GPU quota is temporarily exhausted. Your Studio quota was restored. Try again after the provider's daily quota reset."
+    };
+  }
+  if (/timed out|timeout/i.test(message)) {
+    return {
+      code: "provider_timeout",
+      status: 504,
+      message: "The hosted AI model took too long. Your Studio quota was restored. Try a shorter request or try again later."
+    };
+  }
+  return {
+    code: "provider_unavailable",
+    status: 503,
+    message: "The AI model is temporarily unavailable. Your Studio quota was restored. Try again later."
+  };
+}
