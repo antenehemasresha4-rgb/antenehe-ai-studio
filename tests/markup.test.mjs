@@ -29,8 +29,11 @@ test("AI Movie Creator is wired into navigation, app and offline shell",()=>{
  assert.ok(media.includes("project.pendingMediaPrompt = \"\";"));
  assert.ok(app.includes("renderCloudMediaLab(language,project)"));
  const audio=readFileSync(new URL("../audio-studio.js",import.meta.url),"utf8");
- assert.ok(movie.includes("renderAudioStudio(language, project)"));
- assert.ok(movie.includes("bindAudioStudio(root"));
+ assert.ok(movie.includes('id="movieAdvancedTools"'));
+ assert.ok(movie.includes('id="movieOpenAudio"'));
+ assert.ok(movie.includes('onNavigate("sound")'));
+ assert.ok(!movie.includes("renderAudioStudio(language, project)"));
+ assert.ok(!movie.includes("bindAudioStudio(root"));
  assert.ok(audio.includes("OmniVoice — Amharic specialist"));
  assert.ok(audio.includes("MOSS-SoundEffect-v2.0"));
  assert.ok(worker.includes("./audio-studio.js"));
