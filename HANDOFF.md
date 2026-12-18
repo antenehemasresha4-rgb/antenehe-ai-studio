@@ -4,7 +4,7 @@
 - Repository: https://github.com/antenehemasresha4-rgb/antenehe-ai-studio
 - Product: Professional AI Amharic Movie Making Studio; Amharic-first, free-first, Android/PWA-focused.
 - Application version: **v0.13.5**.
-- Current `main` HEAD: `6e9024982f2f43e0f07c59bc8ca8ef1933ca5078`.
+- Verified v0.13.5 application-code revision: `6e9024982f2f43e0f07c59bc8ca8ef1933ca5078` (subsequent handoff-only updates do not change the app bundle).
 - PR #16 promoted v0.13.4 to `main`; the current v0.13.5 fixes are subsequent direct commits on `main`.
 - Existing Vanilla JavaScript ES-module PWA architecture is preserved. No framework migration occurred.
 
