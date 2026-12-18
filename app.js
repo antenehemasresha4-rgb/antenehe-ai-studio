@@ -427,6 +427,6 @@ function wireChrome(){
 }
 async function boot(){
  project=await loadProject();wireChrome();render();
- if("serviceWorker" in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js?v=20261218-smart-v30",{updateViaCache:"none"}).catch(()=>{});
+ if("serviceWorker" in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js?v=20261218-waveforging-v31",{updateViaCache:"none"}).catch(()=>{});
 }
 boot();
