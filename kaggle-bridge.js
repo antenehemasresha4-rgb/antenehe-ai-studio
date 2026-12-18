@@ -184,7 +184,9 @@ export async function exportKaggleProject(project) {
     "2. Upload this ZIP as a Kaggle Dataset and attach it to that notebook.",
     "3. Enable GPU and Internet in Notebook Settings; start with the default 3-shot validation run.",
     "4. Review every Amharic prompt, voice line and generated clip before the final render.",
-    "5. Download the result ZIP. Import final.mp4 into Antenehe AI STUDIO's Final Video Editor.",
+    "5. Keep TTS-ATTRIBUTION.md with your delivery; Chatterbox Amharic uses a CC-BY-SA-4.0 adapter over an MIT base.",
+    "6. Use character voice references only when the speaker has given informed consent.",
+    "7. Download the result ZIP. Import final.mp4 into Antenehe AI STUDIO's Final Video Editor.",
     "",
     "This archive contains project data and prompts only. Original source media is not included.",
     "Never put Kaggle API tokens, Hugging Face tokens or passwords in this package."
@@ -219,6 +221,9 @@ export function renderKaggleBridge(language, project) {
     '<div class="notice info">' + (am
       ? "የProject ZIP ውስጥ screenplay፣ shot prompts፣ character/location bible፣ voice lines እና subtitles ይካተታሉ። የስልክህ የሚዲያ ፋይሎች አይጫኑም፤ reference images ካሉ በተለየ Kaggle Dataset አያይዝ።"
       : "The ZIP includes screenplay, shot prompts, character/location bibles, voice lines and subtitles. Local media is not embedded; attach reference images separately as a private Kaggle Dataset.") + '</div>' +
+    '<div class="notice warn">' + (am
+      ? "Chatterbox Amharic የCC-BY-SA-4.0 adapter እና MIT base ይጠቀማል፤ TTS-ATTRIBUTION.md በdelivery ውስጥ አቆይ። Voice cloning ለማድረግ የድምፅ ባለቤቱ ግልጽ ፈቃድ ያስፈልጋል።"
+      : "Chatterbox Amharic uses a CC-BY-SA-4.0 adapter over an MIT base; keep TTS-ATTRIBUTION.md with the delivery. Voice cloning requires the speaker's informed consent.") + '</div>' +
     '<div class="panel" id="featureFilmPlan"><div class="panel-head"><h3>' + (am ? "የFeature Film የምርት እቅድ" : "Feature-film production plan") + '</h3><span class="tag info">15 min target</span></div><div class="field-grid"><div class="field"><label for="kaggleTargetMinutes">' + (am ? "የፊልም ርዝመት (ደቂቃ)" : "Target runtime (minutes)") + '</label><input id="kaggleTargetMinutes" type="number" min="1" max="180" step="1" value="' + defaultTarget + '"></div><div class="field"><label for="kaggleShotSeconds">' + (am ? "የአንድ shot ርዝመት (ሰከንድ)" : "Seconds per generated shot") + '</label><select id="kaggleShotSeconds"><option value="2" ' + (defaultShot===2?"selected":"") + '>2 sec</option><option value="5" ' + (defaultShot===5?"selected":"") + '>5 sec</option><option value="10" ' + (defaultShot===10?"selected":"") + '>10 sec</option></select></div></div><div class="notice ' + (renderPlan.readyForFullDuration ? "good" : "warn") + '" id="kagglePlanStatus"></div><p class="tiny">' + (am ? "ለ15 ደቂቃ ፊልም በ5 ሰከንድ/shot 180 የተለያዩ English generation prompts ያስፈልጋሉ። አንድ prompt በመድገም ጊዜ አንሙላም።" : "A 15-minute film at 5 seconds per shot requires 180 distinct English generation prompts. Repeating a prompt does not count as real coverage.") + '</p></div>' +
     '<div class="tool-card"><h3>' + (am ? "የምርት ሂደት" : "Production pipeline") + '</h3><p>Wan2.1 T2V 1.3B · 832×480 · 16 FPS · resumable shot checkpoints · Chatterbox Amharic TTS.</p><p>' +
     (am ? "የመጀመሪያ ሩጫ፦ 2 shots እና 45 ደቂቃ ገደብ። ከሙከራ በኋላ Notebook ውስጥ MAX_SHOTS እና RUN_BUDGET_MINUTES አስተካክል።" : "First run: 2 shots with a 45-minute budget. After validation, adjust MAX_SHOTS and RUN_BUDGET_MINUTES in the notebook.") +
