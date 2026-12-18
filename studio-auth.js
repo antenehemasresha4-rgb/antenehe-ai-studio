@@ -160,7 +160,7 @@ async function requestStudioQuota(action, session, feature) {
   const response = await fetch(STUDIO_QUOTA_URL, {
     method: "POST",
     headers,
-    body: JSON.stringify(action === "status" ? { action: "status" } : { feature }),
+    body: JSON.stringify(action === "status" ? { action: "status" } : { action, feature }),
   });
   const result = await response.json().catch(() => ({}));
   if (!response.ok || !result.ok) {
