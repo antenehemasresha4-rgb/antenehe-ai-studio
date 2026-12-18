@@ -5,7 +5,7 @@
 - Product: Professional AI Amharic Movie Making Studio; Amharic-first, free-first, Android/PWA-focused.
 - Current release candidate: **v0.13.4**.
 - Active working branch: `ux/simple-film-workflow-v0-13-0`.
-- Current branch HEAD: `59c1dddd03c7800e9c9d384dd8fd61db9d4157ec`.
+- Latest application-code fix commit: `59c1dddd03c7800e9c9d384dd8fd61db9d4157ec`. The branch also contains a follow-up handoff-only documentation commit; use the live GitHub branch ref for the exact current HEAD.
 - PR #15: https://github.com/antenehemasresha4-rgb/antenehe-ai-studio/pull/15 — **OPEN, DRAFT, UNMERGED**; base is `refactor/pwa-production-cleanup-v0-12-1`.
 - Repository default branch `main` was not changed in this work. Do not merge, retarget, publish, or promote the release without explicit owner approval.
 
