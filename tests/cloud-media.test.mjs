@@ -24,8 +24,8 @@ test("cloud providers point to the inspected public Hugging Face Spaces", () => 
 });
 
 test("hosted Gradio connection prefers the direct Space URL and keeps the Space ID fallback", () => {
-  assert.match(cloudSource, /Client\\.connect\\(provider\\.host, options\\)/);
-  assert.match(cloudSource, /Client\\.connect\\(provider\\.id, options\\)/);
+  assert.ok(cloudSource.includes("Client.connect(provider.host, options)"));
+  assert.ok(cloudSource.includes("Client.connect(provider.id, options)"));
   assert.match(cloudSource, /Direct Space URL/);
 });
 
