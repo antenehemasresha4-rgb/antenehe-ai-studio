@@ -173,3 +173,11 @@ test("shared Hugging Face token UI explains tab-memory privacy and syncs the tok
   assert.match(cloudSource, /forwards it to Hugging Face/);
   assert.doesNotMatch(cloudSource, /localStorage\.(?:setItem|getItem)\([^)]*hfToken/i);
 });
+
+
+test("image and video failures do not expose a public quota refund path", async () => {
+  const source = await readFile(new URL("../cloud-media-lab.js", import.meta.url), "utf8");
+  assert.match(source, /quotaAttemptCounted = true/);
+  assert.match(source, /counts toward today/);
+  assert.doesNotMatch(source, /releaseStudioUsage/);
+});

@@ -23,17 +23,22 @@ test("quota edge function authenticates members before server-side quota access"
   assert.match(quotaSource, /consume_guest_ai_quota/);
 });
 
-test("failed media generation can safely release its reserved quota through the authenticated edge function", () => {
-  assert.match(authSource, /export async function releaseStudioUsage\(feature\)/);
-  assert.match(authSource, /requestStudioQuota\("release", data\.session \|\| null, feature\)/);
-  assert.match(authSource, /JSON\.stringify\(action === "status" \? \{ action: "status" \} : \{ action, feature \}\)/);
-  assert.match(quotaSource, /action === "release"/);
-  assert.match(quotaSource, /admin\.rpc\(["']release_ai_quota["']/);
-  assert.match(quotaSource, /release_guest_ai_quota/);
+test("public media quota actions cannot refund or bypass daily attempt limits", () => {
+  assert.match(authSource, /JSON\\.stringify\\(action === "status" \\? \\{ action: "status" \\} : \\{ action, feature \\}\\)/);
+  assert.match(quotaSource, /body\\.action === "consume" \\? "consume" : null/);
+  assert.match(quotaSource, /Unsupported quota action/);
+  assert.doesNotMatch(quotaSource, /action === "release"|release_ai_quota|release_guest_ai_quota/);
+  assert.doesNotMatch(authSource, /releaseStudioUsage/);
   const media = readFileSync(new URL("../cloud-media-lab.js", import.meta.url), "utf8");
-  assert.match(media, /quotaReserved = true/);
-  assert.match(media, /await releaseStudioUsage\(quotaFeature\)/);
-  assert.match(media, /quotaReserved = false/);
+  const audio = readFileSync(new URL("../audio-studio.js", import.meta.url), "utf8");
+  assert.match(media, /quotaAttemptCounted = true/);
+  assert.match(media, /counts toward today/);
+  assert.doesNotMatch(media, /releaseStudioUsage/);
+  assert.match(audio, /quotaAttemptCounted = true/);
+  assert.match(audio, /counts toward today/);
+  assert.doesNotMatch(audio, /releaseStudioUsage/);
+  // Text generation refunds remain server-internal after provider failures.
+  assert.match(generateSource, /release_ai_quota/);
 });
 
 test("text generation verifies identity and consumes quota server-side", () => {

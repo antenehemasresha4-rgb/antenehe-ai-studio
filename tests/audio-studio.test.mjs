@@ -60,12 +60,12 @@ test("voice and sound effects use Gradio's documented async iterator stream", as
 });
 
 
-test("voice and sound-effect failures restore reserved Studio quota", async () => {
+test("voice and sound-effect attempts are counted without a public quota-refund endpoint", async () => {
   const source = await readFile(new URL("../audio-studio.js", import.meta.url), "utf8");
-  assert.match(source, /releaseStudioUsage\("voice"\)/);
-  assert.match(source, /releaseStudioUsage\("sfx"\)/);
-  assert.match(source, /let quotaReserved = false;/);
-  assert.match(source, /quotaReserved = true;/);
+  assert.match(source, /let quotaAttemptCounted = false;/);
+  assert.match(source, /quotaAttemptCounted = true;/);
+  assert.match(source, /counts toward today/);
+  assert.doesNotMatch(source, /releaseStudioUsage/);
 });
 
 
