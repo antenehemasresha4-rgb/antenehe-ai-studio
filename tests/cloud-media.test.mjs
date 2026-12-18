@@ -48,10 +48,12 @@ test("mobile media page includes token safety notice and cloud modes", () => {
   assert.match(page, /cloudToken/);
   assert.match(page, /localStorage/);
   assert.match(page, /FLUX\.1 Schnell/);
-  assert.match(page, /WaveForcing/);\n  assert.match(page, /LTX-2\.5/);
+  assert.match(page, /WaveForcing/);
+  assert.match(page, /LTX-2\.5/);
   assert.doesNotMatch(page, /Wan2\.2|wanvideo-studio|lighter fallback/i);
   assert.match(page, /cloudVideoEngine/);
-  assert.equal((page.match(/<option value="wave4" selected/g)||[]).length,1);\n  assert.equal((page.match(/<option value="ltx25"/g)||[]).length,1);
+  assert.equal((page.match(/<option value="wave4" selected/g)||[]).length,1);
+  assert.equal((page.match(/<option value="ltx25"/g)||[]).length,1);
   assert.doesNotMatch(page,/value="wan22"|Wan2\.2|wanvideo-studio/i);
   assert.match(page, /cloudLtxTerms/);
   assert.match(page, /cloudVideoAspect/);
@@ -132,7 +134,8 @@ test("LTX-2.5 remains an optional higher-quota alternative with its inspected AP
 
 test("LTX-2.5 clearly separates synchronized soundtrack from Amharic speech generation", () => {
   const page = renderCloudMediaLab("en");
-  assert.match(page, /WaveForcing creates silent 832×480 clips/);\n  assert.match(page, /Chatterbox Amharic TTS workflow/);
+  assert.match(page, /WaveForcing creates silent 832×480 clips/);
+  assert.match(page, /Chatterbox Amharic TTS workflow/);
   assert.match(page, /Automatic lip-sync is not included/);
 });
 
