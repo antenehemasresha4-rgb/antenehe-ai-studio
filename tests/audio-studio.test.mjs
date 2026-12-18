@@ -22,7 +22,11 @@ test("Audio Studio renders in-app TTS, optional reference voice and SFX controls
   assert.match(page, /voiceText/);
   assert.match(page, /voiceReferenceAudio/);
   assert.match(page, /voiceGenerate/);
-  assert.match(page, /OmniVoice/);\n  assert.match(page, /CC-BY-NC-4\\.0/);\n  assert.match(page, /Non-commercial test only/);\n  assert.match(page, /voiceNonCommercialAck/);\n  assert.match(page, /voiceReferenceConsent/);
+  assert.match(page, /OmniVoice/);
+  assert.match(page, /CC-BY-NC-4\\.0/);
+  assert.match(page, /Non-commercial test only/);
+  assert.match(page, /voiceNonCommercialAck/);
+  assert.match(page, /voiceReferenceConsent/);
   assert.match(page, /ወደ Final Editor timeline/);
   assert.match(renderAudioStudio("en", {}), /Final Editor timeline/);
   assert.match(page, /sfxGenerate/);
@@ -48,10 +52,13 @@ test("Amharic TTS client follows the live EPFL Space generate contract", async (
   assert.match(source, /client\.submit\("\/generate", \[/);
   assert.match(source, /"OmniVoice — Amharic specialist",\s*"Amharic",\s*referenceFile/);
   assert.match(source, /findAudioPayload\(result\?\.data\?\.\[0\]\)/);
-  assert.match(source, /VOICE_HOST/);\n  assert.match(source, /voiceNonCommercialAck/);
+  assert.match(source, /VOICE_HOST/);
+  assert.match(source, /voiceNonCommercialAck/);
   const guardIndex = source.indexOf('if (!$("#voiceNonCommercialAck")?.checked)');
   const quotaIndex = source.indexOf('reserveStudioUsage("voice")');
-  assert.ok(guardIndex >= 0 && quotaIndex > guardIndex, "Non-commercial acknowledgement must be checked before quota reservation.");\n  assert.match(source, /voiceReferenceConsent/);\n  assert.match(source, /Non-commercial testing only/);
+  assert.ok(guardIndex >= 0 && quotaIndex > guardIndex, "Non-commercial acknowledgement must be checked before quota reservation.");
+  assert.match(source, /voiceReferenceConsent/);
+  assert.match(source, /Non-commercial testing only/);
 });
 
 
