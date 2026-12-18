@@ -1,60 +1,62 @@
 # Antenehe AI STUDIO — Verified Handoff (Dec 18, 2026)
 
-## Current working state
+## Current release state
 - Repository: https://github.com/antenehemasresha4-rgb/antenehe-ai-studio
 - Product: Professional AI Amharic Movie Making Studio; Amharic-first, free-first, Android/PWA-focused.
-- Current release candidate: **v0.13.4**.
-- Active working branch: `ux/simple-film-workflow-v0-13-0`.
-- Latest application-code fix commit: `59c1dddd03c7800e9c9d384dd8fd61db9d4157ec`. The branch also contains a follow-up handoff-only documentation commit; use the live GitHub branch ref for the exact current HEAD.
-- PR #15: https://github.com/antenehemasresha4-rgb/antenehe-ai-studio/pull/15 — **OPEN, DRAFT, UNMERGED**; base is `refactor/pwa-production-cleanup-v0-12-1`.
-- Repository default branch `main` was not changed in this work. Do not merge, retarget, publish, or promote the release without explicit owner approval.
+- App version: **v0.13.4**.
+- Current main code before this acceptance rerun: `6422372a19b4b69af35e5b6cabcb37b24bc77bd2`.
+- PR #15 was merged to `refactor/pwa-production-cleanup-v0-12-1`; PR #16 then promoted the release to `main` by squash merge at `627c097fcea29d177a445b2ab750715db89ff223`.
+- PR #16: https://github.com/antenehemasresha4-rgb/antenehe-ai-studio/pull/16 — merged.
+- The project remains the existing Vanilla JS ES-module PWA; no framework migration occurred.
 
-## Architecture and data guardrails
-- Continue the existing Vanilla JavaScript ES-module application; do not migrate frameworks or replace the project.
-- Node.js 22; Cloudflare Workers + static assets; installable PWA; existing IndexedDB/localStorage project persistence.
-- Project and media data are local to the browser/device unless an explicit feature says otherwise. Do not describe the PWA as an Android APK or claim cross-device sync.
-- Never expose, request in chat, or commit tokens, passwords, or private keys. No paid APIs or spend without approval.
-- Never clear browser storage or reset IndexedDB without first exporting and verifying a JSON project backup. Original media blobs may need separate export.
-- Give the owner one Android phone action at a time when manual steps are unavoidable.
-- Never claim live generation, phone compatibility, deployment, or production readiness without direct evidence.
+## Architecture and safety guardrails
+- Node.js 22, Cloudflare Workers static assets, installable PWA, existing local IndexedDB/localStorage film-project storage.
+- Keep film projects and media local-first; no cross-device sync is claimed.
+- Do not clear browser storage or reset IndexedDB before a JSON backup and media export are verified.
+- No paid API, paid GPU, or paid Hugging Face hardware has been used. Do not enable paid compute without explicit owner approval.
+- Never request or expose service-role keys, access tokens, passwords or other secrets in chat or source control.
+- Use one Android phone step at a time for unavoidable manual acceptance.
+- Do not claim a feature-length film, lip-sync, character continuity or final audio quality without review evidence.
 
-## Implemented in v0.13.4 release candidate
-- Simplified Amharic-first film workflow and responsive installable PWA.
-- AI Movie Creator uses the configured Supabase Edge Function and official Gemma 4 E4B Gradio API for writing tasks.
-- Storyboard batch generation targets an explicitly selected existing scene; imported shots are checked for scene identity, distinct frame numbers, Amharic visual descriptions, English generation prompt quality and duplicates.
-- AI Media Lab integrates FLUX.1 Schnell and the inspected official Lightricks LTX-2.5 Gradio flow.
-- Audio Studio integrates OmniVoice Amharic and MOSS-SoundEffect.
-- Kaggle Film Factory prepares scene renders, Amharic voice-over, SRT/subtitles and H.264/AAC MP4 assembly using FFmpeg.
-- Final Video Editor imports and arranges local media and provides a Kaggle/FFmpeg fallback when browser H.264/AAC encoding is unavailable.
-- TikTok Growth Center for `@antenehe_` remains local-first; it does not publish, schedule, or change social posts automatically.
+## Features in v0.13.4
+- Simplified Amharic-first film workflow, Command Center and 14 production departments.
+- AI Movie Creator uses Supabase `studio-generate` + official Gemma 4 E4B Gradio Space for writing, story, screenplay and storyboard tasks.
+- Storyboard batch generation targets an explicitly selected saved scene; imported shots are checked for scene identity, unique frame numbers, Amharic visual descriptions, English visual prompt detail and duplicates.
+- AI Media Lab integrates FLUX.1 Schnell and Lightricks LTX-2.5 for stills and short video clips.
+- Audio Studio integrates OmniVoice Amharic and MOSS-SoundEffect for voice and sound effects.
+- Kaggle Film Factory is the off-phone workflow for scene rendering, Amharic voice-over, SRT/subtitle timing and H.264/AAC FFmpeg assembly.
+- Final Video Editor imports and arranges local media. When browser H.264/AAC encoding is unavailable it points to the Kaggle/FFmpeg path.
+- LTX-2.5 does not provide automatic Amharic lip-sync; spoken Amharic is generated separately in Audio Studio.
+- TikTok Growth Center for `@antenehe_` remains local-first and does not publish or schedule content automatically.
 
-## Latest verified code and CI
-- Original release-candidate head `085a0a0876e4ce05e6082e9aebd3d5d6330b223b` had a successful PR CI run (50153021629).
-- Fixed a production-trigger defect: CI's deployment job was gated to `main`, but `main` was missing from the push trigger branch list.
-- Added a regression test asserting main pushes trigger validation, and corrected the Cloudflare public deployment guide to describe the existing Worker and guarded main-only deployment.
-- Fix commit: `59c1dddd03c7800e9c9d384dd8fd61db9d4157ec` (three files: `.github/workflows/ci.yml`, `tests/deployment-workflow.test.mjs`, `CLOUDFLARE-PUBLIC-DEPLOY-AM.md`).
-- GitHub Actions run 50309056220 on that exact HEAD: **SUCCESS**. All validation steps passed; the production deploy step was **SKIPPED**, as expected for a feature branch.
-- Local verification on the same source: **173/173 tests passed**, JavaScript checks passed, PWA build passed, Kaggle notebook validation passed.
-- The CI run packages the complete Studio source and built application as a versioned artifact. Provider API checks are contract checks; they do not mean all models were run.
+## Gradio runtime fix and Supabase state
+- Live acceptance found the Gemma integration was sending a positional array to the official Gemma Space `@app.api(name="chat")` function.
+- Supabase logs from function version 8 showed Gradio client `handle_payload` receiving an undefined value and the request timing out after 54 seconds. The edge function refunded the guest text quota; the request did not consume the quota.
+- Fixed `buildGradioChatArgs()` to send the named object fields in the official Python API signature: `text`, `files`, `history`, `thinking`, `max_new_tokens`, `image_token_budget`, `system_prompt`, `temperature`, `top_p`, `top_k`, `repetition_penalty`.
+- Added `GRADIO_REQUEST_TIMEOUT_MS = 65000` so each of the at-most-two generation rounds remains bounded.
+- Added regression tests proving the Gemma API payload uses named object fields and continuation history is retained.
+- Supabase Edge Function `studio-generate` is now **version 9, ACTIVE**, deployed from the same main source. `verify_jwt=false` is intentional; the function itself checks the request's Supabase session, verifies quotas server-side and never exposes the service-role key.
+- A real live text-generation rerun against v9 is the current acceptance step; do not call Gemma generation passed until the live response has been returned and verified.
 
-## Cloudflare deployment truth (Dec 18 check)
-- Existing Worker: `antenehe-ai-studio`.
-- Existing public hostname: https://antenehe-ai-studio.antenehemasresha4.workers.dev
-- Preview hostname currently enabled: https://f10bb85d-antenehe-ai-studio.antenehemasresha4.workers.dev
-- The current 100%-traffic Worker deployment is version **24**, created Dec 16, 2026. Its annotation points to source commit `6377cf15de31ee49465d463c451a1b5403053ab9`, PR #10 — not the newer PR #15 / v0.13.4 source.
-- Therefore v0.13.4 has passed feature-branch CI but is **not confirmed deployed** to the public Worker. The deployment step correctly skipped on feature branch. Do not claim the live URL serves v0.13.4.
-- Cloudflare logs and traces are enabled. No deployment or Worker configuration was mutated in this work.
+## Verification completed
+- Main CI before the latest handoff/acceptance marker: run `50316918297`, exact head `6422372a19b4b69af35e5b6cabcb37b24bc77bd2` — **SUCCESS**. Unit tests, JS checks, PWA build, responsive browser QA, public API contract checks, Kaggle static validation, Worker dry-runs and packaging passed.
+- Live production PWA HTTP check: root, `core.js` and `manifest.json` returned HTTP 200; title and Amharic document language present; `APP_VERSION = 0.13.4`; manifest uses standalone display.
+- Cloudflare Worker `antenehe-ai-studio` is deployed on the existing public `workers.dev` hostname. Cloudflare Workers Builds automatically built from main commit `627c097f...` with build outcome success; do not confuse the GitHub manual Wrangler deploy step (which was skipped when its optional token was absent) with the Cloudflare Workers Builds deployment.
+- One earlier live LTX-2.5 Space invocation returned a short MP4 (49 frames, 2.04 seconds). This was a model-inference smoke test, not a complete film, and the first output was not independently reviewed.
+- The first live Gemma acceptance attempt hit HTTP 503. Supabase logs identified the malformed positional arguments and timeout. The quota refund succeeded.
+- A one-time live acceptance workflow is gated by commit message `[live-acceptance]`. It runs a minimal Gemma Amharic prompt, then OmniVoice Amharic speech, then one short LTX-2.5 clip and assembles a short H.264/AAC MP4 using FFmpeg. Artifacts are uploaded for inspection. This test runs only when explicitly triggered by such a main-branch commit, not on every push.
 
-## Remaining release/acceptance blockers
-1. Test installation, navigation, backup/restore, media import, and editor behavior on a real Android phone.
-2. Test the exact browser's WebCodecs/H.264/AAC support; CI did not have a usable H.264/AAC profile and used the fallback path.
-3. Execute the Kaggle notebook in an actual GPU session; static notebook validation is not GPU execution.
-4. Generate real Amharic OmniVoice speech, listen to it, and review pronunciation, emotion, timing, and audio quality.
-5. Generate and visually/audio-review representative scene clips and the final MP4. No complete 15-minute or 30-minute film has been proven.
-6. Recheck Hugging Face queues, free quotas and current model licenses before any production/commercial use. LTX-2.5 is under the LTX-2.x Community License, not Apache-2.0; review the license obligations.
+## Remaining acceptance gates
+1. Complete the current v9 live acceptance rerun. Check the generated Amharic text, WAV, LTX MP4 and final composed MP4 artifacts.
+2. Listen to the WAV and review Amharic pronunciation, accent, prosody and timing with a human fluent speaker.
+3. Visually review the generated short scene and assembled MP4; verify audio/video duration and codecs with ffprobe.
+4. Execute the Kaggle notebook in a real Kaggle GPU session; static notebook validation is not execution.
+5. Test the installed PWA on a real Android device: sign-in, project save/restore, media import, offline shell and actual MP4 export.
+6. A full 15-minute/30-minute movie with scene continuity, character consistency, lip-sync and accepted final sound has not been proven.
 
-## Safe next actions
-- Continue from branch `ux/simple-film-workflow-v0-13-0`, HEAD `59c1dddd03c7800e9c9d384dd8fd61db9d4157ec`.
-- Keep PR #15 Draft until real-device, media, audio and GPU acceptance gates are recorded.
-- Do not merge PR #15 to its current base or to `main`, deploy production, publish TikTok content, or change repository visibility without explicit owner approval.
-- Keep the production text-generation/API surface private or disabled until its current server-side auth, quota, and deployment configuration have been separately reviewed.
+## Deployment and rollback guardrails
+- Public URL: https://antenehe-ai-studio.antenehemasresha4.workers.dev
+- Cloudflare Worker name: `antenehe-ai-studio`; preserve the existing Workers Builds integration and workers.dev hostname.
+- Current app release deployment is v0.13.4. A new main commit automatically triggers Cloudflare Workers Builds; verify the build result and live served source after each production-relevant change.
+- Never switch to Netlify, do not change repository visibility, and do not replace the existing Worker or app architecture.
+- Do not merge, deploy paid services, or publish external/social content without explicit owner authorization.
