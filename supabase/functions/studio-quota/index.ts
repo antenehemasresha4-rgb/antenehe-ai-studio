@@ -58,9 +58,9 @@ Deno.serve(async (request: Request) => {
     return json({ ok: false, error: "Invalid JSON body." }, 400);
   }
 
-  const action = body.action === "status" ? "status" : "consume";
+  const action = body.action === "status" ? "status" : body.action === "release" ? "release" : "consume";
   const feature = body.feature;
-  if (action === "consume" && (typeof feature !== "string" || !FEATURES.has(feature))) {
+  if (action !== "status" && (typeof feature !== "string" || !FEATURES.has(feature))) {
     return json({ ok: false, error: "Unsupported AI feature." }, 400);
   }
 
@@ -112,6 +112,11 @@ Deno.serve(async (request: Request) => {
       return json({ ok: true, status: { role, features, usage_date: today } });
     }
 
+    if (action === "release") {
+      const { data, error } = await admin.rpc("release_ai_quota", { p_user_id: user.id, p_feature: feature });
+      if (error) return json({ ok: false, error: "Could not restore reserved AI usage." }, 503);
+      return json({ ok: true, released: true, quota: data });
+    }
     const { data, error } = await admin.rpc("consume_ai_quota", {
       p_user_id: user.id,
       p_feature: feature,
@@ -142,10 +147,12 @@ Deno.serve(async (request: Request) => {
   }
 
   const ipHash = await hashGuestIp(ip, serviceRoleKey);
-  const { data, error } = await admin.rpc("consume_guest_ai_quota", {
-    p_ip_hash: ipHash,
-    p_feature: feature,
-  });
+  if (action === "release") {
+    const { data, error } = await admin.rpc("release_guest_ai_quota", { p_ip_hash: ipHash, p_feature: feature });
+    if (error) return json({ ok: false, error: "Could not restore reserved guest AI usage." }, 503);
+    return json({ ok: true, released: true, quota: data });
+  }
+  const { data, error } = await admin.rpc("consume_guest_ai_quota", { p_ip_hash: ipHash, p_feature: feature });
   if (error) {
     console.error(JSON.stringify({ event: "guest_quota_failed", feature, message: error.message }));
     return json({ ok: false, error: "Could not verify guest usage. Try again later." }, 503);
