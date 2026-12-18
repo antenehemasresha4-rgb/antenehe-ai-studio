@@ -9,7 +9,7 @@ const generateSource = await readFile(new URL("../supabase/functions/studio-gene
 const generationCoreSource = await readFile(new URL("../supabase/functions/studio-generate/generation-core.js", import.meta.url), "utf8");
 
 test("browser does not execute privileged quota RPCs directly", () => {
-  assert.match(authSource, /requestStudioQuota\("status", session\)/);
+  assert.ok(authSource.includes('body: JSON.stringify(action === "status" ? { action: "status" } : { action, feature })'));
   assert.match(authSource, /requestStudioQuota\("consume", sessionData\.session \|\| null, feature\)/);
   assert.doesNotMatch(authSource, /client\.rpc\(["'](?:consume_my_ai_quota|get_my_studio_status)["']/);
 });
@@ -25,7 +25,7 @@ test("quota edge function authenticates members before server-side quota access"
 
 test("public media quota actions cannot refund or bypass daily attempt limits", () => {
   assert.match(authSource, /JSON\\.stringify\\(action === "status" \\? \\{ action: "status" \\} : \\{ action, feature \\}\\)/);
-  assert.match(quotaSource, /body\\.action === "consume" \\? "consume" : null/);
+  assert.ok(quotaSource.includes('body.action === "consume" ? "consume" : null'));
   assert.match(quotaSource, /Unsupported quota action/);
   assert.doesNotMatch(quotaSource, /action === "release"|release_ai_quota|release_guest_ai_quota/);
   assert.doesNotMatch(authSource, /releaseStudioUsage/);
