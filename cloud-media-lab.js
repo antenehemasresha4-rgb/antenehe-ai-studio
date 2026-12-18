@@ -1,4 +1,4 @@
-import { reserveStudioUsage } from "./studio-auth.js";
+import { reserveStudioUsage, releaseStudioUsage } from "./studio-auth.js";
 const PROVIDERS = {
   image: {
     id: "AhmedAbdelrazik/FLUX.1-schnell",
@@ -424,6 +424,7 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
     setProgress(5);
     setStatus(am ? "የAccount እና የዕለት quota በማረጋገጥ ላይ..." : "Checking account and daily usage...");
     const quotaFeature = selectedMode === "video" ? "video" : "image";
+    let quotaReserved = false;
     try {
       const quota = await reserveStudioUsage(quotaFeature);
       if (!quota?.allowed) {
@@ -432,6 +433,7 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
         }
         throw new Error(am ? "የዛሬ የAI አጠቃቀም ገደብህ ደርሷል። ነገ እንደገና ሞክር ወይም Account ፍጠር።" : "Your daily AI usage allowance has been reached. Try again tomorrow or sign in for a higher allowance.");
       }
+      quotaReserved = true;
       setStatus(am ? "Space ጋር በመገናኘት ላይ..." : "Connecting to the model Space...");
       const client = await connectClient(selectedMode);
       const parsedSeed = seed.value.trim() === "" ? 42 : Number(seed.value);
@@ -486,6 +488,7 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
         const errorText = result?.data?.find?.(item => typeof item === "string" && item.trim());
         throw new Error(typeof errorText === "string" ? errorText.slice(0, 500) : "The Space returned no downloadable media file.");
       }
+      quotaReserved = false;
       const rawUrl = file.url || file.path;
       const fileUrl = resolveGradioFileUrl(rawUrl, provider.host);
       output.innerHTML = "";
@@ -556,8 +559,17 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
       setProgress(100);
       toast(am ? "ውጤት ተፈጥሯል።" : "Generation completed.");
     } catch (error) {
-      setStatus(error.message || String(error), "danger");
-      toast(error.message || "Generation failed.");
+      let message = error.message || String(error);
+      if (quotaReserved) {
+        try {
+          await releaseStudioUsage(quotaFeature);
+          message += am ? " የStudio quota ተመልሷል።" : " Studio usage was restored.";
+        } catch {
+          message += am ? " Quota መመለሱን ማረጋገጥ አልተቻለም፤ Account ውስጥ ፈትሽ።" : " Could not verify quota restoration; check Account usage.";
+        }
+      }
+      setStatus(message, "danger");
+      toast(message);
     } finally {
       generate.disabled = false;
       connect.disabled = false;
