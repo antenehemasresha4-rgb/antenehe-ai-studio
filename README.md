@@ -38,11 +38,12 @@ The Command Center plus 14 production departments form the 15-department workspa
 
 ## Free/open-source tools and models
 
-The app links out to tools; the tools are not bundled into the static site.
+The app integrates public model Spaces through their documented APIs; model weights and GPU hardware are not bundled into the static site.
 
 | Tool/model | License / status | Intended role |
 |---|---|---|
-| [Gemma 4 E2B Mobile QAT](https://huggingface.co/google/gemma-4-E2B-it-qat-mobile-transformers) | Apache 2.0; 2.34 GB open weights | Local LLM candidate. The mobile QAT format is not verified as directly executable in this browser app. |
+| [Gemma 4 E4B IT](https://huggingface.co/google/gemma-4-e4b-it) | Apache-2.0 | Integrated Amharic story and screenplay writing through the official Hugging Face Space. |
+| [Gemma 4 E2B Mobile QAT](https://huggingface.co/google/gemma-4-E2B-it-qat-mobile-transformers) | Apache-2.0; quantized mobile weights | Optional local model candidate only; not executed by the current browser app. |
 | [OmniVoice Amharic Specialist](https://huggingface.co/Lab-et/omnivoice-amharic) | Apache-2.0 | Integrated Amharic voice-over model via the EPFL LIGHT Lab Space; pronunciation still needs human review. |
 | [MOSS-SoundEffect v2.0](https://huggingface.co/OpenMOSS-Team/MOSS-SoundEffect-v2.0) | Apache-2.0 | Integrated text-to-audio ambience and Foley generation (1–30 seconds). |
 | [FLUX.1 Schnell](https://huggingface.co/black-forest-labs/FLUX.1-schnell) | Apache-2.0 model weights | Hosted text-to-image through an inspected public ZeroGPU Space. |
@@ -72,17 +73,17 @@ The AI Media Lab and Sound Department Audio Studio offer phone-first cloud gener
 - On iPhone/iPad, open the Studio in Safari, tap **Share → Add to Home Screen**, enable **Open as Web App**, then tap **Add**.
 - On desktop Chrome/Edge, use the Install icon in the address bar or the browser menu's install action.
 - The installed PWA opens in its own app window. It is not an Android APK and does not require a Play Store listing; installation is handled by the browser and operating system.
-- The v0.13.4 Service Worker precaches the app shell, first-party JavaScript modules, manifest and launch icons; cache revision v27 forces an update of the simplified UI and media handoff. After the first successful online load, the shell and local IndexedDB project can reopen offline. AI generation, Supabase account features, remote model inference and first-time remote SDK downloads still require internet.
+- The v0.14.2 Service Worker precaches the app shell, first-party JavaScript modules, manifest and launch icons; cache revision v30 forces an update of the current UI and media handoff. After the first successful online load, the shell and local IndexedDB project can reopen offline. AI generation, Supabase account features, remote model inference and first-time remote SDK downloads still require internet.
 - Project and media data remain in this browser's IndexedDB/localStorage. Installing the PWA does not create a cloud backup or move data to another phone. Export a JSON Backup before clearing browser data, uninstalling or changing devices.
 - LTX-2.5 uses the LTX-2.x Community License, not Apache-2.0. The model creator states commercial use is available without a separate paid agreement for entities below US$10M annual revenue; entities at or above that threshold need a commercial agreement. The app requires users to acknowledge the license and links the full agreement.
 - LTX-2.5 public Space access can be tried without a token; an optional Hugging Face read-only token stays in page memory only and may associate requests with the user's account. Its `xlarge` GPU allocation consumes 2× quota. A Free Hugging Face account includes 5 minutes of daily ZeroGPU quota; an unauthenticated visitor gets 2 minutes, which is often insufficient for the default 2-second high-quality clip. Start with 2 seconds. Do not add pre-paid credits if you want to avoid provider charges. Prompt enhancement is enabled by default and runs on a separate helper Space before video inference; it may add queue latency and falls back to the original prompt if unavailable.
 - Cloudflare Workers is the sole public release host. The unused Netlify adapter and duplicate Cloudflare Access AI proxy have been removed; current AI writing runs through the Supabase Edge Function.
-- Public access is provided by the Cloudflare `workers.dev` endpoint. The deployed Worker serves an allowlisted, immutable GitHub commit and caches version-pinned assets at the edge. A direct Cloudflare Static Assets upload remains a future hosting optimization.
+- Public access is provided by the Cloudflare `workers.dev` endpoint. The active Worker uses `src/worker.js` with the `wrangler.jsonc` Static Assets binding: the build produces `dist/`, Cloudflare serves those assets through `ASSETS`, and `/api/*` returns a safe 404. GitHub Actions validates and deploys this same Static Assets configuration only from `main` after CI passes and only when the Cloudflare deployment secret is available. The obsolete GitHub-source proxy has been removed.
 - The browser can generate without a local PC/GPU when the selected Hugging Face Space is running and the account has quota. Hugging Face Spaces/ZeroGPU availability and limits may change; hosted inference is not represented as unlimited.
 - The token field is memory-only and cleared when the page is reloaded or the user taps Clear token. Use a read-only Hugging Face token, never a write token.
 - The app does not upload the complete studio database to Hugging Face. Each feature sends only its necessary context: the selected film-writing context to Gemma, prompt + source image to Media Lab, and narration text/reference audio or SFX prompt to Audio Studio.
 
-## Generated media handoff — v0.13.4
+## Generated media handoff — v0.14.2
 
 - LTX-2.5 fixed-duration mode exposes the Space's 1–5 second control. Optional Auto length lets the model duration head choose a clip up to 15 seconds. Auto length reserves GPU capacity for the 15-second worst case, even when the model returns a shorter clip.
 - When a generated MP4 or image file can be fetched from the Space, the Studio stores the media bytes in the project's IndexedDB `mediaAssets` store and creates a Final Editor timeline asset. The Editor opens with the clip already present.
@@ -115,14 +116,16 @@ Tests cover the department registry, project migration, Ethiopic Unicode, relati
 
 ## Deployment status
 
-**PR #15 remains Draft and unmerged.** Exact branch head `d4d2693dab6f3db5f025f0877663e300be66ae48` passed both GitHub Actions push run `50152189309` and PR run `50152194830` on 2026-12-17.
+**Current release candidate:** v0.14.2 on branch `ux/smart-simple-studio-v0-14-0`; PR #17 remains Draft and unmerged. Production is not replaced by this branch.
 
-- CI result: **172/172 automated tests passed**. JavaScript syntax, Cloudflare PWA build, provider API contracts, Kaggle notebook validation, Worker dry-runs and packaging passed.
-- Responsive browser QA passed at 360, 390, 412, 768, 1024 and 1440 px with no horizontal overflow, no route errors, no console errors and no uncaught page errors. One non-fatal third-party WebAV Permissions-Policy warning remains. The CI browser did not expose a working H.264/AAC encoder; actual Android-device local export is not yet accepted.
-- A separate live request to the official LTX-2.5 ZeroGPU Space returned a 49-frame / 2.04-second MP4 result from a public test-image input. This proves a short provider inference request returned a media result; it is not a reviewed project shot, Amharic speech, or a full-film acceptance test. Amharic TTS quality and the Kaggle GPU workflow remain unaccepted.
-- Cloudflare Production is unchanged. The latest CI deploy step was skipped, and no Preview Worker was deployed for this branch head. Previously shared Preview URLs may serve an older build.
-- Existing public Production URL: https://antenehe-ai-studio.antenehemasresha4.workers.dev/ . It is not a preview of this draft branch.
-- The repository is public; public hosting does not hide source code. Automatic production deployment is configured only for `main`, after CI passes. Never put a Cloudflare API token in source control.
+- Production URL: https://antenehe-ai-studio.antenehemasresha4.workers.dev/
+- Production application remains v0.13.5 until the owner approves and promotes the release.
+- The candidate keeps the existing Vanilla JavaScript PWA and Cloudflare Static Assets architecture. It does not migrate to another framework or hosting builder.
+- CI checks source tests, JavaScript syntax, responsive browser workflows, public provider API contracts, Kaggle notebook structure, Worker dry-runs and packaging. These checks do not spend model GPU quota.
+- Live Gemma, OmniVoice and LTX inference, a reviewed final Amharic MP4, real Kaggle GPU execution and real Android-device export remain separate acceptance gates.
+- This is an AI-assisted production workspace, not yet a one-click feature-film generator. Movie Creator creates writing/storyboard material; Media Lab and Audio Studio generate individual assets; Kaggle Film Factory and the Final Video Editor provide the render/assembly path. Automatic lip-sync and a feature-length finished film are not claimed.
+- Production deployment is not triggered by a feature-branch or pull-request run. The corrected workflow deploys the same Static Assets Worker configuration already used by production, and only from `main` after CI passes.
+- Do not clear browser storage before verifying a JSON backup and separately preserving original media. The app is a PWA, not a signed Android APK.
 
 ## License
 
@@ -130,7 +133,7 @@ The Antenehe AI STUDIO application code is MIT licensed. Third-party models, dat
 
 
 
-## Final Video Editor — v0.13.4
+## Final Video Editor — v0.14.2
 
 - Built into Post-production as a separate Final Video Editor view.
 - Uses [WebAV 1.2.8](https://github.com/WebAV-Tech/WebAV), MIT-licensed and based on browser WebCodecs. Its pinned modules load from esm.sh on first use; internet access is needed to load the SDK.
@@ -142,7 +145,7 @@ The Antenehe AI STUDIO application code is MIT licensed. Third-party models, dat
 - Advanced colour grading, multicam, keyframe automation, proxies and professional VFX remain outside this lightweight browser editor.
 
 
-## Kaggle Film Factory — v0.13.4
+## Kaggle Film Factory — v0.14.2
 
 The optional Kaggle workflow moves batch video generation off the Android phone and into the user's own Kaggle Notebook session. It uses **Wan2.1 T2V 1.3B** as a smaller local-GPU fallback and **OmniVoice Amharic** for narration/dialogue. The primary in-app video model remains LTX-2.5 via the shared ZeroGPU Space.
 
