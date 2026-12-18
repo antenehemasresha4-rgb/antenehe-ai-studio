@@ -271,7 +271,7 @@ export function renderCloudMediaLab(language = "am", project = {}) {
       <p class="tiny">${am ? "የድርጅት ዓመታዊ ገቢ 10 ሚሊዮን USD ወይም ከዚያ በላይ ከሆነ ለcommercial production የተለየ ፈቃድ ሊያስፈልግ ይችላል።" : "Commercial entities at or above US$10M annual revenue may need a separate commercial agreement."}</p>
       <div class="divider"></div><h3>${am ? "ሌሎች የላቁ መሣሪያዎች" : "Other advanced workflows"}</h3>
       <p>${am ? "ComfyUI የሚፈልጉ የPC/GPU ተጠቃሚዎች የworkflow ፋይሎችን እዚህ ማግኘት ይችላሉ።" : "ComfyUI workflow files remain available for users with a local GPU workstation."}</p>
-      <a href="https://github.com/antenehemasresha4-rgb/antenehe-ai-studio/tree/feature/supabase-public-access/workflows" target="_blank" rel="noopener noreferrer">ComfyUI workflow files ↗</a>
+      <a href="https://github.com/antenehemasresha4-rgb/antenehe-ai-studio/tree/ux/smart-simple-studio-v0-14-0/workflows" target="_blank" rel="noopener noreferrer">ComfyUI workflow files ↗</a>
     </details>
   `;
 }
