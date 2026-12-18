@@ -10,7 +10,8 @@ All notable changes to Antenehe AI STUDIO are documented here.
 
 ### Fixed
 - Match WaveForcing's exact Gradio /generate contract and input/output order; keep its image input disabled and map clip lengths to the model's latent-frame units.
-- Align PWA shell, asset URLs and service-worker registration at cache v31; bump package/core/displayed version to 0.14.3.
+- Align PWA shell, asset URLs and service-worker registration at cache v32; bump package/core/displayed version to 0.14.3.
+- Make the Final Video Editor automatically center-crop landscape clips into the 9:16 portrait canvas, while preserving full-frame contain behavior for 16:9 landscape exports.
 - Update model registry, provider contract smoke tests, responsive QA and documentation for the new free-first video path.
 
 ### Validation boundary
