@@ -5,6 +5,7 @@ import { readFile, access } from "node:fs/promises";
 const ci = await readFile(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8");
 const supabaseConfig = await readFile(new URL("../supabase/config.toml", import.meta.url), "utf8");
 const worker = await readFile(new URL("../src/worker.js", import.meta.url), "utf8");
+const wrangler = JSON.parse(await readFile(new URL("../wrangler.jsonc", import.meta.url), "utf8"));
 
 test("main pushes trigger validation so the gated production deployment can run", () => {
   assert.match(ci, /push:\s*\n\s*branches:\s*\[[^\]]*\bmain\b/);
@@ -20,17 +21,23 @@ test("production deployment runs only after validation and only from main", () =
 });
 
 test("missing Cloudflare token safely skips deployment without disturbing the current Worker", () => {
-  assert.match(ci, /CLOUDFLARE_API_TOKEN/);
-  assert.match(ci, /::warning::Automatic production deploy skipped/);
-  assert.match(ci, /exit 0/);
-  assert.match(ci, /npx wrangler deploy --config wrangler\.proxy\.jsonc/);
+  const deploy = ci.slice(ci.indexOf("Deploy public Cloudflare Worker after CI passes"));
+  assert.match(deploy, /CLOUDFLARE_API_TOKEN/);
+  assert.match(deploy, /::warning::Automatic production deploy skipped/);
+  assert.match(deploy, /exit 0/);
+  assert.match(deploy, /npx wrangler deploy --config wrangler\.jsonc/);
+  assert.doesNotMatch(deploy, /wrangler\.proxy\.jsonc|github-source-proxy/);
 });
 
-test("main deployments pin the Worker source and cache to the exact commit", () => {
-  assert.match(ci, /GITHUB_SHA/);
-  assert.match(ci, /const BASE/);
-  assert.match(ci, /const CACHE_REV/);
-  assert.match(ci, /Expected exactly one immutable source pin and cache revision/);
+test("production deploy preserves the live Static Assets Worker architecture", () => {
+  assert.equal(wrangler.name, "antenehe-ai-studio");
+  assert.equal(wrangler.main, "./src/worker.js");
+  assert.equal(wrangler.assets.directory, "./dist");
+  assert.equal(wrangler.assets.binding, "ASSETS");
+  assert.deepEqual(wrangler.assets.run_worker_first, ["/api/*"]);
+  assert.match(worker, /env\.ASSETS\.fetch\(request\)/);
+  assert.match(worker, /url\.pathname\.startsWith\("\/api\/"\)/);
+  assert.doesNotMatch(ci, /wrangler\.proxy\.jsonc|src\/github-source-proxy\.js/);
 });
 
 test("CI builds Cloudflare PWA assets and contains no active Netlify deployment steps", () => {
@@ -59,5 +66,4 @@ test("obsolete Netlify and duplicate Cloudflare Access AI proxies are absent", a
   await assert.rejects(access(new URL("../tests/netlify-function.test.mjs", import.meta.url)));
   await assert.rejects(access(new URL("../tests/cloudflare-movie-api.test.mjs", import.meta.url)));
   assert.doesNotMatch(worker, /movieAiOnRequest|APP_MODE|Access JWT/i);
-  assert.match(worker, /url\.pathname\.startsWith\("\/api\/"\)/);
 });
