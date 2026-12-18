@@ -26,7 +26,11 @@ factory_text = factory_path.read_text(encoding="utf-8")
 for marker in (
     "Wan-AI/Wan2.1-T2V-1.3B-Diffusers",
     "render-plan.csv", "renderPlanReady", "fingerprint", ", hashlib", "hashlib.sha256",
-    "ENABLE_AMHARIC_TTS = True", "load_amharic_tts", "gabar-tech/chatterbox-amharic", "chatterbox-tts @ git+https://github.com/resemble-ai/chatterbox", "voiceTimeline", "ttsLicense",
+    "ENABLE_AMHARIC_TTS = True", "load_amharic_tts", "gabar-tech/chatterbox-amharic",
+    "TTS_MODEL_REVISION = \"ddaf3dfe40a094d725f28a45132713a68c23849f\"",
+    "TTS_BASE_REVISION = \"5bb1f6ee58e50c3b8d408bc82a6d3740c2db6e18\"",
+    "chatterbox-tts @ git+https://github.com/resemble-ai/chatterbox@5de7a54aa4e5e2baadb0182dde554908b48b85c2",
+    "voiceTimeline", "ttsLicense",
     "Character identity and wardrobe continuity", "voice_lines = []", "MAX_SHOTS == 0 and not voice_lines",
     "tpad=stop_mode=clone", "rendered_scene_ids", "rendered_duration_seconds", "def parse_timecode(value):",
     "explicit_start = parse_timecode(line.get(", "shot_actual_durations", "video_duration = sum(shot_actual_durations)",
@@ -36,6 +40,8 @@ for marker in (
     "BURN_AMHARIC_SUBTITLES = True", "NotoSansEthiopic-Regular.ttf", "subtitlesBurnedIn", "not frame-accurate lip-synced", "antenehe-kaggle-result.zip"
 ):
     assert marker in factory_text, f"Current Film Factory missing: {marker}"
+assert "OmniVoice" not in factory_text, "Commercial Kaggle Film Factory must not use the non-commercial OmniVoice base."
+assert "CC-BY-NC-4.0" not in factory_text, "Non-commercial TTS license must not enter the commercial-oriented Kaggle pipeline."
 
 for obsolete in (
     Path("kaggle/antenehe_cinema_production.ipynb"),
