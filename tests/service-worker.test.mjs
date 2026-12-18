@@ -5,8 +5,8 @@ import { readFile } from "node:fs/promises";
 const source = await readFile(new URL("../sw.js", import.meta.url), "utf8");
 
 test("service worker rotates the app-shell cache and versions mandatory browser assets", () => {
-  assert.match(source, /antenehe-studio-shell-v27/);
-  assert.match(source, /20261217-pwa-v27/);
+  assert.match(source, /antenehe-studio-shell-v28/);
+  assert.match(source, /20261218-smart-v28/);
 });
 
 test("source-only ComfyUI workflows are not precached by the cloud PWA", () => {
