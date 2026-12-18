@@ -427,6 +427,6 @@ function wireChrome(){
 }
 async function boot(){
  project=await loadProject();wireChrome();render();
- if("serviceWorker" in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js?v=20261218-simple-output-v33",{updateViaCache:"none"}).catch(()=>{});
+ if("serviceWorker" in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js?v=20261218-workflow-note-v34",{updateViaCache:"none"}).catch(()=>{});
 }
 boot();
