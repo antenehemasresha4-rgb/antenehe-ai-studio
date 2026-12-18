@@ -15,6 +15,12 @@ test("browser does not execute privileged quota RPCs directly", () => {
   assert.doesNotMatch(authSource, /client\.rpc\(["'](?:consume_my_ai_quota|get_my_studio_status)["']/);
 });
 
+test("quota edge function pins dependencies and bounds request bodies", () => {
+  assert.ok(quotaSource.includes('npm:@supabase/supabase-js@2.120.0'));
+  assert.ok(quotaSource.includes('await request.text()'));
+  assert.ok(quotaSource.includes('new TextEncoder().encode(raw).byteLength > 2048'));
+});
+
 test("quota edge function authenticates members before server-side quota access", () => {
   assert.match(quotaSource, /admin\.auth\.getUser\(tokenMatch\[1\]\)/);
   assert.match(quotaSource, /admin\.rpc\(["']consume_ai_quota["']/);
@@ -26,7 +32,9 @@ test("quota edge function authenticates members before server-side quota access"
 
 test("public media quota actions cannot refund or bypass daily attempt limits", () => {
   assert.ok(authSource.includes('body: JSON.stringify(action === "status" ? { action: "status" } : { action, feature })'));
-  assert.ok(quotaSource.includes('body.action === "consume" ? "consume" : null'));
+  assert.ok(quotaSource.includes('body.action === undefined || body.action === "consume"'));
+  assert.ok(quotaSource.includes('body.action === "status"'));
+  assert.match(quotaSource, /Unsupported quota action/);
   assert.match(quotaSource, /Unsupported quota action/);
   assert.doesNotMatch(quotaSource, /action === "release"|release_ai_quota|release_guest_ai_quota/);
   assert.doesNotMatch(authSource, /releaseStudioUsage/);
