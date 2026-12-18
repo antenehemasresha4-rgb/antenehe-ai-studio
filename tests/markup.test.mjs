@@ -76,7 +76,9 @@ test("canonical Wrangler configs preserve private preview, public proxy and prod
 test("Kaggle panel is available in Settings and Media Lab, and the app is branded as an Amharic movie studio", () => {
  const source = readFileSync(new URL("../app.js", import.meta.url), "utf8");
  const shell = readFileSync(new URL("../index.html", import.meta.url), "utf8");
- assert.ok(source.includes('view==="settings"||view==="media"'));
+ assert.ok(source.includes('view==="settings"'));
+ assert.ok(source.includes('<details class="cloud-advanced-kaggle">'));
+ assert.ok(!source.includes('view==="settings"||view==="media"'));
  assert.ok(shell.includes("Professional AI Amharic Movie Making Studio"));
 });
 
