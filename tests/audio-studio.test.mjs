@@ -48,7 +48,10 @@ test("Amharic TTS client follows the live EPFL Space generate contract", async (
   assert.match(source, /client\.submit\("\/generate", \[/);
   assert.match(source, /"OmniVoice — Amharic specialist",\s*"Amharic",\s*referenceFile/);
   assert.match(source, /findAudioPayload\(result\?\.data\?\.\[0\]\)/);
-  assert.match(source, /VOICE_HOST/);\n  assert.match(source, /voiceNonCommercialAck/);\n  assert.match(source, /voiceReferenceConsent/);\n  assert.match(source, /Non-commercial testing only/);
+  assert.match(source, /VOICE_HOST/);\n  assert.match(source, /voiceNonCommercialAck/);
+  const guardIndex = source.indexOf('if (!$("#voiceNonCommercialAck")?.checked)');
+  const quotaIndex = source.indexOf('reserveStudioUsage("voice")');
+  assert.ok(guardIndex >= 0 && quotaIndex > guardIndex, "Non-commercial acknowledgement must be checked before quota reservation.");\n  assert.match(source, /voiceReferenceConsent/);\n  assert.match(source, /Non-commercial testing only/);
 });
 
 
