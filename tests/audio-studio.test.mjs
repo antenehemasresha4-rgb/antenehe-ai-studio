@@ -23,6 +23,10 @@ test("Audio Studio renders in-app TTS, optional reference voice and SFX controls
   assert.match(page, /voiceReferenceAudio/);
   assert.match(page, /voiceGenerate/);
   assert.match(page, /OmniVoice/);
+  assert.match(page, /CC-BY-NC-4\.0/);
+  assert.match(page, /Non-commercial test only/);
+  assert.match(page, /voiceNonCommercialAck/);
+  assert.match(page, /voiceReferenceConsent/);
   assert.match(page, /ወደ Final Editor timeline/);
   assert.match(renderAudioStudio("en", {}), /Final Editor timeline/);
   assert.match(page, /sfxGenerate/);
@@ -49,6 +53,12 @@ test("Amharic TTS client follows the live EPFL Space generate contract", async (
   assert.match(source, /"OmniVoice — Amharic specialist",\s*"Amharic",\s*referenceFile/);
   assert.match(source, /findAudioPayload\(result\?\.data\?\.\[0\]\)/);
   assert.match(source, /VOICE_HOST/);
+  assert.match(source, /voiceNonCommercialAck/);
+  const guardIndex = source.indexOf('if (!$("#voiceNonCommercialAck")?.checked)');
+  const quotaIndex = source.indexOf('reserveStudioUsage("voice")');
+  assert.ok(guardIndex >= 0 && quotaIndex > guardIndex, "Non-commercial acknowledgement must be checked before quota reservation.");
+  assert.match(source, /voiceReferenceConsent/);
+  assert.match(source, /Non-commercial testing only/);
 });
 
 
@@ -57,4 +67,22 @@ test("voice and sound effects use Gradio's documented async iterator stream", as
   assert.match(source, /waitForGradioJob\(job/);
   assert.match(source, /events: \["data", "status"\]/);
   assert.doesNotMatch(source, /job\.result\(\)|job\.status\(\)/);
+});
+
+
+test("voice and sound-effect attempts are counted without a public quota-refund endpoint", async () => {
+  const source = await readFile(new URL("../audio-studio.js", import.meta.url), "utf8");
+  assert.match(source, /let quotaAttemptCounted = false;/);
+  assert.match(source, /quotaAttemptCounted = true;/);
+  assert.match(source, /counts toward today/);
+  assert.doesNotMatch(source, /releaseStudioUsage/);
+});
+
+
+test("audio Spaces prefer direct public origins and fall back to Space IDs", async () => {
+  const source = await readFile(new URL("../audio-studio.js", import.meta.url), "utf8");
+  assert.match(source, /Client\.connect\(host, options\)/);
+  assert.match(source, /Client\.connect\(space, options\)/);
+  assert.match(source, /getClient\(VOICE_SPACE, VOICE_HOST, currentToken\)/);
+  assert.match(source, /getClient\(SFX_SPACE, SFX_HOST, currentToken\)/);
 });

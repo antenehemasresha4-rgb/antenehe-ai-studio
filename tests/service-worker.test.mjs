@@ -3,10 +3,15 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const source = await readFile(new URL("../sw.js", import.meta.url), "utf8");
+const app = await readFile(new URL("../app.js", import.meta.url), "utf8");
 
 test("service worker rotates the app-shell cache and versions mandatory browser assets", () => {
-  assert.match(source, /antenehe-studio-shell-v27/);
-  assert.match(source, /20261217-pwa-v27/);
+  assert.match(source, /antenehe-studio-shell-v34/);
+  assert.match(source, /20261218-workflow-note-v34/);
+});
+
+test("app registers the same versioned service worker that the PWA shell ships", () => {
+  assert.match(app, /register\("\.\/sw\.js\?v=20261218-workflow-note-v34"/);
 });
 
 test("source-only ComfyUI workflows are not precached by the cloud PWA", () => {

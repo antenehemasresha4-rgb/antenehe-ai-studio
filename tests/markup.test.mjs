@@ -29,8 +29,11 @@ test("AI Movie Creator is wired into navigation, app and offline shell",()=>{
  assert.ok(media.includes("project.pendingMediaPrompt = \"\";"));
  assert.ok(app.includes("renderCloudMediaLab(language,project)"));
  const audio=readFileSync(new URL("../audio-studio.js",import.meta.url),"utf8");
- assert.ok(movie.includes("renderAudioStudio(language, project)"));
- assert.ok(movie.includes("bindAudioStudio(root"));
+ assert.ok(movie.includes('id="movieAdvancedTools"'));
+ assert.ok(movie.includes('id="movieOpenAudio"'));
+ assert.ok(movie.includes('onNavigate("sound")'));
+ assert.ok(!movie.includes("renderAudioStudio(language, project)"));
+ assert.ok(!movie.includes("bindAudioStudio(root"));
  assert.ok(audio.includes("OmniVoice — Amharic specialist"));
  assert.ok(audio.includes("MOSS-SoundEffect-v2.0"));
  assert.ok(worker.includes("./audio-studio.js"));
@@ -56,17 +59,21 @@ test("Final Video Editor is wired into navigation, offline shell and production 
  assert.ok(video.includes("Split at playhead"));assert.ok(video.includes("mediaAssets"));
 });
 
-test("canonical Wrangler configs preserve private preview, public proxy and production hold paths",()=>{
+test("canonical Wrangler configs preserve production Static Assets and safe hold paths",()=>{
  const current=JSON.parse(readFileSync(new URL("../wrangler.jsonc",import.meta.url),"utf8"));
- const proxy=JSON.parse(readFileSync(new URL("../wrangler.proxy.jsonc",import.meta.url),"utf8"));
  const hold=JSON.parse(readFileSync(new URL("../wrangler.hold.jsonc",import.meta.url),"utf8"));
+ const worker=readFileSync(new URL("../src/worker.js",import.meta.url),"utf8");
  const holdWorker=readFileSync(new URL("../src/hold-worker.js",import.meta.url),"utf8");
  const pkg=JSON.parse(readFileSync(new URL("../package.json",import.meta.url),"utf8"));
+ assert.equal(current.name,"antenehe-ai-studio");
  assert.equal(current.main,"./src/worker.js");
  assert.deepEqual(current.previews,{});
  assert.equal(current.vars,undefined);
+ assert.equal(current.assets.directory,"./dist");
+ assert.equal(current.assets.binding,"ASSETS");
  assert.deepEqual(current.assets.run_worker_first,["/api/*"]);
- assert.equal(proxy.main,"./src/github-source-proxy.js");
+ assert.ok(worker.includes("env.ASSETS.fetch(request)"));
+ assert.ok(worker.includes('url.pathname.startsWith("/api/")'));
  assert.equal(hold.main,"./src/hold-worker.js");
  assert.ok(holdWorker.includes('url.pathname.startsWith("/api/")'));
  assert.equal(pkg.devDependencies.wrangler,"4.173.1");
@@ -76,7 +83,9 @@ test("canonical Wrangler configs preserve private preview, public proxy and prod
 test("Kaggle panel is available in Settings and Media Lab, and the app is branded as an Amharic movie studio", () => {
  const source = readFileSync(new URL("../app.js", import.meta.url), "utf8");
  const shell = readFileSync(new URL("../index.html", import.meta.url), "utf8");
- assert.ok(source.includes('view==="settings"||view==="media"'));
+ assert.ok(source.includes('view==="settings"'));
+ assert.ok(source.includes('<details class="cloud-advanced-kaggle">'));
+ assert.ok(!source.includes('view==="settings"||view==="media"'));
  assert.ok(shell.includes("Professional AI Amharic Movie Making Studio"));
 });
 
@@ -195,20 +204,19 @@ test("home page department totals match the 14 registered production departments
 test("optional ComfyUI templates remain source-only and are excluded from the cloud PWA",()=>{
  const build=readFileSync(new URL("../scripts/build.mjs",import.meta.url),"utf8");
  const sw=readFileSync(new URL("../sw.js",import.meta.url),"utf8");
- const proxy=readFileSync(new URL("../src/github-source-proxy.js",import.meta.url),"utf8");
  const media=readFileSync(new URL("../cloud-media-lab.js",import.meta.url),"utf8");
  assert.ok(existsSync(new URL("../workflows/z-image-turbo-api.json",import.meta.url)));
  assert.ok(existsSync(new URL("../workflows/wan2.2-ti2v-5b-api.json",import.meta.url)));
  assert.doesNotMatch(build, /["']workflows["']/);
  assert.equal(sw.includes("/workflows/"), false);
- assert.equal(proxy.includes('"/workflows/'), false);
- assert.ok(media.includes("feature/supabase-public-access/workflows"));
+ assert.match(media,/ux\/smart-simple-studio-v0-14-0\/workflows/);
+ assert.ok(media.includes("ux/smart-simple-studio-v0-14-0/workflows"));
  assert.equal(media.includes("feature/platinum-film-studio-v1/workflows"), false);
 });
 
 test("movie studio labels active providers accurately and no longer directs users to old Access preview", () => {
  const movie=readFileSync(new URL("../movie-studio.js",import.meta.url),"utf8");
- assert.match(movie,/AI Media Lab · FLUX \/ LTX-2\.5/);
+ assert.match(movie,/AI Media Lab · FLUX \/ WaveForcing \/ LTX-2\.5/);
  assert.match(movie,/Supabase AI writing service or network connection is unavailable/);
  assert.doesNotMatch(movie,/Private preview and its access policy|Private preview እና Access/);
 });

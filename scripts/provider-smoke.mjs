@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import { Client } from "@gradio/client";
 
 const GRADIO_SPACES = [
-  { name: "Image generation", space: "AhmedAbdelrazik/FLUX.1-schnell", endpoint: "/infer", minInputs: 6 },
-  { name: "High-quality video generation", space: "Lightricks/LTX-2.5", endpoint: "/run", minInputs: 10, minOutputs: 4 },
+  { name: "Image generation", space: "AhmedAbdelrazik/FLUX.1-schnell", host: "https://ahmedabdelrazik-flux-1-schnell.hf.space", endpoint: "/infer", minInputs: 6 },
+  { name: "Free WaveForcing video generation", space: "hugging-apps/wave-forcing", host: "https://hugging-apps-wave-forcing.hf.space", endpoint: "/generate", minInputs: 4, minOutputs: 2 },
+  { name: "High-quality video generation", space: "Lightricks/LTX-2.5", host: "https://lightricks-ltx-2-5.hf.space", endpoint: "/run", minInputs: 10, minOutputs: 4 },
   { name: "Amharic voice generation", space: "Professor/epfl-light-tts-comparison", endpoint: "/generate", minInputs: 5 },
   { name: "Sound-effect generation", space: "OpenMOSS-Team/MOSS-SoundEffect-v2.0", endpoint: "/run_inference", minInputs: 6 },
 ];
@@ -15,10 +16,25 @@ const timeout = (ms, label) => new Promise((_, reject) => {
 
 async function connectAndInspect(item) {
   const started = Date.now();
-  const client = await Promise.race([
-    Client.connect(item.space),
-    timeout(30000, item.name + " Space connection"),
-  ]);
+  let client;
+  if (item.host) {
+    try {
+      client = await Promise.race([
+        Client.connect(item.host),
+        timeout(30000, item.name + " direct Space URL connection"),
+      ]);
+    } catch {
+      client = await Promise.race([
+        Client.connect(item.space),
+        timeout(30000, item.name + " Space metadata fallback"),
+      ]);
+    }
+  } else {
+    client = await Promise.race([
+      Client.connect(item.space),
+      timeout(30000, item.name + " Space connection"),
+    ]);
+  }
   const api = await Promise.race([
     client.view_api(),
     timeout(20000, item.name + " API inspection"),

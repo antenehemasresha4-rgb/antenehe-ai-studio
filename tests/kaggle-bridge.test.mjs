@@ -65,6 +65,9 @@ test("Kaggle manifest is versioned and explicitly marks media as excluded",()=>{
   assert.equal(value.targetDurationMinutes,15);
   assert.equal(value.containsSourceMedia,false);
   assert.ok(value.videoPipeline.includes("Wan-AI/Wan2.1-T2V-1.3B"));
+  assert.ok(value.voicePipeline.includes("gabar-tech/chatterbox-amharic"));
+  assert.ok(value.voicePipeline.includes("CC-BY-SA-4.0"));
+  assert.ok(value.voicePipeline.includes("ResembleAI/chatterbox"));
 });
 
 
@@ -91,6 +94,8 @@ test("Kaggle UI links the notebook source and project export without replacing t
   assert.match(html, /kaggleOpenEditor/);
   assert.match(html, /character\/location bible/);
   assert.match(html, /frame-accurate lip-sync/);
+  assert.match(html, /Chatterbox Amharic/);
+  assert.match(html, /CC-BY-SA-4.0/);
 });
 
 
@@ -101,16 +106,22 @@ test("Kaggle Film Factory consumes the Studio render plan and protects resumable
   assert.match(source, /renderPlanReady/);
   assert.match(source, /fingerprint/);
   assert.match(source, /ENABLE_AMHARIC_TTS = True/);
-  assert.match(source, /OmniVoice\.from_pretrained/);
-  assert.match(source, /Lab-et\/omnivoice-amharic/);
+  assert.match(source, /load_amharic_tts/);
+  assert.match(source, /gabar-tech\/chatterbox-amharic/);
   assert.match(source, /voiceTimeline/);
   assert.match(source, /ttsLicense/);
+  assert.match(source, /TTS_MODEL_REVISION = "ddaf3dfe40a094d725f28a45132713a68c23849f"/);
+  assert.match(source, /TTS_BASE_REVISION = "5bb1f6ee58e50c3b8d408bc82a6d3740c2db6e18"/);
+  assert.match(source, /chatterbox-tts @ git\+https:\/\/github\.com\/resemble-ai\/chatterbox@5de7a54aa4e5e2baadb0182dde554908b48b85c2/);
+  assert.doesNotMatch(source, /OmniVoice|CC-BY-NC-4\.0/);
+  assert.match(source, /TTS-ATTRIBUTION\.md/);
+  assert.match(source, /CC-BY-SA-4\.0/);
   assert.match(source, /Character identity and wardrobe continuity/);
   assert.match(source, /tpad=stop_mode=clone/);
   assert.match(source, /not frame-accurate lip-synced/);
   assert.match(source, /voice_profiles/);
-  assert.match(source, /create_voice_clone_prompt/);
-  assert.match(source, /voice_clone_prompt/);
+  assert.match(source, /VOICE_CLONING_CONSENT_CONFIRMED = False/);
+  assert.match(source, /audio_prompt_path=str\(profile\) if profile is not None else None/);
   assert.match(source, /profile_duration < 10\.0/);
   assert.match(source, /BURN_AMHARIC_SUBTITLES = True/);
   assert.match(source, /NotoSansEthiopic-Regular\.ttf/);

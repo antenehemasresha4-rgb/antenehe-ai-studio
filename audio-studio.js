@@ -60,7 +60,10 @@ export function renderAudioStudio(language = "am", project = {}) {
       </details>
       <div class="grid grid-2 audio-tool-grid">
         <section class="panel panel-nested">
-          <div class="panel-head"><h3>Amharic Voice-over</h3><span class="tag good">OmniVoice · Apache-2.0</span></div>
+          <div class="panel-head"><h3>Amharic Voice-over</h3><span class="tag warn">OmniVoice · Non-commercial test only</span></div>
+          <div class="notice warn">
+            ${am ? "ለሙከራ ብቻ፦ ይህ OmniVoice Space የCC-BY-NC-4.0 upstream base ይጠቀማል፤ ለንግድ ውጤት መጠቀም አልተፈቀደም/አልተረጋገጠም። ለmonetized film የKaggle Film Factory ውስጥ Chatterbox Amharic ይጠቀሙ።" : "Non-commercial testing only: this OmniVoice Space uses an upstream CC-BY-NC-4.0 base model; commercial use is not cleared. For monetized films, use Chatterbox Amharic in the Kaggle Film Factory."}
+          </div>
           <div class="field">
             <label for="voiceText">${am ? "የሚነበብ የአማርኛ ጽሑፍ" : "Amharic dialogue / narration"}</label>
             <textarea id="voiceText" rows="7" maxlength="3000" placeholder="${am ? "የፊልሙን ውይይት ወይም ትረካ እዚህ አስገባ..." : "Paste the dialogue or narration to speak..."}">${html(script)}</textarea>
@@ -73,6 +76,18 @@ export function renderAudioStudio(language = "am", project = {}) {
             <label for="voiceReferenceAudio">${am ? "የReference voice ፋይል (አማራጭ)" : "Reference voice file (optional)"}</label>
             <input id="voiceReferenceAudio" type="file" accept="audio/*">
             <small>${am ? "ራስህ ድምፅ ወይም ፈቃድ ያለው ድምፅ፤ ከ10MB በታች። ካልጫንክ የሞዴሉ default voice ይጠቀማል።" : "Use your own or a voice you have permission to clone; under 10 MB. Without a sample, the model uses its default voice."}</small>
+          </div>
+          <div class="field">
+            <label class="check-row" for="voiceNonCommercialAck">
+              <input id="voiceNonCommercialAck" type="checkbox">
+              ${am ? "ይህን ድምፅ ለnon-commercial ሙከራ ብቻ እጠቀማለሁ።" : "I will use this OmniVoice output for non-commercial testing only."}
+            </label>
+          </div>
+          <div class="field">
+            <label class="check-row" for="voiceReferenceConsent">
+              <input id="voiceReferenceConsent" type="checkbox">
+              ${am ? "የReference voice ባለቤት የvoice cloning ፈቃድ ሰጥቷል።" : "The voice owner has given informed consent for voice cloning."}
+            </label>
           </div>
           <div class="field">
             <label for="voiceReferenceText">${am ? "የReference voice ጽሑፍ (አማራጭ)" : "Reference voice transcript (optional)"}</label>
@@ -193,7 +208,7 @@ function audioUrl(payload, host) {
   return new URL("/gradio_api/file=" + encoded, host).href;
 }
 
-async function getClient(space, token) {
+async function getClient(space, host, token) {
   if (token !== lastToken) {
     clients.clear();
     lastToken = token;
@@ -201,7 +216,19 @@ async function getClient(space, token) {
   const key = space;
   if (clients.has(key)) return clients.get(key);
   const { Client } = await loadGradioClient();
-  const client = await Client.connect(space, { events: ["data", "status"], ...(token ? { token } : {}) });
+  const options = { events: ["data", "status"], ...(token ? { token } : {}) };
+  let client;
+  try {
+    client = await Client.connect(host, options);
+  } catch (hostError) {
+    try {
+      client = await Client.connect(space, options);
+    } catch (spaceError) {
+      throw new Error("Could not connect to the audio Space. Direct Space URL: " +
+        (hostError?.message || "failed") + ". Space metadata fallback: " +
+        (spaceError?.message || "failed"));
+    }
+  }
   clients.set(key, client);
   return client;
 }
@@ -297,7 +324,7 @@ export function bindAudioStudio(root, { language = "am", project = {}, toast = (
     connectButton.disabled = true;
     try {
       const currentToken = getToken();
-      await Promise.all([getClient(VOICE_SPACE, currentToken), getClient(SFX_SPACE, currentToken)]);
+      await Promise.all([getClient(VOICE_SPACE, VOICE_HOST, currentToken), getClient(SFX_SPACE, SFX_HOST, currentToken)]);
       connectionBadge.textContent = am ? "ሁለቱም Spaces ተገናኝተዋል" : "Both Spaces connected";
       connectionBadge.className = "tag good";
       toast(am ? "ግንኙነት ተሳክቷል።" : "Connected to both Spaces.");
@@ -340,16 +367,29 @@ export function bindAudioStudio(root, { language = "am", project = {}, toast = (
   });
 
   voiceGenerate.addEventListener("click", async () => {
+    if (!$("#voiceNonCommercialAck")?.checked) {
+      setStatus(voiceStatus, am
+        ? "ይህ OmniVoice ለnon-commercial ሙከራ ብቻ ነው፤ በመጀመሪያ ማስጠንቀቂያውን አረጋግጥ።"
+        : "This OmniVoice provider is for non-commercial testing only. Confirm the notice before continuing.", "danger");
+      return;
+    }
     const text = voiceText.value.trim();
     const error = validateVoiceText(text);
     if (error) { setStatus(voiceStatus, am ? "የአማርኛ ጽሑፍ አስገባ።" : error, "danger"); voiceText.focus(); return; }
     const reference = voiceReferenceAudio.files[0] || null;
+    if (reference && !$("#voiceReferenceConsent")?.checked) {
+      setStatus(voiceStatus, am
+        ? "የReference voice ባለቤት የvoice cloning ፈቃድ መስጠቱን አረጋግጥ።"
+        : "Confirm that the reference voice owner has given informed consent before cloning.", "danger");
+      return;
+    }
     if (reference && reference.size > 10 * 1024 * 1024) {
       setStatus(voiceStatus, am ? "የReference voice ፋይል ከ10MB በላይ ነው።" : "Reference voice exceeds 10 MB.", "danger");
       return;
     }
     voiceGenerate.disabled = true;
     setStatus(voiceStatus, am ? "የAccount እና quota በማረጋገጥ ላይ..." : "Checking account and daily quota...");
+    let quotaAttemptCounted = false;
     try {
       const quota = await reserveStudioUsage("voice");
       if (!quota?.allowed) {
@@ -357,9 +397,10 @@ export function bindAudioStudio(root, { language = "am", project = {}, toast = (
           ? (am ? "Voice generation ለመጠቀም Account ፍጠር ወይም Sign in አድርግ።" : "Create an account or sign in before voice generation.")
           : (am ? "የዛሬ የVoice አጠቃቀም ገደብ ደርሷል።" : "Your daily voice usage allowance has been reached."));
       }
+      quotaAttemptCounted = true;
       setStatus(voiceStatus, am ? "OmniVoice Space ጋር በመገናኘት ላይ..." : "Connecting to the OmniVoice Space...");
       const currentToken = getToken();
-      const client = await getClient(VOICE_SPACE, currentToken);
+      const client = await getClient(VOICE_SPACE, VOICE_HOST, currentToken);
       const { handle_file } = await loadGradioClient();
       const referenceFile = reference ? await handle_file(reference) : null;
       setStatus(voiceStatus, am ? "የአማርኛ voice በGPU queue ላይ ተልኳል..." : "Amharic voice request submitted to the GPU queue...");
@@ -373,6 +414,7 @@ export function bindAudioStudio(root, { language = "am", project = {}, toast = (
       const result = await waitForJob(job, voiceStatus, am ? "ድምፅ በመፍጠር ላይ · " : "Generating voice · ", 600);
       const payload = findAudioPayload(result?.data?.[0]);
       if (!payload) throw new Error("The TTS Space returned no downloadable audio file.");
+      quotaAttemptCounted = false;
       showAudio(voiceOutput, payload, VOICE_HOST, "antenehe-amharic-voice.wav");
       try {
         const saved = await saveAudioToEditor(payload, VOICE_HOST, "antenehe-amharic-voice.wav");
@@ -386,8 +428,10 @@ export function bindAudioStudio(root, { language = "am", project = {}, toast = (
       }
       toast(am ? "የአማርኛ voice-over ተዘጋጅቷል።" : "Amharic voice-over is ready.");
     } catch (err) {
-      setStatus(voiceStatus, err.message || String(err), "danger");
-      toast(err.message || "Voice generation failed.");
+      let message = err.message || String(err);
+      if (quotaAttemptCounted) message += am ? " ይህ ሙከራ በዛሬው የVoice/Sound FX ገደብ ውስጥ ተቆጥሯል።" : " This attempt counts toward today’s Voice/Sound FX allowance.";
+      setStatus(voiceStatus, message, "danger");
+      toast(message);
     } finally {
       voiceGenerate.disabled = false;
     }
@@ -399,6 +443,7 @@ export function bindAudioStudio(root, { language = "am", project = {}, toast = (
     if (error) { setStatus(sfxStatus, error, "danger"); sfxPrompt.focus(); return; }
     sfxGenerate.disabled = true;
     setStatus(sfxStatus, am ? "የAccount እና quota በማረጋገጥ ላይ..." : "Checking account and daily quota...");
+    let quotaAttemptCounted = false;
     try {
       const quota = await reserveStudioUsage("sfx");
       if (!quota?.allowed) {
@@ -406,15 +451,17 @@ export function bindAudioStudio(root, { language = "am", project = {}, toast = (
           ? (am ? "Sound FX generation ለመጠቀም Account ፍጠር ወይም Sign in አድርግ።" : "Create an account or sign in before sound generation.")
           : (am ? "የዛሬ የSound FX አጠቃቀም ገደብ ደርሷል።" : "Your daily sound-effect usage allowance has been reached."));
       }
+      quotaAttemptCounted = true;
       setStatus(sfxStatus, am ? "MOSS SoundEffect Space ጋር በመገናኘት ላይ..." : "Connecting to MOSS SoundEffect...");
       const currentToken = getToken();
-      const client = await getClient(SFX_SPACE, currentToken);
+      const client = await getClient(SFX_SPACE, SFX_HOST, currentToken);
       const seed = Math.max(0, Math.min(2147483647, Math.trunc(Number($("#sfxSeed").value) || 0)));
       setStatus(sfxStatus, am ? "Sound FX ወደ GPU queue ተልኳል..." : "Sound effect request submitted to the GPU queue...");
       const job = client.submit("/run_inference", [sfxPrompt.value.trim(), seconds, 50, 4.0, 5.0, seed]);
       const result = await waitForJob(job, sfxStatus, am ? "Sound FX በመፍጠር ላይ · " : "Generating sound effect · ", 600);
       const payload = findAudioPayload(result?.data?.[0]);
       if (!payload) throw new Error("The sound-effect Space returned no downloadable audio file.");
+      quotaAttemptCounted = false;
       showAudio(sfxOutput, payload, SFX_HOST, "antenehe-sound-effect.wav");
       let saved = false;
       try {
@@ -429,8 +476,10 @@ export function bindAudioStudio(root, { language = "am", project = {}, toast = (
         : (am ? "Sound FX ተፈጥሯል። አውርደህ አስቀምጥ።" : "Sound effect generated. Download it to keep a copy.")), "good");
       toast(am ? "Sound FX ተፈጥሯል።" : "Sound effect generated.");
     } catch (err) {
-      setStatus(sfxStatus, err.message || String(err), "danger");
-      toast(err.message || "Sound effect generation failed.");
+      let message = err.message || String(err);
+      if (quotaAttemptCounted) message += am ? " ይህ ሙከራ በዛሬው የVoice/Sound FX ገደብ ውስጥ ተቆጥሯል።" : " This attempt counts toward today’s Voice/Sound FX allowance.";
+      setStatus(sfxStatus, message, "danger");
+      toast(message);
     } finally {
       sfxGenerate.disabled = false;
     }

@@ -1,5 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.120.0";
 
 const FEATURES = new Map([
   ["text", 5],
@@ -51,14 +51,31 @@ Deno.serve(async (request: Request) => {
   const contentLength = Number(request.headers.get("content-length") || 0);
   if (contentLength > 2048) return json({ ok: false, error: "Request is too large." }, 413);
 
+  let raw = "";
+  try {
+    raw = await request.text();
+  } catch {
+    return json({ ok: false, error: "Could not read request body." }, 400);
+  }
+  if (new TextEncoder().encode(raw).byteLength > 2048) {
+    return json({ ok: false, error: "Request is too large." }, 413);
+  }
+
   let body: Record<string, unknown>;
   try {
-    body = await request.json();
+    body = JSON.parse(raw);
   } catch {
     return json({ ok: false, error: "Invalid JSON body." }, 400);
   }
 
-  const action = body.action === "status" ? "status" : "consume";
+  // Older production shells sent { feature } for a consume request.
+  // Keep that request shape compatible while rejecting unknown explicit actions.
+  const action = body.action === "status"
+    ? "status"
+    : body.action === undefined || body.action === "consume"
+      ? "consume"
+      : null;
+  if (!action) return json({ ok: false, error: "Unsupported quota action." }, 400);
   const feature = body.feature;
   if (action === "consume" && (typeof feature !== "string" || !FEATURES.has(feature))) {
     return json({ ok: false, error: "Unsupported AI feature." }, 400);
@@ -142,10 +159,7 @@ Deno.serve(async (request: Request) => {
   }
 
   const ipHash = await hashGuestIp(ip, serviceRoleKey);
-  const { data, error } = await admin.rpc("consume_guest_ai_quota", {
-    p_ip_hash: ipHash,
-    p_feature: feature,
-  });
+  const { data, error } = await admin.rpc("consume_guest_ai_quota", { p_ip_hash: ipHash, p_feature: feature });
   if (error) {
     console.error(JSON.stringify({ event: "guest_quota_failed", feature, message: error.message }));
     return json({ ok: false, error: "Could not verify guest usage. Try again later." }, 503);

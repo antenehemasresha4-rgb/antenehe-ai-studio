@@ -2,6 +2,42 @@
 
 All notable changes to Antenehe AI STUDIO are documented here.
 
+## [0.14.3] - 2026-12-18
+
+### Added
+- Add WaveForcing-1.3B (Apache-2.0) as the default hosted text-to-video model: 832×480, 16 FPS, 4-step/5-step, 3.75–12 second clips through the inspected public ZeroGPU Space. Keep LTX-2.5 as an optional higher-quality alternative with its own license acknowledgement and higher quota use.
+- Simplify Movie Creator: keep the beginner story-and-output flow visible, collapse storyboard coverage and specialist tools by default, and route voice/SFX to the dedicated Sound Department.
+
+### Fixed
+- Match WaveForcing's exact Gradio /generate contract and input/output order; keep its image input disabled and map clip lengths to the model's latent-frame units.
+- Align PWA shell, asset URLs and service-worker registration at cache v34; bump package/core/displayed version to 0.14.3.
+- Make the Final Video Editor automatically center-crop landscape clips into the 9:16 portrait canvas, while preserving full-frame contain behavior for 16:9 landscape exports.
+- Reduce the empty Movie Creator output panel height on mobile and keep long generated text scrollable instead of consuming most of the screen.
+- Update model registry, provider contract smoke tests, responsive QA and documentation for the new free-first video path.
+- Deploy and verify Supabase Edge Functions `studio-quota` v6 and `studio-generate` v12; quota v6 remains backward-compatible with the existing production v0.13.5 request shape.
+
+### Validation boundary
+- A real free WaveForcing 4-step inference returned a 60-frame MP4 (832×480 at 16 FPS, 3.75 seconds); the temporary provider output has not yet been downloaded and visually reviewed.
+- CI validates browser workflows and provider API contracts without allocating inference quota. Chatterbox Kaggle GPU inference, Gemma/OmniVoice/LTX live inference, reviewed Amharic narration mixed with video, and real Android export remain separate acceptance gates.
+
+## [0.14.2] - 2026-12-18
+
+### Fixed
+- Align GitHub Actions production deployment with the live Cloudflare Workers Static Assets architecture in `wrangler.jsonc`; remove the obsolete GitHub-source proxy config, implementation and tests.
+- Preserve compatibility with the currently deployed browser shell: quota consumption accepts the legacy `{ feature }` request as a consume action while the current shell sends an explicit action. Unknown explicit actions remain rejected.
+- Bound quota request bodies by actual UTF-8 byte length and pin Supabase Edge Function SDK imports to `@supabase/supabase-js@2.120.0`.
+- Revoke legacy `auth.uid()` quota RPC grants from `anon`, `authenticated` and `service_role`; apply the matching permission migration to the live Supabase project.
+- Remove the retired LTX-Video Cinema and legacy Media Lab notebooks; keep one supported Kaggle Film Factory notebook and validate it directly.
+- Remove the redundant PR-only and manual Pages-hold workflows so the full CI pipeline is the single PR validator.
+- Replace the Kaggle Film Factory's OmniVoice default with Chatterbox Amharic: CC-BY-SA-4.0 adapter over MIT base, pinned model revisions, attribution file in result ZIP, and an explicit consent gate for reference-voice cloning.
+- Mark the EPFL OmniVoice Audio Studio preview as non-commercial only because its upstream base model is CC-BY-NC-4.0; require acknowledgement before generation and informed consent before using a reference voice.
+- Make the live acceptance smoke version-aware, connect directly to inspected Space hosts before metadata fallback, use the generated Amharic narration and English visual prompt, and mix LTX soundtrack with narration in the final MP4.
+- Rotate PWA cache to v30 and align package, core and displayed version at 0.14.2. Add a repository `.gitignore` for credentials and generated artifacts.
+
+### Validation boundary
+- CI checks source code, browser workflows, provider contracts, Kaggle notebook syntax, Worker dry-runs and packaging. Chatterbox Kaggle GPU inference, live Gemma/OmniVoice/LTX inference, reviewed final MP4 quality and real Android export remain unverified until executed on their respective free runtimes.
+- The live acceptance script's OmniVoice MP4 is a non-commercial QA artifact only; it is not cleared for monetized release.
+
 ## [0.13.4] - 2026-12-17
 
 ### Added
@@ -17,7 +53,7 @@ All notable changes to Antenehe AI STUDIO are documented here.
 - Match the official Space's exact `/run` parameter order, 832-minor-side dimensions, 1–5 second manual duration, 15-second auto-length cap and output metadata indexes.
 - Permit public anonymous Space access; an optional Hugging Face read token remains memory-only. Keep explicit LTX-2.x license acknowledgement.
 - Remove the obsolete Movie Creator `/api/movie-ai` and Netlify route helper after the duplicate Worker proxy was removed.
-- Make Kaggle Film Factory consume exported `render-plan.csv`, guard full-film mode when the plan is incomplete, and enable the Apache-2.0 OmniVoice Amharic TTS step by default.
+- Make Kaggle Film Factory consume exported `render-plan.csv`, guard full-film mode when the plan is incomplete, and enable the OmniVoice Amharic TTS step by default for non-commercial tests; this was later superseded for commercial batch work because its upstream base is CC-BY-NC-4.0.
 - Retire the obsolete LTX-Video 0.9.8 Cinema notebook and point the UI at the smaller Wan2.1 1.3B Kaggle fallback. Clarify that Kaggle voice is a narration track, not lip-sync.
 - Rotate PWA cache to v27 and align app/package/core version at 0.13.4.
 

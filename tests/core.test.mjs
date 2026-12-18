@@ -7,7 +7,7 @@ import {
 } from "../core.js";
 
 test("Platinum version contains command center plus fourteen production departments",()=>{
- assert.equal(APP_VERSION,"0.13.5"); assert.equal(DEPARTMENTS.length,14);
+ assert.equal(APP_VERSION,"0.14.3"); assert.equal(DEPARTMENTS.length,14);
  assert.equal(DEPARTMENTS.filter(d=>d.collection).length,13); // Screenplay is stored in the project.screenplay field, not a record collection.
  assert.ok(DEPARTMENTS.some(d=>d.id==="finance")); assert.ok(DEPARTMENTS.some(d=>d.id==="localization"));
 });
@@ -74,9 +74,9 @@ test("Amharic project names remain valid in exported filenames",()=>{
 });
 test("model registry accurately marks external runtimes and open licenses",()=>{
  assert.equal(MODEL_CATALOG.llm.id,"google/gemma-4-e4b-it");assert.equal(MODEL_CATALOG.llm.license,"Apache-2.0");
- assert.equal(MODEL_CATALOG.video.id,"Lightricks/LTX-2.5");assert.equal(MODEL_CATALOG.video.license,"LTX-2.x Community License");
- assert.equal(MODEL_CATALOG.video.localFallback.license,"Apache-2.0");assert.match(MODEL_CATALOG.video.localFallback.vram,/8.19 GB/);
- assert.equal(MODEL_CATALOG.tts[0].id,"Lab-et/omnivoice-amharic");assert.equal(MODEL_CATALOG.tts[1].license,"CC-BY-NC-4.0");
+ assert.equal(MODEL_CATALOG.video.id,"SJTU-DENG-Lab/WaveForcing-1.3B");assert.equal(MODEL_CATALOG.video.license,"Apache-2.0");assert.equal(MODEL_CATALOG.video.space,"hugging-apps/wave-forcing");
+ assert.equal(MODEL_CATALOG.video.highQualityAlternative.id,"Lightricks/LTX-2.5");assert.equal(MODEL_CATALOG.video.highQualityAlternative.license,"LTX-2.x Community License");assert.equal(MODEL_CATALOG.video.localFallback.license,"Apache-2.0");assert.match(MODEL_CATALOG.video.localFallback.vram,/8.19 GB/);
+ assert.equal(MODEL_CATALOG.tts[0].id,"gabar-tech/chatterbox-amharic");assert.equal(MODEL_CATALOG.tts[0].license,"CC-BY-SA-4.0 adapter + MIT base");assert.equal(MODEL_CATALOG.tts[1].id,"Lab-et/omnivoice-amharic");assert.match(MODEL_CATALOG.tts[1].license,/CC-BY-NC-4.0/);assert.equal(MODEL_CATALOG.tts.length,2);
 });
 
 test("video editor metadata survives schema migration and JSON backup",()=>{

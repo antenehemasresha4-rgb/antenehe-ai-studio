@@ -14,13 +14,21 @@ import {
 test("cloud providers point to the inspected public Hugging Face Spaces", () => {
   assert.equal(getProvider("image").id, "AhmedAbdelrazik/FLUX.1-schnell");
   assert.equal(getProvider("image").api, "/infer");
-  assert.equal(getProvider("video").id, "Lightricks/LTX-2.5");
-  assert.equal(getProvider("video").api, "/run");
-    assert.equal(getProvider("video").host, "https://lightricks-ltx-2-5.hf.space");
-  assert.equal(getProvider("video").title, "LTX-2.5 Distilled");
-  assert.equal(getProvider("video").id, "Lightricks/LTX-2.5");
-  assert.equal(getProvider("video").api, "/run");
+  assert.equal(getProvider("video").id, "hugging-apps/wave-forcing");
+  assert.equal(getProvider("video").api, "/generate");
+  assert.equal(getProvider("video").host, "https://hugging-apps-wave-forcing.hf.space");
+  assert.equal(getProvider("video").title, "WaveForcing 1.3B · 4-step");
+  assert.equal(getProvider("video").license, "Apache-2.0");
+  assert.equal(getProvider("video", "ltx25").id, "Lightricks/LTX-2.5");
+  assert.equal(getProvider("video", "ltx25").api, "/run");
+  assert.equal(getProvider("video", "ltx25").host, "https://lightricks-ltx-2-5.hf.space");
   assert.equal(getProvider("unknown"), null);
+});
+
+test("hosted Gradio connection prefers the direct Space URL and keeps the Space ID fallback", () => {
+  assert.ok(cloudSource.includes("Client.connect(provider.host, options)"));
+  assert.ok(cloudSource.includes("Client.connect(provider.id, options)"));
+  assert.match(cloudSource, /Direct Space URL/);
 });
 
 test("cloud prompt validation trims whitespace and enforces a size cap", () => {
@@ -40,9 +48,11 @@ test("mobile media page includes token safety notice and cloud modes", () => {
   assert.match(page, /cloudToken/);
   assert.match(page, /localStorage/);
   assert.match(page, /FLUX\.1 Schnell/);
+  assert.match(page, /WaveForcing/);
   assert.match(page, /LTX-2\.5/);
   assert.doesNotMatch(page, /Wan2\.2|wanvideo-studio|lighter fallback/i);
   assert.match(page, /cloudVideoEngine/);
+  assert.equal((page.match(/<option value="wave4" selected/g)||[]).length,1);
   assert.equal((page.match(/<option value="ltx25"/g)||[]).length,1);
   assert.doesNotMatch(page,/value="wan22"|Wan2\.2|wanvideo-studio/i);
   assert.match(page, /cloudLtxTerms/);
@@ -50,12 +60,21 @@ test("mobile media page includes token safety notice and cloud modes", () => {
   assert.match(page, /cloudAutoLength/);
   assert.match(page, /15 seconds|15 ሰከንድ/);
   assert.match(page, /cloudSourceImage/);
-  assert.match(page, /Advanced connection/);
+  assert.match(page, /የAI መለያ ግንኙነት/);
   assert.match(page, /<details class="panel cloud-auth">/);
   assert.match(page, /free ZeroGPU quota/i);
   assert.match(page, /localStorage\/IndexedDB\/Studio database/);
 });
 
+
+test("AI Media Lab keeps the primary workflow focused and moves implementation details behind disclosures", () => {
+  const page = renderCloudMediaLab("am");
+  assert.match(page, /ምን መፍጠር ትፈልጋለህ/);
+  assert.match(page, /cloudPrompt/);
+  assert.match(page, /cloud-advanced-options/);
+  assert.match(page, /media-license/);
+  assert.doesNotMatch(page, /Generation engine details|Advanced local workflow/);
+});
 
 test("LTX-2.5 output dimensions preserve source aspect ratio on the model's 64px grid", () => {
   assert.deepEqual(getLtxDimensions(1920, 1080, "source"), { height: 832, width: 1472 });
@@ -96,10 +115,18 @@ test("LTX-2.5 public Space access is optional-token and requires explicit model 
 });
 
 
-test("LTX-2.5 client follows the inspected public Space API contract", () => {
+test("WaveForcing is the free default and follows the inspected public Space API contract", () => {
+  assert.match(cloudSource, /id: "hugging-apps\/wave-forcing"/);
+  assert.match(cloudSource, /api: "\/generate"/);
+  assert.match(cloudSource, /hugging-apps-wave-forcing\.hf\.space/);
+  assert.match(cloudSource, /inputs = \[prompt\.value\.trim\(\), "4-step", duration, value\]/);
+  assert.match(cloudSource, /client\.submit\(provider\.api, inputs\)/);
+  assert.match(cloudSource, /WaveForcing-1\.3B · 832×480 · 16 FPS/);
+});
+test("LTX-2.5 remains an optional higher-quota alternative with its inspected API contract", () => {
+  assert.match(cloudSource, /id: "Lightricks\/LTX-2\.5"/);
   assert.match(cloudSource, /api: "\/run"/);
   assert.match(cloudSource, /dimensions\.height, dimensions\.width,\s*duration, value, decoder, autoLength, false/);
-  assert.match(cloudSource, /client\.submit\(provider\.api, inputs\)/);
   assert.match(cloudSource, /lightricks-ltx-2-5\.hf\.space/);
   assert.doesNotMatch(cloudSource, /chopperblu-ltx-2-5-demo/);
 });
@@ -107,7 +134,8 @@ test("LTX-2.5 client follows the inspected public Space API contract", () => {
 
 test("LTX-2.5 clearly separates synchronized soundtrack from Amharic speech generation", () => {
   const page = renderCloudMediaLab("en");
-  assert.match(page, /spoken Amharic dialogue must be generated separately in Audio Studio with OmniVoice/);
+  assert.match(page, /WaveForcing creates silent 832×480 clips/);
+  assert.match(page, /Chatterbox Amharic TTS workflow/);
   assert.match(page, /Automatic lip-sync is not included/);
 });
 
@@ -153,8 +181,16 @@ test("all browser Gradio providers use the async-iterator adapter and do not cal
 
 test("shared Hugging Face token UI explains tab-memory privacy and syncs the token for Movie Creator", () => {
   assert.ok(cloudSource.includes('token.addEventListener("input", () => setHuggingFaceToken(token.value))'));
-  assert.match(cloudSource, /AI Movie Creator/);
-  assert.match(cloudSource, /not saved to localStorage, IndexedDB or the Studio database/i);
+  assert.match(cloudSource, /Movie Creator/);
+  assert.match(cloudSource, /not saved to localStorage\/IndexedDB\/Studio database/i);
   assert.match(cloudSource, /forwards it to Hugging Face/);
   assert.doesNotMatch(cloudSource, /localStorage\.(?:setItem|getItem)\([^)]*hfToken/i);
+});
+
+
+test("image and video failures do not expose a public quota refund path", async () => {
+  const source = await readFile(new URL("../cloud-media-lab.js", import.meta.url), "utf8");
+  assert.match(source, /quotaAttemptCounted = true/);
+  assert.match(source, /counts toward today/);
+  assert.doesNotMatch(source, /releaseStudioUsage/);
 });

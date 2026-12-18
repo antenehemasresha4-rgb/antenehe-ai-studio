@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { readFileSync } from "node:fs";
+const movieSource = readFileSync(new URL("../movie-studio.js", import.meta.url), "utf8");
 import { buildMovieMessages, buildStoryboardImportRecords, buildStoryboardCoverageDirection, createStoryboardCoveragePlan, getMovieTask, parseStoryboardBatch, renderMovieStudio, validateMovieRequest } from "../movie-studio.js";
 
 const project = {
@@ -59,7 +61,13 @@ test("Movie Studio screen is Amharic-first and exposes save/apply/download actio
   assert.match(page, /movieStoryboardSceneWrap/);
   assert.match(page, /movieStoryboardScene/);
   assert.match(page, /AI WRITING ENGINE/);
-  assert.match(page, /OmniVoice/);
+  assert.match(page, /የሥራ ፍሰት/);
+  assert.match(page, /movieOpenAudio/);
+  assert.match(page, /id="movieOutput" class="movie-output" rows="8"/);
+  assert.match(page, /id="movieAdvancedTools"/);
+  assert.doesNotMatch(page, /id="movieAdvancedTools" open/);
+  assert.match(movieSource, /onNavigate\("sound"\)/);
+  assert.doesNotMatch(page, /renderAudioStudio/);
 });
 
 test("movie page escapes project title in HTML", () => {

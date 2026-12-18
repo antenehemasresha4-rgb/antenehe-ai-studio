@@ -1,4 +1,4 @@
-export const APP_VERSION = "0.13.5";
+export const APP_VERSION = "0.14.3";
 export const MODEL_CATALOG = {
   llm: {
     id:"google/gemma-4-e4b-it",
@@ -8,28 +8,35 @@ export const MODEL_CATALOG = {
   },
   tts: [
     {
-      id:"Lab-et/omnivoice-amharic",
-      license:"Apache-2.0",
-      size:"~2.45 GB checkpoint",
-      status:"active Amharic specialist; pronunciation, dialect and dialogue quality still require human review"
+      id:"gabar-tech/chatterbox-amharic",
+      license:"CC-BY-SA-4.0 adapter + MIT base",
+      size:"~194 MB adapter plus separately downloaded Chatterbox base weights",
+      status:"Kaggle Film Factory Amharic TTS; attribution/share-alike obligations apply; default voice available; optional voice cloning requires informed consent; PerTh watermark retained; Kaggle runtime not yet verified"
     },
     {
-      id:"facebook/mms-tts-amh",
-      license:"CC-BY-NC-4.0",
-      size:"~145 MB checkpoint",
-      status:"research/local fallback only; non-commercial license and Latin uroman input conversion required"
+      id:"Lab-et/omnivoice-amharic",
+      license:"Apache-2.0 fine-tune metadata; upstream k2-fsa/OmniVoice base CC-BY-NC-4.0",
+      size:"~2.45 GB checkpoint",
+      status:"Audio Studio preview only; non-commercial QA; commercial rights not cleared"
     }
   ],
   video: {
-    id:"Lightricks/LTX-2.5",
-    license:"LTX-2.x Community License",
-    vram:"Hosted Hugging Face ZeroGPU xlarge inference; provider quota and queue apply",
-    status:"active hosted generator for short clips; feature-length films require unique shot coverage and editing",
+    id:"SJTU-DENG-Lab/WaveForcing-1.3B",
+    space:"hugging-apps/wave-forcing",
+    license:"Apache-2.0",
+    vram:"Shared Hugging Face ZeroGPU A10G; 4-step/5-step distilled 1.3B model",
+    status:"default hosted text-to-video engine; 832×480, 16 FPS, 3.75–12 second clips; queue/quota varies; no soundtrack",
+    highQualityAlternative:{
+      id:"Lightricks/LTX-2.5",
+      license:"LTX-2.x Community License",
+      vram:"Hosted Hugging Face ZeroGPU xlarge; uses more shared quota",
+      status:"optional 22B text/image-to-video with synchronized soundtrack and native 24 FPS"
+    },
     localFallback:{
-      id:"Wan-AI/Wan2.1-T2V-1.3B",
+      id:"Wan-AI/Wan2.1-T2V-1.3B-Diffusers",
       license:"Apache-2.0",
       vram:"8.19 GB VRAM (model card)",
-      status:"optional local GPU workflow; not the active hosted engine"
+      status:"Kaggle free-GPU Film Factory workflow; text-to-video, then Chatterbox Amharic narration and FFmpeg assembly"
     }
   }
 };

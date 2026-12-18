@@ -9,8 +9,18 @@ const PROVIDERS = {
     license: "Model: Apache-2.0 · Space wrapper: MIT",
     url: "https://huggingface.co/spaces/AhmedAbdelrazik/FLUX.1-schnell"
   },
-  // High-fidelity 22B two-stage model with native 24 FPS and synchronized audio.
+  // Free Apache-2.0 1.3B streaming video model; default for low-quota production.
   video: {
+    id: "hugging-apps/wave-forcing",
+    api: "/generate",
+    title: "WaveForcing 1.3B · 4-step",
+    host: "https://hugging-apps-wave-forcing.hf.space",
+    mode: "Text to Video",
+    license: "Apache-2.0",
+    url: "https://huggingface.co/spaces/hugging-apps/wave-forcing"
+  },
+  // Higher-fidelity 22B alternative; shared ZeroGPU xlarge uses more quota.
+  videoLtx25: {
     id: "Lightricks/LTX-2.5",
     api: "/run",
     title: "LTX-2.5 Distilled",
@@ -40,8 +50,8 @@ export function validateCloudPrompt(value) {
   return "";
 }
 
-export function getProvider(mode) {
-  if (mode === "video") return PROVIDERS.video;
+export function getProvider(mode, engine = "wave4") {
+  if (mode === "video") return engine === "ltx25" ? PROVIDERS.videoLtx25 : PROVIDERS.video;
   return PROVIDERS[mode] ?? null;
 }
 
@@ -152,107 +162,132 @@ export async function waitForGradioJob(job, onStatus = () => {}, timeoutSeconds 
   }
 }
 
-function providerText(mode, lang) {
+function providerText(mode, lang, engine = "wave4") {
   if (mode === "video") {
+    if (engine === "ltx25") return lang === "am"
+      ? "LTX-2.5 · 22B፣ 24 FPS፣ soundtrack እና image-to-video። Community License እና ከፍተኛ ZeroGPU quota ይተገበራሉ። የአማርኛ ንግግር በተለየ TTS ይፈጠራል፤ lip-sync አይደገፍም።"
+      : "LTX-2.5 · 22B, native 24 FPS, synchronized soundtrack and image-to-video. Community License applies and shared xlarge ZeroGPU uses more quota. Amharic speech is generated separately; no automatic lip-sync.";
     return lang === "am"
-      ? "LTX-2.5 Distilled · 22B፣ 2-stage latent upscaling፣ 24 FPS፣ ከቪዲዮ ጋር የተመሳሰለ ድምፅ። Text-to-video እና image-to-video። የአማርኛ ንግግር በAudio Studio OmniVoice በተለየ ይመነጫል፤ በራሱ lip-sync አያደርግም።"
-      : "LTX-2.5 Distilled · 22B two-stage latent upscaling, native 24 FPS and synchronized audio. Text-to-video and image-to-video. Amharic spoken dialogue is generated separately with OmniVoice in Audio Studio; automatic lip-sync is not provided.";
+      ? "WaveForcing-1.3B · Apache-2.0፣ 832×480፣ 16 FPS፣ 4-step። 3.75–12 ሰከንድ text-to-video፤ soundtrack የለውም። የአማርኛ ድምፅ በተለየ TTS ይፈጠራል።"
+      : "WaveForcing-1.3B · Apache-2.0, 832×480, 16 FPS, 4-step. Text-to-video clips from 3.75–12 seconds, no soundtrack. Generate Amharic speech separately with TTS.";
   }
   return lang === "am"
     ? "FLUX.1 Schnell · ከጽሑፍ ወደ ምስል። 1024×1024 በ4 steps ይጀምራል።"
     : "FLUX.1 Schnell · text to image. Starts at 1024×1024 with 4 steps.";
 }
 
-export function renderCloudMediaLab(lang = "am", project = {}) {
-  const am = lang === "am";
+export function renderCloudMediaLab(language = "am", project = {}) {
+  const am = language === "am";
   return `
-    <div class="page-head">
-      <div><div class="eyebrow">CLOUD GENERATION · PROFESSIONAL WORKFLOW · ANDROID READY</div>
-      <h1>AI Media Lab</h1>
-      <p>${am ? "በስልክህ ላይ ብቻ ሆነህ ምስልና ቪዲዮ ፍጠር። የPC/GPU ግንኙነት አያስፈልግም።" : "Generate images and videos from your phone. No local PC or GPU connection required."}</p></div>
-    </div>
-    <div class="notice info"><strong>${am ? "Cloud processing:" : "Cloud processing:"}</strong>
-      ${am ? "የምታስገባው prompt እና የምትጭነው ምስል ለማመንጨት ወደ ተዋቀረው የርቀት አገልግሎት ይላካሉ። የፊልም ፕሮጀክትህ ዳታቤዝ አይላክም።" : "Your prompt and any uploaded image are sent to the configured remote generation service. Your studio project database is not uploaded."}
-    </div>
-    <div class="notice info">${am ? "LTX-2.5 የተመሳሰለ soundtrack ያመነጫል፤ የአማርኛ ንግግርና narration ግን በAudio Studio OmniVoice በተለየ ይመነጫል። Automatic lip-sync አይደገፍም።" : "LTX-2.5 returns a synchronized soundtrack, but spoken Amharic dialogue must be generated separately in Audio Studio with OmniVoice. Automatic lip-sync is not included."}</div>
-    <details class="panel cloud-auth">
-      <summary class="panel-head" style="cursor:pointer;list-style:none"><h2>Advanced connection</h2><span id="cloudConnectionBadge" class="tag warn">${am ? "አልተገናኘም" : "Not connected"}</span></summary>
-      <div class="field"><label for="cloudToken">${am ? "Hugging Face access token (read-only)" : "Hugging Face access token (read-only)"}</label>
-        <input id="cloudToken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="hf_••••••••••••••••">
-        <small>${am ? "Read-only token በዚህ tab memory ብቻ ይቆያል፤ localStorage/IndexedDB/Studio database አይቀመጥም። AI Movie Creator ሲጠቀም በHTTPS ወደ Supabase generation function ይላካል እና Hugging Face ላይ የእርስዎን free ZeroGPU quota ለመጠቀም ይተላለፋል። በStudio ውስጥ አይመዘገብም። Free quota ውስን ነው፤ በቂ GPU seconds ካልቀሩ ሞዴሉ ጥያቄውን ሊከለክል ይችላል።" : "A read-only token stays in this tab memory only. It is not saved to localStorage, IndexedDB or the Studio database. AI Movie Creator sends it over HTTPS to the Supabase generation function, which forwards it to Hugging Face to use your own free ZeroGPU quota. The Studio does not persist it. Free quota is limited; a request may be rejected when too few GPU seconds remain."}</small>
+    <div class="page-head media-page-head">
+      <div><div class="eyebrow">ANTENEHE AI STUDIO · CREATE</div>
+        <h1>${am ? "ምስል እና ቪዲዮ ፍጠር" : "Create images and videos"}</h1>
+        <p>${am ? "ሀሳብህን ጻፍ፣ ምስል ወይም አጭር ቪዲዮ ፍጠር፣ ውጤቱንም ወደ Editor አስገባ።" : "Describe your idea, generate an image or a short video, then send the result to the editor."}</p>
       </div>
-      <div class="row">
+    </div>
+    <section class="panel media-create-panel">
+      <div class="media-create-intro">
+        <div><div class="eyebrow">${am ? "አንድ ቀላል የሥራ ፍሰት" : "ONE SIMPLE WORKFLOW"}</div>
+          <h2>${am ? "ምን መፍጠር ትፈልጋለህ?" : "What would you like to create?"}</h2>
+        </div>
+        <span class="tag good">${am ? "በስልክ የተስማማ" : "Mobile ready"}</span>
+      </div>
+      <div class="field media-mode-field">
+        <label for="cloudMode">${am ? "የውጤት አይነት" : "Create type"}</label>
+        <select id="cloudMode"><option value="image">${am ? "ምስል" : "Image"}</option><option value="video">${am ? "ቪዲዮ" : "Video"}</option></select>
+      </div>
+      <p id="cloudModeInfo" class="sr-only" aria-hidden="true">${providerText("image", language)}</p>
+      <div class="field media-prompt-field">
+        <label for="cloudPrompt">${am ? "ምን እንዲፈጠር ትፈልጋለህ?" : "Describe what you want to create"}</label>
+        <textarea id="cloudPrompt" rows="5" maxlength="3000" placeholder="${am ? "ለምሳሌ፦ በአዲስ አበባ የሚካሄድ የሲኒማ ድራማ፣ የምሽት ብርሃን፣ ተፈጥሯዊ ትወና..." : "Example: A cinematic Ethiopian drama in Addis Ababa at blue hour, realistic 35mm film, expressive lighting..."}">${html(project.pendingMediaPrompt || "")}</textarea>
+        <small>${am ? "ግልጽ የEnglish cinematic description መጠቀም ብዙ ጊዜ የተሻለ ውጤት ያመጣል።" : "A clear English cinematic description may produce more reliable visual results."}</small>
+      </div>
+      <div class="field media-upload-field" id="cloudImageUploadWrap" hidden>
+        <label for="cloudSourceImage">${am ? "የመነሻ ምስል (አማራጭ)" : "Reference image (optional)"}</label>
+        <input id="cloudSourceImage" type="file" accept="image/jpeg,image/png,image/webp">
+        <small id="cloudSourceImageHelp">${am ? "ለቪዲዮ የመነሻ ምስል አማራጭ ነው። JPG/PNG/WebP፣ ከ10MB በታች።" : "An optional starting image for video. JPG, PNG or WebP, under 10 MB."}</small>
+      </div>
+      <div class="media-license" id="cloudLtxTermsWrap" hidden>
+        <label class="check-row"><input id="cloudLtxTerms" type="checkbox">
+          <span><strong>${am ? "የLTX-2.x የአጠቃቀም ፈቃድን አንብቤ ተቀብያለሁ።" : "I agree to the full LTX-2.x Community License, including Attachment A and all use restrictions."}</strong>
+            <small><a id="cloudLtxTokenLink" href="#cloudToken">${am ? "የHugging Face read token (አማራጭ)" : "Optional Hugging Face read token"}</a> · <a href="https://github.com/Lightricks/LTX-2/blob/main/LICENSE-2_x" target="_blank" rel="noopener noreferrer">${am ? "ፈቃዱን አንብብ" : "Read the license"} ↗</a> · <span>${am ? "ቪዲዮው የተመሳሰለ soundtrack ይይዛል፤ የአማርኛ ንግግር በAudio Studio በተለየ ይፈጠራል።" : "Video includes synchronized soundtrack; Amharic speech is generated separately in Audio Studio."}</span></small>
+          </span>
+        </label>
+      </div>
+      <details class="cloud-advanced-options">
+        <summary>${am ? "ተጨማሪ ቅንብሮች" : "More settings"}</summary>
+        <div class="field-grid cloud-advanced-grid">
+          <div class="field" id="cloudImageSizeWrap">
+            <label for="cloudImageSize">${am ? "የምስል ጥራት" : "Image resolution"}</label>
+            <select id="cloudImageSize"><option value="1024" selected>1024 × 1024 · ${am ? "ከፍተኛ" : "High"}</option><option value="768">768 × 768 · ${am ? "መካከለኛ" : "Medium"}</option><option value="512">512 × 512 · ${am ? "ፈጣን" : "Fast"}</option></select>
+          </div>
+          <div class="field" id="cloudVideoDurationWrap" hidden>
+            <label for="cloudDuration">${am ? "የቪዲዮ ርዝመት" : "Video duration"}</label>
+            <select id="cloudDuration"><option value="15" selected>3.75 ${am ? "ሰከንድ · 60 frames" : "seconds · 60 frames"}</option><option value="24">6 ${am ? "ሰከንድ · 96 frames" : "seconds · 96 frames"}</option><option value="33">8.25 ${am ? "ሰከንድ · 132 frames" : "seconds · 132 frames"}</option><option value="48">12 ${am ? "ሰከንድ · 192 frames" : "seconds · 192 frames"}</option></select>
+          </div>
+          <div class="field" id="cloudVideoAspectWrap" hidden>
+            <label for="cloudVideoAspect">${am ? "የቪዲዮ ቅርጽ" : "Video format"}</label>
+            <select id="cloudVideoAspect"><option value="portrait" selected>9:16 · ${am ? "ስልክ / TikTok" : "Portrait / mobile"}</option><option value="landscape">16:9 · ${am ? "ሰፊ ስክሪን" : "Landscape"}</option><option value="source">${am ? "የመነሻ ምስሉን ተከተል" : "Follow source image"}</option></select>
+          </div>
+          <div class="field" id="cloudAutoLengthWrap" hidden>
+            <label class="check-row"><input id="cloudAutoLength" type="checkbox"><span>${am ? "AI የቪዲዮውን ርዝመት ይወስን" : "Let AI choose the duration"}<small>${am ? "እስከ 15 ሰከንድ፤ ተጨማሪ GPU quota ሊጠቀም ይችላል።" : "Up to 15 seconds; may use more GPU quota."}</small></span></label>
+          </div>
+          <div class="field" id="cloudSeedWrap">
+            <label for="cloudSeed">Seed <span class="muted">(${am ? "የላቀ" : "advanced"})</span></label>
+            <input id="cloudSeed" type="number" min="0" max="2147483647" value="42">
+          </div>
+          <div class="field" id="cloudVideoEngineWrap" hidden>
+            <label for="cloudVideoEngine">${am ? "የቪዲዮ ሞዴል" : "Video model"}</label>
+            <select id="cloudVideoEngine" aria-label="Video model"><option value="wave4" selected>WaveForcing 1.3B · ${am ? "ፈጣን" : "Fast"} / Apache-2.0</option><option value="ltx25">LTX-2.5 22B · ${am ? "ከፍተኛ ጥራት" : "Higher quality"} / Community License</option></select>
+            <small id="cloudVideoEngineInfo">${providerText("video", language)}</small>
+          </div>
+          <div id="cloudLtxControlsWrap" class="field full" hidden>
+            <label for="cloudLtxDecoder">${am ? "የቪዲዮ ጥራት እና ፍጥነት" : "Video quality and speed"}</label>
+            <select id="cloudLtxDecoder"><option value="diffusion" selected>${am ? "ከፍተኛ ጥራት" : "Higher quality"}</option><option value="conv">${am ? "ፈጣን ማመንጨት" : "Faster generation"}</option></select>
+            <label class="check-row"><input id="cloudLtxEnhance" type="checkbox" checked><span>${am ? "Prompt-ን በAI አሻሽል" : "Improve the prompt with AI"}<small>${am ? "ካልተሳካ የጻፍከው መግለጫ ይጠቀማል።" : "Uses your original prompt if enhancement is unavailable."}</small></span></label>
+          </div>
+        </div>
+      </details>
+      <div class="media-action-row">
+        <button class="button media-generate-button" id="cloudGenerate">${am ? "✦ ምስል ፍጠር" : "✦ Generate image"}</button>
+        <button class="button button-ghost media-reset-button" id="cloudReset" type="button">${am ? "አጽዳ" : "Clear"}</button>
+      </div>
+      <p class="media-local-note">${am ? "የፊልም ፕሮጀክትህ በዚህ መሣሪያ ላይ ይቀመጣል። ለማመንጨት prompt እና የምትጭነው ምስል ወደ cloud service ይላካሉ።" : "Your film project stays on this device. Prompts and uploaded reference images are sent to the cloud service for generation."}</p>
+    </section>
+    <section class="panel media-result-panel">
+      <div class="panel-head"><h2>${am ? "የተፈጠረው ውጤት" : "Your result"}</h2><span id="cloudJobBadge" class="tag warn">${am ? "ዝግጁ" : "Ready"}</span></div>
+      <div id="cloudStatus" class="notice info" role="status" aria-live="polite">${am ? "Prompt አስገባና ፍጠርን ተጫን።" : "Enter a prompt and tap Generate."}</div>
+      <div id="cloudProgress" class="cloud-progress" hidden><div id="cloudProgressBar"></div></div>
+      <div id="cloudOutput" class="empty">${am ? "የተፈጠረው ምስል ወይም ቪዲዮ እዚህ ይታያል።" : "Your generated image or video will appear here."}</div>
+    </section>
+    <details class="panel cloud-auth">
+      <summary class="cloud-details-summary"><strong>${am ? "የAI መለያ ግንኙነት (አማራጭ)" : "AI account connection (optional)"}</strong><span id="cloudConnectionBadge" class="tag warn">${am ? "አማራጭ" : "Optional"}</span></summary>
+      <div class="field">
+        <label for="cloudToken">Hugging Face read-only token</label>
+        <input id="cloudToken" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="hf_••••••••••••••••">
+        <small>${am ? "Token-ው በዚህ tab memory ብቻ ይቆያል፤ localStorage/IndexedDB/Studio database አይቀመጥም። ለMovie Creator በHTTPS ወደ Supabase ይላካል እና Hugging Face ZeroGPU quota ለመጠቀም ይተላለፋል።" : "The read-only token stays in this tab's memory; it is not saved to localStorage/IndexedDB/Studio database. Movie Creator sends it to Supabase over HTTPS, which forwards it to Hugging Face."}</small>
+      </div>
+      <div class="row cloud-auth-actions">
         <button class="button" id="cloudConnect">${am ? "ግንኙነት ፈትሽ" : "Connect & verify"}</button>
-        <a class="button button-ghost" href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener noreferrer">${am ? "Token አስተዳድር" : "Manage token"} ↗</a>
+        <a class="button button-ghost" href="https://huggingface.co/settings/tokens" target="_blank" rel="noopener noreferrer">${am ? "Read token ፍጠር" : "Create read token"} ↗</a>
         <button class="button button-ghost" id="cloudForgetToken">${am ? "Token አጥፋ" : "Clear token"}</button>
       </div>
-      <p id="cloudConnectionInfo" class="muted">${am ? "LTX-2.5 ያለ token ሊሞከር ይችላል፤ optional read-only token የAccount ግንኙነትን ሊያሻሽል ይችላል። FLUX ያለ token ይሰራል።" : "LTX-2.5 can be tried without a token; an optional read-only token may associate requests with your account. FLUX can also be tried anonymously."}</p>
+      <p id="cloudConnectionInfo" class="muted">${am ? "አማራጭ ነው። የfree ZeroGPU quota ውስን ነው፤ የማመንጨት ጥያቄ ሊጠብቅ ወይም ሊከለከል ይችላል።" : "A read-only token is optional. Free ZeroGPU quota is limited; requests may queue or be refused."}</p>
     </details>
-    <div class="grid grid-2 cloud-model-grid">
-      <section class="panel">
-        <div class="panel-head"><h2>2. Generation mode</h2><span class="tag info">Cloud GPU</span></div>
-        <div class="field"><label for="cloudMode">${am ? "የማመንጨት አይነት" : "Generation type"}</label>
-          <select id="cloudMode"><option value="image">Image · FLUX.1 Schnell</option><option value="video">Video · LTX-2.5 High Quality</option></select>
-        </div>
-        <p id="cloudModeInfo" class="muted">${providerText("image", lang)}</p>
-        <div class="field"><label for="cloudSeed">Seed</label><input id="cloudSeed" type="number" min="0" max="2147483647" value="42"></div>
-        <div class="field" id="cloudImageSizeWrap"><label for="cloudImageSize">${am ? "የምስል መጠን" : "Image size"}</label><select id="cloudImageSize"><option value="1024">1024 × 1024</option><option value="768">768 × 768</option><option value="512">512 × 512</option></select></div>
-        <div class="field" id="cloudVideoEngineWrap" hidden>
-          <label for="cloudVideoEngine">${am ? "የቪዲዮ ሞዴል" : "Video engine"}</label>
-          <select id="cloudVideoEngine" aria-label="Video model"><option value="ltx25" selected>LTX-2.5 · High Quality</option></select>
-          <small id="cloudVideoEngineInfo">${am ? "LTX-2.5 ሁለት-ደረጃ ጥራት ማሻሻያ እና ተመሳሰለ ድምፅ ይጠቀማል።" : "LTX-2.5 uses two-stage latent upscaling and synchronized audio."}</small>
-        </div>
-        <div class="field" id="cloudVideoDurationWrap" hidden>
-          <label for="cloudDuration">${am ? "የቪዲዮ ርዝመት" : "Clip duration"}</label>
-          <select id="cloudDuration"><option value="1">1 second</option><option value="2" selected>2 seconds</option><option value="3">3 seconds</option><option value="4">4 seconds</option><option value="5">5 seconds</option></select>
-        </div>
-        <label class="field" id="cloudAutoLengthWrap"><span>${am ? 'AI ቆይታ ይምረጥ (እስከ 15 ሰከንድ)' : 'Let AI choose the duration (up to 15 seconds)'}</span><span class="row"><input id="cloudAutoLength" type="checkbox"> <small>${am ? 'የLTX-2.5 duration head በprompt መሰረት ቆይታ ይመርጣል። ይህ ሙሉ 15 ሰከንድ GPU quota ሊያስይዝ ይችላል።' : 'LTX-2.5 duration head chooses a length from the prompt. The provider may reserve GPU quota for the full 15-second maximum.'}</small></span></label>
-        <div class="field" id="cloudVideoAspectWrap" hidden>
-          <label for="cloudVideoAspect">${am ? "የፊልም ቅርጽ" : "Video aspect ratio"}</label>
-          <select id="cloudVideoAspect"><option value="source" selected>${am ? "የመነሻ ምስሉን ተከተል" : "Follow source image"}</option><option value="landscape">16:9 · Landscape</option><option value="portrait">9:16 · Portrait</option></select>
-        </div>
-        <div id="cloudLtxControlsWrap" hidden>
-          <div class="field">
-            <label for="cloudLtxDecoder">${am ? "የVideo Decoder" : "Video decoder"}</label>
-            <select id="cloudLtxDecoder"><option value="diffusion" selected>${am ? "Diffusion · የሞዴሉ ዋና decoder" : "Diffusion · native detail decoder"}</option><option value="conv">${am ? "Convolution · ፈጣን" : "Convolution · faster"}</option></select>
-            <small>${am ? "Diffusion decoder የበለጠ ጥራት ይሰጣል፤ ተጨማሪ GPU quota ይጠቀማል።" : "The native LTX-2.5 diffusion decoder costs more GPU quota than the convolutional fallback."}</small>
-          </div>
-          <label class="check-row"><input id="cloudLtxEnhance" type="checkbox" checked><span>${am ? "Prompt በተጨማሪ AI አሻሽል" : "Enhance prompt with the auxiliary AI model"}<small>${am ? "Prompt-ን ያሻሽላል፤ ተጨማሪ queue ሊኖር ይችላል። ካልተሳካ የጻፍከውን ይጠቀማል።" : "Expands the prompt; may add a separate queue wait. If unavailable, your original prompt is used."}</small></span></label>
-          <div class="notice info" id="cloudLtxTermsWrap">
-            <label class="check-row"><input id="cloudLtxTerms" type="checkbox"><span>${am ? "የLTX-2.x Community License ሙሉ ውሎችን፣ Attachment A እና የአጠቃቀም ገደቦችን እቀበላለሁ።" : "I agree to the full LTX-2.x Community License, including Attachment A and all use restrictions."}</span></label>
-            <p class="tiny">${am ? "LTX-2.5 የshared Hugging Face ZeroGPU capacity ይጠቀማል፤ queue እና የvisitor quota ሊኖር ይችላል። Read-only token አማራጭ ነው።" : "LTX-2.5 uses shared Hugging Face ZeroGPU capacity; queues and per-visitor quotas apply. A read-only token is optional."}</p>
-            <a id="cloudLtxTokenLink" href="#cloudToken">${am ? "Optional Hugging Face read token" : "Optional Hugging Face read token"}</a>
-            <div class="tiny" style="margin-top:7px"><a href="https://github.com/Lightricks/LTX-2/blob/main/LICENSE-2_x" target="_blank" rel="noopener noreferrer">LTX-2.x License ↗</a></div>
-            <small>${am ? "የድርጅት ዓመታዊ ገቢ 10 ሚሊዮን USD ወይም ከዚያ በላይ ከሆነ ለcommercial production የተለየ ፈቃድ ሊያስፈልግ ይችላል።" : "Commercial entities at or above US$10M annual revenue need a separate commercial agreement for commercial/production use."}</small>
-          </div>
-        </div>
-      </section>
-      <section class="panel">
-        <div class="panel-head"><h2>3. Creative prompt</h2><span class="tag good">${am ? "በስልክ የተስማማ" : "Mobile ready"}</span></div>
-        <div class="field"><label for="cloudPrompt">${am ? "የምስል / ቪዲዮ መግለጫ" : "Image / video prompt"}</label>
-          <textarea id="cloudPrompt" rows="5" maxlength="3000" placeholder="Cinematic Ethiopian drama, Addis Ababa at blue hour, realistic 35mm film, expressive lighting...">${html(project.pendingMediaPrompt || "")}</textarea>
-        </div>
-        <div class="field" id="cloudImageUploadWrap" hidden><label for="cloudSourceImage">${am ? "የመነሻ ምስል" : "Source image"}</label><input id="cloudSourceImage" type="file" accept="image/jpeg,image/png,image/webp"><small id="cloudSourceImageHelp">${am ? "ለLTX-2.5 የመነሻ ምስል አማራጭ ነው። JPG/PNG/WebP፣ ከ10MB በታች።" : "A source image is optional for LTX-2.5. JPG/PNG/WebP, under 10 MB."}</small></div>
-        <div class="form-actions"><button class="button" id="cloudGenerate">${am ? "✦ አሁን ፍጠር" : "✦ Generate now"}</button><button class="button button-ghost" id="cloudReset">${am ? "አጽዳ" : "Clear form"}</button></div>
-      </section>
-    </div>
-    <section class="panel">
-      <div class="panel-head"><h2>4. Generation status</h2><span id="cloudJobBadge" class="tag warn">${am ? "ዝግጁ" : "Ready"}</span></div>
-      <div id="cloudStatus" class="notice info" role="status" aria-live="polite">${am ? "ከላይ ሞዴል ምረጥ፤ prompt አስገባና Generate ተጫን።" : "Choose a model, enter a prompt and tap Generate."}</div>
-      <div id="cloudProgress" class="cloud-progress" hidden><div id="cloudProgressBar"></div></div>
-      <div id="cloudOutput" class="empty">${am ? "የተፈጠረው ውጤት እዚህ ይታያል።" : "Your generated output will appear here."}</div>
-    </section>
-    <section class="panel">
-      <div class="panel-head"><h2>Generation engine details</h2><span class="tag info">Capacity varies</span></div>
+    <details class="panel cloud-reference">
+      <summary class="cloud-details-summary">${am ? "ስለ ሞዴሎች፣ ግላዊነት እና የአጠቃቀም ገደቦች" : "About models, privacy and usage limits"}</summary>
+      <p>${am ? "Prompt እና የምትጭነው reference image ለማመንጨት ወደ የርቀት አገልግሎት ይላካሉ፤ የStudio project database ግን አይላክም።" : "Your prompt and uploaded reference image are sent to the remote service for generation; your Studio project database is not uploaded."}</p>
+      <p>${am ? "WaveForcing ዝምተኛ 832×480 ቪዲዮ ይፈጥራል። የአማርኛ ንግግር በChatterbox TTS በተለየ ይፈጠራል። LTX-2.5 አማራጭ ከፍተኛ ጥራትና soundtrack ያለው ሞዴል ነው፤ automatic lip-sync ግን አይደገፍም።" : "WaveForcing creates silent 832×480 clips; generate Amharic dialogue separately with the Chatterbox Amharic TTS workflow. LTX-2.5 is an optional higher-quota alternative with synchronized soundtrack. Automatic lip-sync is not included."}</p>
       <div class="grid grid-2">
-        <div class="tool-card"><h3>FLUX.1 Schnell · Text to Image</h3><p>Apache-2.0 model weights. The hosted Space wrapper is MIT. 12B model; image generation runs on provider-managed inference infrastructure.</p><a href="https://huggingface.co/black-forest-labs/FLUX.1-schnell" target="_blank" rel="noopener noreferrer">Official model card ↗</a> · <a href="https://huggingface.co/spaces/AhmedAbdelrazik/FLUX.1-schnell" target="_blank" rel="noopener noreferrer">Hosted Space ↗</a></div>
-        <div class="tool-card"><h3>LTX-2.5 Distilled · 22B</h3><p>Two-stage video generation with x2 latent upscaling, native 24 FPS and synchronized audio. Supports text-to-video and image-to-video. Governed by the LTX-2.x Community License.</p><a href="https://huggingface.co/Lightricks/LTX-2.5-Diffusers" target="_blank" rel="noopener noreferrer">Official model ↗</a> · <a href="https://huggingface.co/spaces/Lightricks/LTX-2.5" target="_blank" rel="noopener noreferrer">Official Lightricks ZeroGPU Space ↗</a> · <a href="https://github.com/Lightricks/LTX-2/blob/main/LICENSE-2_x" target="_blank" rel="noopener noreferrer">License ↗</a></div>
-        <div class="tool-card"><h3>Multi-shot film workflow</h3><p>Generate short LTX-2.5 scenes, keep the same approved character reference images, then assemble the clips in Final Video Editor or the optional Kaggle workflow. No secondary hosted fallback is currently enabled.</p><a href="https://huggingface.co/spaces/Lightricks/LTX-2.5" target="_blank" rel="noopener noreferrer">LTX-2.5 hosted model ↗</a></div>
+        <div class="tool-card"><h3>FLUX.1 Schnell · Image</h3><p>Apache-2.0 model weights. Hosted Space: MIT wrapper. Capacity is provider-managed.</p><a href="https://huggingface.co/black-forest-labs/FLUX.1-schnell" target="_blank" rel="noopener noreferrer">Official model card ↗</a></div>
+        <div class="tool-card"><h3>WaveForcing-1.3B · Video</h3><p>Apache-2.0 weights and Space code. 832×480, 16 FPS, 4/5-step distilled generation, 3.75–12-second text-to-video clips. Free shared ZeroGPU A10G capacity; queue/quota limits apply.</p><a href="https://huggingface.co/SJTU-DENG-Lab/WaveForcing-1.3B" target="_blank" rel="noopener noreferrer">Official weights ↗</a> · <a href="https://huggingface.co/spaces/hugging-apps/wave-forcing" target="_blank" rel="noopener noreferrer">Hosted Space ↗</a></div>
+        <div class="tool-card"><h3>LTX-2.5 Distilled · Video</h3><p>22B model, two-stage upscaling, native 24 FPS and synchronized audio. LTX-2.x Community License applies; shared ZeroGPU xlarge consumes more quota.</p><a href="https://huggingface.co/Lightricks/LTX-2.5-Diffusers" target="_blank" rel="noopener noreferrer">Official model ↗</a> · <a href="https://huggingface.co/spaces/Lightricks/LTX-2.5" target="_blank" rel="noopener noreferrer">Hosted Space ↗</a></div>
       </div>
-      <div class="notice">${am ? "LTX-2.5 ከፍተኛ የcompute መጠን ይጠቀማል። ከ2 ሰከንድ ጀምር፤ የዕለት ገደብና queue ሊኖር ይችላል።" : "LTX-2.5 uses a larger compute allocation. Start with a 2-second clip; provider daily limits and queue availability apply."}</div>
-      <p class="muted">${am ? "የርቀት አገልግሎቱ ሊዘገይ ወይም ለጊዜው ሊቆም ይችላል። የተፈጠሩ ፋይሎችን በጊዜው አውርድና በመሣሪያህ ላይ አስቀምጥ።" : "Remote services may queue or temporarily fail. Download generated outputs promptly because hosted files may expire."}</p>
-    </section>
-    <section class="panel"><h2>Advanced local workflow (optional)</h2><p>${am ? "PC እና GPU ካለህ የቀድሞው ComfyUI workflow አሁንም በrepo ውስጥ አለ። ይህ የCloud mode አያስፈልገውም።" : "The original ComfyUI workflows remain optional local experiments for users with a GPU PC. They are not required for cloud mode."}</p><a href="https://github.com/antenehemasresha4-rgb/antenehe-ai-studio/tree/feature/supabase-public-access/workflows" target="_blank" rel="noopener noreferrer">ComfyUI workflow files ↗</a></section>
+      <p class="tiny">${am ? "የድርጅት ዓመታዊ ገቢ 10 ሚሊዮን USD ወይም ከዚያ በላይ ከሆነ ለcommercial production የተለየ ፈቃድ ሊያስፈልግ ይችላል።" : "Commercial entities at or above US$10M annual revenue may need a separate commercial agreement."}</p>
+      <div class="divider"></div><h3>${am ? "ሌሎች የላቁ መሣሪያዎች" : "Other advanced workflows"}</h3>
+      <p>${am ? "ComfyUI የሚፈልጉ የPC/GPU ተጠቃሚዎች የworkflow ፋይሎችን እዚህ ማግኘት ይችላሉ።" : "ComfyUI workflow files remain available for users with a local GPU workstation."}</p>
+      <a href="https://github.com/antenehemasresha4-rgb/antenehe-ai-studio/tree/ux/smart-simple-studio-v0-14-0/workflows" target="_blank" rel="noopener noreferrer">ComfyUI workflow files ↗</a>
+    </details>
   `;
 }
 
@@ -300,7 +335,20 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
     const { Client } = await loadGradioClient();
     const options = { events: ["data", "status"], ...(enteredToken ? { token: enteredToken } : {}) };
     setHuggingFaceToken(enteredToken);
-    const client = await Client.connect(provider.id, options);
+    let client;
+    try {
+      // Prefer the public Gradio origin to avoid a separate Hub metadata lookup.
+      // Keep the Space ID as a compatibility fallback for Hub-managed routing.
+      client = await Client.connect(provider.host, options);
+    } catch (hostError) {
+      try {
+        client = await Client.connect(provider.id, options);
+      } catch (spaceError) {
+        throw new Error("Could not connect to the hosted AI service. Direct Space URL: " +
+          (hostError?.message || "failed") + ". Space metadata fallback: " +
+          (spaceError?.message || "failed"));
+      }
+    }
     activeClients.set(key, client);
     $("#cloudConnectionBadge").textContent = am ? "ተገናኝቷል" : "Connected";
     $("#cloudConnectionBadge").className = "tag good";
@@ -309,31 +357,37 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
   };
   const syncVideoEngine = () => {
     const isVideo = mode.value === "video";
-    const isLtx = true;
+    const isLtx = videoEngine.value === "ltx25";
     $("#cloudVideoEngineWrap").hidden = !isVideo;
     $("#cloudVideoDurationWrap").hidden = !isVideo;
     $("#cloudVideoAspectWrap").hidden = !isVideo || !isLtx;
     $("#cloudLtxControlsWrap").hidden = !isVideo || !isLtx;
-    $("#cloudImageUploadWrap").hidden = !isVideo;
-    sourceInput.required = isVideo && !isLtx;
+    $("#cloudImageUploadWrap").hidden = !isVideo || !isLtx;
+    sourceInput.disabled = !isVideo || !isLtx;
+    sourceInput.required = false;
     $("#cloudImageUploadWrap").querySelector("label").textContent = isLtx
       ? (am ? "የመነሻ ምስል (አማራጭ)" : "Source image (optional)")
       : (am ? "የመነሻ ምስል (አስፈላጊ)" : "Source image (required)");
     $("#cloudSourceImageHelp").textContent = isLtx
       ? (am ? "LTX-2.5 ጽሑፍ-ወደ-ቪዲዮ እና ምስል-ወደ-ቪዲዮ ይደግፋል። JPG/PNG/WebP፣ ከ10MB በታች።" : "LTX-2.5 supports text-to-video and image-to-video. JPG/PNG/WebP, under 10 MB.")
-      : (am ? "LTX-2.5 ምስል አማራጭ ነው። JPG/PNG/WebP፣ ከ10MB በታች።" : "A source image is optional for LTX-2.5. JPG/PNG/WebP, under 10 MB.");
-    $("#cloudVideoEngineInfo").textContent = providerText("video", language);
-    const fiveSeconds = $("#cloudDuration option[value='5']");
-    fiveSeconds.hidden = !isLtx;
+      : (am ? "WaveForcing ጽሑፍ-ወደ-ቪዲዮ ብቻ ነው። 832×480 / 16 FPS፤ ለ9:16 በEditor crop አድርግ።" : "WaveForcing is text-to-video only at 832×480 / 16 FPS; crop to 9:16 in the Editor if needed.");
+    $("#cloudVideoEngineInfo").textContent = providerText("video", language, videoEngine.value);
+    const duration = $("#cloudDuration");
+    const previousDuration = duration.value;
+    const durationOptions = isLtx
+      ? [[1,am ? "1 ሰከንድ" : "1 second"],[2,am ? "2 ሰከንድ" : "2 seconds"],[3,am ? "3 ሰከንድ" : "3 seconds"],[4,am ? "4 ሰከንድ" : "4 seconds"],[5,am ? "5 ሰከንድ" : "5 seconds"]]
+      : [[15,am ? "3.75 ሰከንድ · 60 frames" : "3.75 seconds · 60 frames"],[24,am ? "6 ሰከንድ · 96 frames" : "6 seconds · 96 frames"],[33,am ? "8.25 ሰከንድ · 132 frames" : "8.25 seconds · 132 frames"],[48,am ? "12 ሰከንድ · 192 frames" : "12 seconds · 192 frames"]];
+    duration.innerHTML = durationOptions.map(([value,label]) => '<option value="' + value + '">' + label + '</option>').join("");
+    duration.value = durationOptions.some(([value]) => String(value) === previousDuration)
+      ? previousDuration : String(isLtx ? 2 : 15);
     $("#cloudAutoLengthWrap").hidden = !isVideo || !isLtx;
-    if (!isLtx && Number($("#cloudDuration").value) > 4) $("#cloudDuration").value = "2";
-    $("#cloudLtxTermsWrap").hidden = !isLtx;
+    $("#cloudLtxTermsWrap").hidden = !isVideo || !isLtx;
     $("#cloudConnectionBadge").textContent = am ? "ሞዴል ይምረጡ" : "Select a model";
     $("#cloudConnectionBadge").className = "tag warn";
   };
   const syncMode = () => {
     const isVideo = mode.value === "video";
-    $("#cloudModeInfo").textContent = providerText(mode.value, language);
+    $("#cloudModeInfo").textContent = providerText(mode.value, language, videoEngine.value);
     $("#cloudImageSizeWrap").hidden = isVideo;
     syncVideoEngine();
     $("#cloudGenerate").textContent = isVideo ? (am ? "✦ ቪዲዮ ፍጠር" : "✦ Generate video") : (am ? "✦ ምስል ፍጠር" : "✦ Generate image");
@@ -384,7 +438,8 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
     const selectedEngine = selectedMode === "video" ? videoEngine.value : "";
     const provider = getProvider(selectedMode, selectedEngine);
     const isLtxVideo = selectedMode === "video" && selectedEngine === "ltx25";
-    const source = sourceInput.files[0];
+    const isWaveVideo = selectedMode === "video" && selectedEngine === "wave4";
+    const source = isLtxVideo ? sourceInput.files[0] : null;
     const autoLength = isLtxVideo && $("#cloudAutoLength").checked;
     if (isLtxVideo && !$("#cloudLtxTerms").checked) {
       setStatus(am ? "LTX-2.x License መመሪያዎችን አንብበህ መቀበል አለብህ።" : "Review and accept the LTX-2.x Community License before using this model.", "danger");
@@ -404,6 +459,7 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
     setProgress(5);
     setStatus(am ? "የAccount እና የዕለት quota በማረጋገጥ ላይ..." : "Checking account and daily usage...");
     const quotaFeature = selectedMode === "video" ? "video" : "image";
+    let quotaAttemptCounted = false;
     try {
       const quota = await reserveStudioUsage(quotaFeature);
       if (!quota?.allowed) {
@@ -412,6 +468,7 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
         }
         throw new Error(am ? "የዛሬ የAI አጠቃቀም ገደብህ ደርሷል። ነገ እንደገና ሞክር ወይም Account ፍጠር።" : "Your daily AI usage allowance has been reached. Try again tomorrow or sign in for a higher allowance.");
       }
+      quotaAttemptCounted = true;
       setStatus(am ? "Space ጋር በመገናኘት ላይ..." : "Connecting to the model Space...");
       const client = await connectClient(selectedMode);
       const parsedSeed = seed.value.trim() === "" ? 42 : Number(seed.value);
@@ -421,9 +478,11 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
         const size = Number($("#cloudImageSize").value) || 1024;
         inputs = [prompt.value.trim(), value, false, size, size, 4];
       } else {
-        const { handle_file } = await loadGradioClient();
-        const duration = Number($("#cloudDuration").value) || 2;
-        if (isLtxVideo) {
+        const duration = Number($("#cloudDuration").value) || (isWaveVideo ? 15 : 2);
+        if (isWaveVideo) {
+          inputs = [prompt.value.trim(), "4-step", duration, value];
+        } else if (isLtxVideo) {
+          const { handle_file } = await loadGradioClient();
           let imageFile = null;
           let sourceWidth = 16;
           let sourceHeight = 9;
@@ -466,6 +525,7 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
         const errorText = result?.data?.find?.(item => typeof item === "string" && item.trim());
         throw new Error(typeof errorText === "string" ? errorText.slice(0, 500) : "The Space returned no downloadable media file.");
       }
+      quotaAttemptCounted = false;
       const rawUrl = file.url || file.path;
       const fileUrl = resolveGradioFileUrl(rawUrl, provider.host);
       output.innerHTML = "";
@@ -480,8 +540,10 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
         if (selectedMode === "video") {
           const info = document.createElement("p");
           info.className = "tiny";
-          info.textContent = "LTX-2.5 · " + (result?.data?.[3] || (Number($("#cloudDuration").value) + " seconds")) +
-        " · 24 FPS · seed " + (result?.data?.[2] ?? value) + " · synchronized audio";
+          info.textContent = isWaveVideo
+            ? String(result?.data?.[1] || "WaveForcing-1.3B · 832×480 · 16 FPS · 4-step")
+            : "LTX-2.5 · " + (result?.data?.[3] || (Number($("#cloudDuration").value) + " seconds")) +
+              " · 24 FPS · seed " + (result?.data?.[2] ?? value) + " · synchronized audio";
           output.append(info);
         }
       } else {
@@ -494,7 +556,10 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
       const link = document.createElement("a");
       link.className = "button";
       link.href = fileUrl;
-      link.download = selectedMode === "video" ? "antenehe-ai-ltx25-video.mp4" : "antenehe-ai-image.png";
+      const generatedName = selectedMode === "video"
+        ? (isWaveVideo ? "antenehe-ai-waveforging-video.mp4" : "antenehe-ai-ltx25-video.mp4")
+        : "antenehe-ai-image.png";
+      link.download = generatedName;
       link.target = "_blank";
       link.rel = "noopener noreferrer";
       link.textContent = am ? "↓ ውጤቱን አውርድ" : "↓ Download result";
@@ -514,7 +579,7 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
           if (!blob.size) throw new Error("Generated media file is empty.");
           const kind = file.mediaType === "video" ? "video" : "image";
           await onGeneratedMedia(blob, {
-            name: kind === "video" ? "antenehe-ai-ltx25-video.mp4" : "antenehe-ai-flux-image.png",
+            name: kind === "video" ? generatedName : "antenehe-ai-flux-image.png",
             kind,
             mime: blob.type || (kind === "video" ? "video/mp4" : "image/png")
           });
@@ -536,8 +601,10 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
       setProgress(100);
       toast(am ? "ውጤት ተፈጥሯል።" : "Generation completed.");
     } catch (error) {
-      setStatus(error.message || String(error), "danger");
-      toast(error.message || "Generation failed.");
+      let message = error.message || String(error);
+      if (quotaAttemptCounted) message += am ? " ይህ የማመንጨት ሙከራ በዛሬው ገደብ ውስጥ ተቆጥሯል።" : " This generation attempt counts toward today’s allowance.";
+      setStatus(message, "danger");
+      toast(message);
     } finally {
       generate.disabled = false;
       connect.disabled = false;

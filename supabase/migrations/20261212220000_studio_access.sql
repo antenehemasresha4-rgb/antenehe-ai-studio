@@ -226,11 +226,11 @@ begin
 end;
 $$;
 
-revoke all on function public.get_my_studio_status() from public,anon;
-grant execute on function public.get_my_studio_status() to authenticated;
-
-revoke all on function public.consume_my_ai_quota(text) from public,anon;
-grant execute on function public.consume_my_ai_quota(text) to authenticated;
+-- Legacy auth.uid()-scoped RPCs are not used by the browser or Edge Functions.
+-- Keep them unavailable to every API role; server quota access uses explicit
+-- user IDs through the service-role-only consume_ai_quota/release_ai_quota RPCs.
+revoke all on function public.get_my_studio_status() from public,anon,authenticated,service_role;
+revoke all on function public.consume_my_ai_quota(text) from public,anon,authenticated,service_role;
 
 revoke all on function public.consume_ai_quota(uuid,text) from public,anon,authenticated;
 grant execute on function public.consume_ai_quota(uuid,text) to service_role;
@@ -238,8 +238,7 @@ grant execute on function public.consume_ai_quota(uuid,text) to service_role;
 revoke all on function public.release_ai_quota(uuid,text) from public,anon,authenticated;
 grant execute on function public.release_ai_quota(uuid,text) to service_role;
 
-revoke all on function public.release_my_ai_quota(text) from public,anon,authenticated;
-grant execute on function public.release_my_ai_quota(text) to service_role;
+revoke all on function public.release_my_ai_quota(text) from public,anon,authenticated,service_role;
 
 
 -- Public guest usage counters. Only a keyed SHA-256 IP digest is stored.

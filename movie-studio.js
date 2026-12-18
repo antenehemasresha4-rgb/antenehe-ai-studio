@@ -1,4 +1,3 @@
-import { renderAudioStudio, bindAudioStudio } from "./audio-studio.js";
 import { getHuggingFaceToken } from "./cloud-media-lab.js";
 import { getStudioAccessToken, STUDIO_GENERATE_URL, STUDIO_SUPABASE_PUBLISHABLE_KEY } from "./studio-auth.js";
 import { createFilmRenderPlan, DEFAULT_FEATURE_DURATION_MINUTES, DEFAULT_SHOT_DURATION_SECONDS } from "./film-render-plan.js";
@@ -349,8 +348,8 @@ export function renderMovieStudio(language = "am", project = {}) {
       <p>${am ? "ከታሪክ ሀሳብ እስከ screenplay፣ characters፣ scenes፣ storyboard እና cinematic prompts ድረስ በአንድ የሥራ ቦታ ላይ ስራ።" : "Develop a film from concept to screenplay, characters, scenes, storyboards and cinematic prompts in one workspace."}</p></div>
       <div class="head-actions"><span class="tag info">AI WRITING ENGINE</span><span class="tag good">Amharic / English</span></div>
     </div>
-    <div class="notice info"><strong>${am ? "የAI ጽሑፍ ሞዴል" : "AI writing engine"}:</strong>
-      ${am ? "የAI ጽሑፍ ሞዴሉ በአማርኛና በእንግሊዝኛ የፊልም ልማት ይደግፋል። የርቀት አገልግሎቱ በብዛት ጊዜ ወረፋ ሊኖረው ወይም ለጊዜው ሊቋረጥ ይችላል። ካልተገናኘ Build Prompt ተጠቅመህ ሥራህን ቀጥል።" : "The writing engine supports Amharic and English film development. Remote service capacity can vary and requests may queue or temporarily fail. Use Build prompt only as a manual fallback."}
+    <div class="notice info"><strong>${am ? "የሥራ ፍሰት" : "Production workflow"}:</strong>
+      ${am ? "ታሪክ/Screenplay → WaveForcing ቪዲዮ ክሊፖች → የአማርኛ ድምፅና Sound FX → Final Video Editor። WaveForcing ቪዲዮዎች ድምፅ የላቸውም፤ ሙሉ ፊልም ለማውጣት ብዙ shots ማመንጨት፣ ማዋሃድና መመርመር ያስፈልጋል። Free provider quota/queue ሊገድብ ይችላል።" : "Story/screenplay → WaveForcing video clips → Amharic narration and sound FX → Final Video Editor. WaveForcing clips are silent; a finished film needs multiple shots, editing and review. Free provider queues/quotas apply."}
     </div>
     <section class="panel">
       <div class="panel-head"><h2>1. ${am ? "የፊልም ሀሳብና ተግባር" : "Film brief and task"}</h2>
@@ -379,7 +378,7 @@ export function renderMovieStudio(language = "am", project = {}) {
     <section class="panel">
       <div class="panel-head"><h2>2. ${am ? "የAI ውጤት / Prompt" : "AI output / prompt"}</h2><span id="movieStatusBadge" class="tag warn">${am ? "ዝግጁ" : "Ready"}</span></div>
       <div id="movieStatus" class="notice info" role="status" aria-live="polite">${am ? "የፊልም ተግባር ምረጥ፣ ሀሳብ ጻፍና Generate ተጫን።" : "Choose a task, write a brief and tap Generate."}</div>
-      <textarea id="movieOutput" class="movie-output" rows="18" spellcheck="true" placeholder="${am ? "የAI ውጤት እዚህ ይታያል..." : "AI output will appear here..."}"></textarea>
+      <textarea id="movieOutput" class="movie-output" rows="8" spellcheck="true" placeholder="${am ? "የAI ውጤት እዚህ ይታያል..." : "AI output will appear here..."}"></textarea>
       <div class="form-actions">
         <button class="button" id="movieSaveDraft" disabled>${am ? "Draft አስቀምጥ" : "Save as draft"}</button>
         <button class="button button-ghost" id="movieAppendScript" disabled>${am ? "ወደ Screenplay ጨምር" : "Append to screenplay"}</button>
@@ -390,6 +389,9 @@ export function renderMovieStudio(language = "am", project = {}) {
         <button class="button button-ghost" id="movieDownload" disabled>${am ? "TXT አውርድ" : "Download TXT"}</button>
       </div>
     </section>
+    <details class="panel movie-advanced-panel" id="movieAdvancedTools">
+      <summary>${am ? "የላቁ የፊልም መሣሪያዎች · Storyboard coverage, Drafts, Media እና Sound" : "Advanced film tools · Storyboard coverage, drafts, media and sound"}</summary>
+      <div class="movie-advanced-content">
     <section class="panel" id="movieCoverageBuilder">
       <div class="panel-head"><h2>3. ${am ? "የFeature Film Storyboard ሽፋን" : "Feature-film storyboard coverage"}</h2><span class="tag info">15-minute target</span></div>
       <p>${am ? "የፊልሙን ርዝመት በትዕይንቶች መካከል ያከፋፍላል፤ በእያንዳንዱ run የሚቀጥሉ ሁለት AI batches ያመነጫል እና ወዲያውኑ Project ውስጥ ያስቀምጣል።" : "Distributes the requested runtime across scenes, generates the next two AI storyboard batches, and saves each successful batch directly into the project."}</p>
@@ -409,14 +411,13 @@ export function renderMovieStudio(language = "am", project = {}) {
       <section class="panel"><div class="panel-head"><h2>4. ${am ? "የምስል፣ ድምፅና ቪዲዮ መሣሪያዎች" : "Image, voice and video tools"}</h2></div>
       <p>${am ? "የImage፣ Voice እና Sound መሳሪያዎች ከተዋቀሩ የርቀት AI አገልግሎቶች ጋር ይሰራሉ። አስፈላጊው ጽሑፍና ፋይል ብቻ ይላካል፤ ሚስጥራዊ የደንበኛ ውሂብን ያለ ፈቃድ አትላክ።" : "Image, voice and sound tools use configured remote AI services. Only the required prompts and media are sent; do not submit confidential client material without permission."}</p>
       <div class="list">
-        <div class="list-row"><div><strong>AI Media Lab · FLUX / LTX-2.5</strong><small>${am ? "በዚህ App ውስጥ የሚገናኝ image generation እና image-to-video" : "Integrated image generation and image-to-video inside this app"}</small></div><button class="button button-small button-ghost" id="movieOpenMedia">${am ? "ክፈት" : "Open"}</button></div>
-        <div class="list-row"><div><strong>Amharic Voice-over · OmniVoice specialist (in-app Audio Studio)</strong><small>${am ? "OmniVoice Amharic Specialist በAudio Studio ውስጥ ይሠራል፤ ድምፁን ፈትሽ" : "Integrated OmniVoice Amharic specialist; review pronunciation and quality"}</small></div><a class="button button-small button-ghost" href="https://huggingface.co/spaces/Professor/epfl-light-tts-comparison" target="_blank" rel="noopener noreferrer">${am ? "የሞዴል መረጃ ↗" : "Technical details ↗"}</a></div>
-        <div class="list-row"><div><strong>Sound Effects · MOSS v2 (in-app Audio Studio)</strong><small>${am ? "MOSS SoundEffect በAudio Studio ውስጥ እስከ 30 ሰከንድ ያመነጫል" : "Integrated MOSS v2 ambient and Foley sound generation; up to 30 seconds"}</small></div><a class="button button-small button-ghost" href="https://huggingface.co/spaces/OpenMOSS-Team/MOSS-SoundEffect-v2.0" target="_blank" rel="noopener noreferrer">${am ? "ክፈት ↗" : "Open ↗"}</a></div>
+        <div class="list-row"><div><strong>AI Media Lab · FLUX / WaveForcing / LTX-2.5</strong><small>${am ? "በApp ውስጥ FLUX image፣ WaveForcing 4-step video እና LTX-2.5 ከፍተኛ ጥራት" : "Integrated FLUX images, free WaveForcing video and optional LTX-2.5 high-quality video"}</small></div><button class="button button-small button-ghost" id="movieOpenMedia">${am ? "ክፈት" : "Open"}</button></div>
+        <div class="list-row"><div><strong>${am ? "የአማርኛ ድምፅና Sound FX" : "Amharic voice and sound FX"}</strong><small>${am ? "የድምፅ መፍጠሪያን በተለየ የSound Department ውስጥ ክፈት።" : "Open the dedicated Sound Department for narration and sound generation."}</small></div><button class="button button-small button-ghost" id="movieOpenAudio">${am ? "ድምፅ ክፈት" : "Open audio"}</button></div>
       </div>
       <div class="notice warn">${am ? "የተሟላ final film በአንድ Generate አይወጣም። Scene-by-scene assets አዘጋጅ፣ ከዚያ Post-production ውስጥ በvideo editor አዋህድ።" : "A finished movie is not produced by one Generate click. Create scene-by-scene assets, then assemble them in a video editor during post-production."}</div>
       </section>
-    </div>
-    ${renderAudioStudio(language, project)}
+      </div>
+    </details>
   `;
 }
 
@@ -774,6 +775,6 @@ export function bindMovieStudio(root, { language = "am", project, onChange = () 
   });
 
   $("#movieOpenMedia").addEventListener("click", () => onNavigate("media"));
-  bindAudioStudio(root, { language, project, toast });
+  $("#movieOpenAudio").addEventListener("click", () => onNavigate("sound"));
   updateHistory();
 }
