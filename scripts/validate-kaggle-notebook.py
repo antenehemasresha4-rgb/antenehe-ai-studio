@@ -37,14 +37,10 @@ for marker in (
 ):
     assert marker in factory_text, f"Current Film Factory missing: {marker}"
 
-retired_path = Path("kaggle/antenehe_cinema_production.ipynb")
-retired = validate_notebook(retired_path, min_cells=2, min_code_cells=1)
-retired_text = retired_path.read_text(encoding="utf-8")
-assert "retired notebook" in retired_text.lower(), "Old Cinema notebook must be clearly retired."
-assert "antenehe_film_factory.ipynb" in retired_text, "Old Cinema notebook must link to Film Factory."
+for obsolete in (
+    Path("kaggle/antenehe_cinema_production.ipynb"),
+    Path("kaggle/antenehe_media_lab.ipynb")
+):
+    assert not obsolete.exists(), f"Obsolete notebook should not ship: {obsolete}"
 
-media_path = Path("kaggle/antenehe_media_lab.ipynb")
-media = validate_notebook(media_path, min_cells=3, min_code_cells=2)
-media_text = media_path.read_text(encoding="utf-8")
-assert "antenehe_film_factory.ipynb" in media_text, "Legacy Media Lab must direct users to the current Film Factory notebook."
-print("All Kaggle notebook JSON, Python-cell, render-plan, TTS and retirement checks passed.")
+print("Current Film Factory notebook JSON, Python-cell, render-plan, TTS license and voice-consent checks passed.")
