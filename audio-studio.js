@@ -60,7 +60,10 @@ export function renderAudioStudio(language = "am", project = {}) {
       </details>
       <div class="grid grid-2 audio-tool-grid">
         <section class="panel panel-nested">
-          <div class="panel-head"><h3>Amharic Voice-over</h3><span class="tag good">OmniVoice · Apache-2.0</span></div>
+          <div class="panel-head"><h3>Amharic Voice-over</h3><span class="tag warn">OmniVoice · Non-commercial test only</span></div>
+          <div class="notice warn">
+            ${am ? "ለሙከራ ብቻ፦ ይህ OmniVoice Space የCC-BY-NC-4.0 upstream base ይጠቀማል፤ ለንግድ ውጤት መጠቀም አልተፈቀደም/አልተረጋገጠም። ለmonetized film የKaggle Film Factory ውስጥ Chatterbox Amharic ይጠቀሙ።" : "Non-commercial testing only: this OmniVoice Space uses an upstream CC-BY-NC-4.0 base model; commercial use is not cleared. For monetized films, use Chatterbox Amharic in the Kaggle Film Factory."}
+          </div>
           <div class="field">
             <label for="voiceText">${am ? "የሚነበብ የአማርኛ ጽሑፍ" : "Amharic dialogue / narration"}</label>
             <textarea id="voiceText" rows="7" maxlength="3000" placeholder="${am ? "የፊልሙን ውይይት ወይም ትረካ እዚህ አስገባ..." : "Paste the dialogue or narration to speak..."}">${html(script)}</textarea>
@@ -73,6 +76,18 @@ export function renderAudioStudio(language = "am", project = {}) {
             <label for="voiceReferenceAudio">${am ? "የReference voice ፋይል (አማራጭ)" : "Reference voice file (optional)"}</label>
             <input id="voiceReferenceAudio" type="file" accept="audio/*">
             <small>${am ? "ራስህ ድምፅ ወይም ፈቃድ ያለው ድምፅ፤ ከ10MB በታች። ካልጫንክ የሞዴሉ default voice ይጠቀማል።" : "Use your own or a voice you have permission to clone; under 10 MB. Without a sample, the model uses its default voice."}</small>
+          </div>
+          <div class="field">
+            <label class="check-row" for="voiceNonCommercialAck">
+              <input id="voiceNonCommercialAck" type="checkbox">
+              ${am ? "ይህን ድምፅ ለnon-commercial ሙከራ ብቻ እጠቀማለሁ።" : "I will use this OmniVoice output for non-commercial testing only."}
+            </label>
+          </div>
+          <div class="field">
+            <label class="check-row" for="voiceReferenceConsent">
+              <input id="voiceReferenceConsent" type="checkbox">
+              ${am ? "የReference voice ባለቤት የvoice cloning ፈቃድ ሰጥቷል።" : "The voice owner has given informed consent for voice cloning."}
+            </label>
           </div>
           <div class="field">
             <label for="voiceReferenceText">${am ? "የReference voice ጽሑፍ (አማራጭ)" : "Reference voice transcript (optional)"}</label>
@@ -352,10 +367,22 @@ export function bindAudioStudio(root, { language = "am", project = {}, toast = (
   });
 
   voiceGenerate.addEventListener("click", async () => {
+    if (!$("#voiceNonCommercialAck")?.checked) {
+      setStatus(voiceStatus, am
+        ? "ይህ OmniVoice ለnon-commercial ሙከራ ብቻ ነው፤ በመጀመሪያ ማስጠንቀቂያውን አረጋግጥ።"
+        : "This OmniVoice provider is for non-commercial testing only. Confirm the notice before continuing.", "danger");
+      return;
+    }
     const text = voiceText.value.trim();
     const error = validateVoiceText(text);
     if (error) { setStatus(voiceStatus, am ? "የአማርኛ ጽሑፍ አስገባ።" : error, "danger"); voiceText.focus(); return; }
     const reference = voiceReferenceAudio.files[0] || null;
+    if (reference && !$("#voiceReferenceConsent")?.checked) {
+      setStatus(voiceStatus, am
+        ? "የReference voice ባለቤት የvoice cloning ፈቃድ መስጠቱን አረጋግጥ።"
+        : "Confirm that the reference voice owner has given informed consent before cloning.", "danger");
+      return;
+    }
     if (reference && reference.size > 10 * 1024 * 1024) {
       setStatus(voiceStatus, am ? "የReference voice ፋይል ከ10MB በላይ ነው።" : "Reference voice exceeds 10 MB.", "danger");
       return;
