@@ -206,7 +206,7 @@ test("optional ComfyUI templates remain source-only and are excluded from the cl
  assert.ok(existsSync(new URL("../workflows/wan2.2-ti2v-5b-api.json",import.meta.url)));
  assert.doesNotMatch(build, /["']workflows["']/);
  assert.equal(sw.includes("/workflows/"), false);
- assert.match(media,/ux\\/smart-simple-studio-v0-14-0\\/workflows/);
+ assert.match(media,/ux\/smart-simple-studio-v0-14-0\/workflows/);
  assert.ok(media.includes("ux/smart-simple-studio-v0-14-0/workflows"));
  assert.equal(media.includes("feature/platinum-film-studio-v1/workflows"), false);
 });
