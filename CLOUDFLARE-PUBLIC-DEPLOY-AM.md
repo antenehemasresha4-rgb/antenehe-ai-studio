@@ -1,33 +1,29 @@
 # Cloudflare public deployment — Antenehe AI STUDIO
 
-The app has passed the GitHub CI suite on branch feature/supabase-public-access. This workflow publishes the hosted, online-first Studio to the account's existing workers.dev subdomain. It does not use Netlify credits, a paid AI API, or a paid domain.
+## Current architecture
 
-## One-time Cloudflare setup
+- Public URL: https://antenehe-ai-studio.antenehemasresha4.workers.dev/
+- Existing Worker name and workers.dev hostname: `antenehe-ai-studio`.
+- Production uses the Cloudflare Workers **Static Assets** architecture in `wrangler.jsonc`.
+- `npm run build` creates `dist/`; `src/worker.js` serves the `ASSETS` binding and returns a safe 404 for `/api/*`.
+- The obsolete GitHub-source proxy configuration and source file have been removed. Do not deploy a proxy Worker in their place.
 
-The `antenehe-ai-studio` Worker and its `workers.dev` hostname already exist. Reuse that Worker; do not create a duplicate or change its hostname. The connected Cloudflare OAuth permission cannot create API tokens. Do not paste a token into chat or commit it to the repository.
+## Release workflow
 
-1. In Cloudflare Dashboard, confirm the existing `antenehe-ai-studio` Worker is present. Keep its current `workers.dev` hostname; no custom domain or zone route is needed.
-2. Only if the GitHub Actions secret is not already configured, create a custom token in My Profile → API Tokens. Grant Workers → Editor for the single `antenehe-ai-studio` Worker only. Do not grant account-wide Admin, Zone DNS, KV, R2, or Routes permissions.
-3. Only if not already saved, add the token as the GitHub repository secret `CLOUDFLARE_API_TOKEN` under Settings → Secrets and variables → Actions. Never paste it into chat, source code, or a public issue.
-4. **Production deployment runs only after a commit reaches `main`**, and only after the entire CI validation job passes. Feature-branch pushes and pull-request runs do not deploy. The manual `workflow_dispatch` path also deploys only when run against `main`. The owner must review and approve any promotion/merge to `main`; this setup does not merge or deploy a release.
+1. Feature branches and pull requests run validation only.
+2. The workflow runs `npm test`, `npm run check`, `npm run build`, responsive browser QA, provider API-contract checks, Kaggle notebook validation and Wrangler dry-runs.
+3. The production deployment step is restricted to `refs/heads/main`, after validation succeeds.
+4. It runs `npx wrangler deploy --config wrangler.jsonc`, using the exact Static Assets configuration already used by the current production Worker.
+5. If `CLOUDFLARE_API_TOKEN` is absent, the step skips and leaves the current Worker unchanged.
 
-The workflow runs tests, syntax checks, builds the static asset bundle, checks model-provider API contracts without generating media, pins the Worker source and cache to the exact `main` commit, then deploys the Worker. If `CLOUDFLARE_API_TOKEN` is absent, the deploy step deliberately skips and leaves the currently deployed Worker unchanged.
+The workflow does not merge a pull request. The owner must decide when a release is promoted to `main`.
 
-## Public URL
+## Cloudflare permissions
 
-After a successful deployment, the app is available at:
+If the GitHub Actions secret is not already configured, create a narrowly scoped Cloudflare API token with Workers Scripts write permission for the existing Worker only, then store it as the repository Actions secret `CLOUDFLARE_API_TOKEN`. Do not paste tokens into chat, commit them, or grant account-wide Admin/DNS permissions.
 
-https://antenehe-ai-studio.antenehemasresha4.workers.dev
+## What this deployment does not prove
 
-Enable the Worker's workers.dev subdomain after the first deployment if the dashboard kept it disabled. Do not attach a custom domain or configure DNS for this first release.
+A successful Worker deployment proves the PWA shell and static assets are available. It does not prove live Hugging Face inference, Amharic TTS quality, full-film composition, lip-sync, Kaggle GPU execution or Android MP4 export. Those require separate acceptance tests.
 
-## What is and is not included
-
-- Public visitors: local editor and project tools, plus one app-metered daily attempt per AI feature.
-- Verified members: Text 5 successful responses/day, Image 2 attempts/day, Video 1 attempt/day, Voice 3 attempts/day, Sound FX 3 attempts/day.
-- Owner: no app-level usage cap after the allowlisted email is registered and verified.
-- Project JSON and media remain local to the browser; this integration does not yet synchronize projects across devices.
-- Image, video, voice and sound generation use public Hugging Face Spaces. The Studio meters calls made through its UI, but cannot prevent direct use of those public Spaces outside the app. Provider-side GPU queues, throttles and availability still apply.
-- The final video editor uses browser codecs and device memory; long-form rendering is still limited by Android hardware.
-
-The Edge Function studio-generate routes Movie Creator text requests through Supabase. The studio-quota endpoint meters anonymous usage using a keyed IP hash; raw IP addresses are not stored.
+No paid services, custom domains, DNS changes, or repository visibility changes are required for the existing workers.dev deployment.
