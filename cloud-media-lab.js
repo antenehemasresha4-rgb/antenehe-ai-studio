@@ -9,8 +9,18 @@ const PROVIDERS = {
     license: "Model: Apache-2.0 · Space wrapper: MIT",
     url: "https://huggingface.co/spaces/AhmedAbdelrazik/FLUX.1-schnell"
   },
-  // High-fidelity 22B two-stage model with native 24 FPS and synchronized audio.
+  // Free Apache-2.0 1.3B streaming video model; default for low-quota production.
   video: {
+    id: "hugging-apps/wave-forcing",
+    api: "/generate",
+    title: "WaveForcing 1.3B · 4-step",
+    host: "https://hugging-apps-wave-forcing.hf.space",
+    mode: "Text to Video",
+    license: "Apache-2.0",
+    url: "https://huggingface.co/spaces/hugging-apps/wave-forcing"
+  },
+  // Higher-fidelity 22B alternative; shared ZeroGPU xlarge uses more quota.
+  videoLtx25: {
     id: "Lightricks/LTX-2.5",
     api: "/run",
     title: "LTX-2.5 Distilled",
@@ -40,8 +50,8 @@ export function validateCloudPrompt(value) {
   return "";
 }
 
-export function getProvider(mode) {
-  if (mode === "video") return PROVIDERS.video;
+export function getProvider(mode, engine = "wave4") {
+  if (mode === "video") return engine === "ltx25" ? PROVIDERS.videoLtx25 : PROVIDERS.video;
   return PROVIDERS[mode] ?? null;
 }
 
@@ -152,11 +162,14 @@ export async function waitForGradioJob(job, onStatus = () => {}, timeoutSeconds 
   }
 }
 
-function providerText(mode, lang) {
+function providerText(mode, lang, engine = "wave4") {
   if (mode === "video") {
+    if (engine === "ltx25") return lang === "am"
+      ? "LTX-2.5 · 22B፣ 24 FPS፣ soundtrack እና image-to-video። Community License እና ከፍተኛ ZeroGPU quota ይተገበራሉ። የአማርኛ ንግግር በተለየ TTS ይፈጠራል፤ lip-sync አይደገፍም።"
+      : "LTX-2.5 · 22B, native 24 FPS, synchronized soundtrack and image-to-video. Community License applies and shared xlarge ZeroGPU uses more quota. Amharic speech is generated separately; no automatic lip-sync.";
     return lang === "am"
-      ? "LTX-2.5 Distilled · 22B፣ 2-stage latent upscaling፣ 24 FPS፣ ከቪዲዮ ጋር የተመሳሰለ ድምፅ። Text-to-video እና image-to-video። የአማርኛ ንግግር በAudio Studio OmniVoice በተለየ ይመነጫል፤ በራሱ lip-sync አያደርግም።"
-      : "LTX-2.5 Distilled · 22B two-stage latent upscaling, native 24 FPS and synchronized audio. Text-to-video and image-to-video. Amharic spoken dialogue is generated separately with OmniVoice in Audio Studio; automatic lip-sync is not provided.";
+      ? "WaveForcing-1.3B · Apache-2.0፣ 832×480፣ 16 FPS፣ 4-step። 3.75–12 ሰከንድ text-to-video፤ soundtrack የለውም። የአማርኛ ድምፅ በተለየ TTS ይፈጠራል።"
+      : "WaveForcing-1.3B · Apache-2.0, 832×480, 16 FPS, 4-step. Text-to-video clips from 3.75–12 seconds, no soundtrack. Generate Amharic speech separately with TTS.";
   }
   return lang === "am"
     ? "FLUX.1 Schnell · ከጽሑፍ ወደ ምስል። 1024×1024 በ4 steps ይጀምራል።"
@@ -210,7 +223,7 @@ export function renderCloudMediaLab(language = "am", project = {}) {
           </div>
           <div class="field" id="cloudVideoDurationWrap" hidden>
             <label for="cloudDuration">${am ? "የቪዲዮ ርዝመት" : "Video duration"}</label>
-            <select id="cloudDuration"><option value="1">1 ${am ? "ሰከንድ" : "second"}</option><option value="2" selected>2 ${am ? "ሰከንድ" : "seconds"}</option><option value="3">3 ${am ? "ሰከንድ" : "seconds"}</option><option value="4">4 ${am ? "ሰከንድ" : "seconds"}</option><option value="5">5 ${am ? "ሰከንድ" : "seconds"}</option></select>
+            <select id="cloudDuration"><option value="15" selected>3.75 ${am ? "ሰከንድ · 60 frames" : "seconds · 60 frames"}</option><option value="24">6 ${am ? "ሰከንድ · 96 frames" : "seconds · 96 frames"}</option><option value="33">8.25 ${am ? "ሰከንድ · 132 frames" : "seconds · 132 frames"}</option><option value="48">12 ${am ? "ሰከንድ · 192 frames" : "seconds · 192 frames"}</option></select>
           </div>
           <div class="field" id="cloudVideoAspectWrap" hidden>
             <label for="cloudVideoAspect">${am ? "የቪዲዮ ቅርጽ" : "Video format"}</label>
@@ -224,8 +237,9 @@ export function renderCloudMediaLab(language = "am", project = {}) {
             <input id="cloudSeed" type="number" min="0" max="2147483647" value="42">
           </div>
           <div class="field" id="cloudVideoEngineWrap" hidden>
-            <p id="cloudVideoEngineInfo" class="sr-only" aria-hidden="true"></p>
-            <select id="cloudVideoEngine" class="internal-control" aria-label="Video model"><option value="ltx25" selected>LTX-2.5</option></select>
+            <label for="cloudVideoEngine">${am ? "የቪዲዮ ሞዴል" : "Video model"}</label>
+            <select id="cloudVideoEngine" aria-label="Video model"><option value="wave4" selected>WaveForcing 1.3B · Fast / Apache-2.0</option><option value="ltx25">LTX-2.5 22B · Higher quality / Community License</option></select>
+            <small id="cloudVideoEngineInfo">${providerText("video", language)}</small>
           </div>
           <div id="cloudLtxControlsWrap" class="field full" hidden>
             <label for="cloudLtxDecoder">${am ? "የቪዲዮ ጥራት እና ፍጥነት" : "Video quality and speed"}</label>
@@ -263,10 +277,11 @@ export function renderCloudMediaLab(language = "am", project = {}) {
     <details class="panel cloud-reference">
       <summary class="cloud-details-summary">${am ? "ስለ ሞዴሎች፣ ግላዊነት እና የአጠቃቀም ገደቦች" : "About models, privacy and usage limits"}</summary>
       <p>${am ? "Prompt እና የምትጭነው reference image ለማመንጨት ወደ የርቀት አገልግሎት ይላካሉ፤ የStudio project database ግን አይላክም።" : "Your prompt and uploaded reference image are sent to the remote service for generation; your Studio project database is not uploaded."}</p>
-      <p>${am ? "LTX-2.5 የተመሳሰለ soundtrack ይፈጥራል። የአማርኛ ንግግር በAudio Studio OmniVoice በተለየ መፈጠር አለበት፤ automatic lip-sync አይደገፍም።" : "LTX-2.5 returns a synchronized soundtrack, but spoken Amharic dialogue must be generated separately in Audio Studio with OmniVoice. Automatic lip-sync is not included."}</p>
+      <p>${am ? "LTX-2.5 የተመሳሰለ soundtrack ይፈጥራል። የአማርኛ ንግግር በAudio Studio OmniVoice በተለየ መፈጠር አለበት፤ automatic lip-sync አይደገፍም።" : "WaveForcing creates silent 832×480 clips; generate Amharic dialogue separately with the Chatterbox Amharic TTS workflow. LTX-2.5 is an optional higher-quota alternative with synchronized soundtrack. Automatic lip-sync is not included."}</p>
       <div class="grid grid-2">
         <div class="tool-card"><h3>FLUX.1 Schnell · Image</h3><p>Apache-2.0 model weights. Hosted Space: MIT wrapper. Capacity is provider-managed.</p><a href="https://huggingface.co/black-forest-labs/FLUX.1-schnell" target="_blank" rel="noopener noreferrer">Official model card ↗</a></div>
-        <div class="tool-card"><h3>LTX-2.5 Distilled · Video</h3><p>22B model, two-stage upscaling, native 24 FPS and synchronized audio. LTX-2.x Community License applies. Shared ZeroGPU capacity and queue limits may apply.</p><a href="https://huggingface.co/Lightricks/LTX-2.5-Diffusers" target="_blank" rel="noopener noreferrer">Official model ↗</a> · <a href="https://huggingface.co/spaces/Lightricks/LTX-2.5" target="_blank" rel="noopener noreferrer">Hosted Space ↗</a></div>
+        <div class="tool-card"><h3>WaveForcing-1.3B · Video</h3><p>Apache-2.0 weights and Space code. 832×480, 16 FPS, 4/5-step distilled generation, 3.75–12-second text-to-video clips. Free shared ZeroGPU A10G capacity; queue/quota limits apply.</p><a href="https://huggingface.co/SJTU-DENG-Lab/WaveForcing-1.3B" target="_blank" rel="noopener noreferrer">Official weights ↗</a> · <a href="https://huggingface.co/spaces/hugging-apps/wave-forcing" target="_blank" rel="noopener noreferrer">Hosted Space ↗</a></div>
+        <div class="tool-card"><h3>LTX-2.5 Distilled · Video</h3><p>22B model, two-stage upscaling, native 24 FPS and synchronized audio. LTX-2.x Community License applies; shared ZeroGPU xlarge consumes more quota.</p><a href="https://huggingface.co/Lightricks/LTX-2.5-Diffusers" target="_blank" rel="noopener noreferrer">Official model ↗</a> · <a href="https://huggingface.co/spaces/Lightricks/LTX-2.5" target="_blank" rel="noopener noreferrer">Hosted Space ↗</a></div>
       </div>
       <p class="tiny">${am ? "የድርጅት ዓመታዊ ገቢ 10 ሚሊዮን USD ወይም ከዚያ በላይ ከሆነ ለcommercial production የተለየ ፈቃድ ሊያስፈልግ ይችላል።" : "Commercial entities at or above US$10M annual revenue may need a separate commercial agreement."}</p>
       <div class="divider"></div><h3>${am ? "ሌሎች የላቁ መሣሪያዎች" : "Other advanced workflows"}</h3>
@@ -342,12 +357,13 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
   };
   const syncVideoEngine = () => {
     const isVideo = mode.value === "video";
-    const isLtx = true;
+    const isLtx = videoEngine.value === "ltx25";
     $("#cloudVideoEngineWrap").hidden = !isVideo;
     $("#cloudVideoDurationWrap").hidden = !isVideo;
     $("#cloudVideoAspectWrap").hidden = !isVideo || !isLtx;
     $("#cloudLtxControlsWrap").hidden = !isVideo || !isLtx;
-    $("#cloudImageUploadWrap").hidden = !isVideo;
+    $("#cloudImageUploadWrap").hidden = !isVideo || !isLtx;
+    sourceInput.disabled = !isVideo || !isLtx;
     sourceInput.required = isVideo && !isLtx;
     $("#cloudImageUploadWrap").querySelector("label").textContent = isLtx
       ? (am ? "የመነሻ ምስል (አማራጭ)" : "Source image (optional)")
@@ -355,7 +371,15 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
     $("#cloudSourceImageHelp").textContent = isLtx
       ? (am ? "LTX-2.5 ጽሑፍ-ወደ-ቪዲዮ እና ምስል-ወደ-ቪዲዮ ይደግፋል። JPG/PNG/WebP፣ ከ10MB በታች።" : "LTX-2.5 supports text-to-video and image-to-video. JPG/PNG/WebP, under 10 MB.")
       : (am ? "LTX-2.5 ምስል አማራጭ ነው። JPG/PNG/WebP፣ ከ10MB በታች።" : "A source image is optional for LTX-2.5. JPG/PNG/WebP, under 10 MB.");
-    $("#cloudVideoEngineInfo").textContent = providerText("video", language);
+    $("#cloudVideoEngineInfo").textContent = providerText("video", language, videoEngine.value);
+    const duration = $("#cloudDuration");
+    const previousDuration = duration.value;
+    const durationOptions = isLtx
+      ? [[1,"1 second"],[2,"2 seconds"],[3,"3 seconds"],[4,"4 seconds"],[5,"5 seconds"]]
+      : [[15,"3.75 seconds · 60 frames"],[24,"6 seconds · 96 frames"],[33,"8.25 seconds · 132 frames"],[48,"12 seconds · 192 frames"]];
+    duration.innerHTML = durationOptions.map(([value,label]) => '<option value="' + value + '">' + label + '</option>').join("");
+    duration.value = durationOptions.some(([value]) => String(value) === previousDuration)
+      ? previousDuration : String(isLtx ? 2 : 15);
     const fiveSeconds = $("#cloudDuration option[value='5']");
     fiveSeconds.hidden = !isLtx;
     $("#cloudAutoLengthWrap").hidden = !isVideo || !isLtx;
@@ -417,6 +441,7 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
     const selectedEngine = selectedMode === "video" ? videoEngine.value : "";
     const provider = getProvider(selectedMode, selectedEngine);
     const isLtxVideo = selectedMode === "video" && selectedEngine === "ltx25";
+    const isWaveVideo = selectedMode === "video" && selectedEngine === "wave4";
     const source = sourceInput.files[0];
     const autoLength = isLtxVideo && $("#cloudAutoLength").checked;
     if (isLtxVideo && !$("#cloudLtxTerms").checked) {
@@ -458,7 +483,9 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
       } else {
         const { handle_file } = await loadGradioClient();
         const duration = Number($("#cloudDuration").value) || 2;
-        if (isLtxVideo) {
+        if (isWaveVideo) {
+          inputs = [prompt.value.trim(), "4-step", duration, value];
+        } else if (isLtxVideo) {
           let imageFile = null;
           let sourceWidth = 16;
           let sourceHeight = 9;
@@ -516,8 +543,10 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
         if (selectedMode === "video") {
           const info = document.createElement("p");
           info.className = "tiny";
-          info.textContent = "LTX-2.5 · " + (result?.data?.[3] || (Number($("#cloudDuration").value) + " seconds")) +
-        " · 24 FPS · seed " + (result?.data?.[2] ?? value) + " · synchronized audio";
+          info.textContent = isWaveVideo
+            ? String(result?.data?.[1] || "WaveForcing-1.3B · 832×480 · 16 FPS · 4-step")
+            : "LTX-2.5 · " + (result?.data?.[3] || (Number($("#cloudDuration").value) + " seconds")) +
+              " · 24 FPS · seed " + (result?.data?.[2] ?? value) + " · synchronized audio";
           output.append(info);
         }
       } else {
@@ -530,7 +559,10 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
       const link = document.createElement("a");
       link.className = "button";
       link.href = fileUrl;
-      link.download = selectedMode === "video" ? "antenehe-ai-ltx25-video.mp4" : "antenehe-ai-image.png";
+      const generatedName = selectedMode === "video"
+        ? (isWaveVideo ? "antenehe-ai-waveforging-video.mp4" : "antenehe-ai-ltx25-video.mp4")
+        : "antenehe-ai-image.png";
+      link.download = generatedName;
       link.target = "_blank";
       link.rel = "noopener noreferrer";
       link.textContent = am ? "↓ ውጤቱን አውርድ" : "↓ Download result";
@@ -550,7 +582,7 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
           if (!blob.size) throw new Error("Generated media file is empty.");
           const kind = file.mediaType === "video" ? "video" : "image";
           await onGeneratedMedia(blob, {
-            name: kind === "video" ? "antenehe-ai-ltx25-video.mp4" : "antenehe-ai-flux-image.png",
+            name: kind === "video" ? generatedName : "antenehe-ai-flux-image.png",
             kind,
             mime: blob.type || (kind === "video" ? "video/mp4" : "image/png")
           });
