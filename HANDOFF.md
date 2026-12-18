@@ -1,83 +1,72 @@
 # Antenehe AI STUDIO — Verified Handoff (Dec 18, 2026)
 
-## Current release state
+## Current production state
 - Repository: https://github.com/antenehemasresha4-rgb/antenehe-ai-studio
 - Product: Professional AI Amharic Movie Making Studio; Amharic-first, free-first, Android/PWA-focused.
-- App version: **v0.13.5**.
-- Main application-code revision: `0ddce219b2d4e09a501f98ac19374194075daece`.
-- PR #15 was merged into `refactor/pwa-production-cleanup-v0-12-1`; PR #16 promoted the v0.13.4 release to `main` by squash merge at `627c097fcea29d177a445b2ab750715db89ff223`.
-- PR #16: https://github.com/antenehemasresha4-rgb/antenehe-ai-studio/pull/16 — merged.
-- Existing Vanilla JavaScript ES-module PWA architecture remains in place; no framework migration occurred.
+- Application version: **v0.13.5**.
+- Current `main` HEAD: `6e9024982f2f43e0f07c59bc8ca8ef1933ca5078`.
+- PR #16 promoted v0.13.4 to `main`; the current v0.13.5 fixes are subsequent direct commits on `main`.
+- Existing Vanilla JavaScript ES-module PWA architecture is preserved. No framework migration occurred.
 
-## Architecture and safety guardrails
-- Node.js 22, Cloudflare Workers static assets, installable PWA, existing local IndexedDB/localStorage film-project storage.
-- Keep film projects and media local-first; no cross-device sync is claimed.
-- Do not clear browser storage or reset IndexedDB before a JSON backup and media export are verified.
-- No paid API, paid GPU or paid Hugging Face hardware has been used. Do not enable paid compute without explicit owner approval.
-- Never expose or commit service-role keys, access tokens, passwords or private keys.
-- Use one Android phone action at a time for unavoidable manual acceptance.
-- Do not claim a feature-length film, lip-sync, character continuity or final audio quality without review evidence.
+## Verified production deployment
+- Public PWA: https://antenehe-ai-studio.antenehemasresha4.workers.dev
+- Production root responds; HTML document language is Amharic (`lang="am"`).
+- Public `core.js` returns `APP_VERSION = "0.13.5"`.
+- Public `manifest.json` defines `display: "standalone"` and install identity for Android/iOS/desktop.
+- Cloudflare Workers Builds built current main commit `6e9024982f2f43e0f07c59bc8ca8ef1933ca5078` successfully; build UUID `fb278e82-1cca-4db2-8cc7-bacfc697a1dd`.
+- Cloudflare active deployment ID: `61ad7b58-a932-404e-a616-56bce97cf5b9`; deployed Worker version UUID `a6bee1fc-aeab-4d58-9947-75fb481382d4` serves **100% traffic**. Existing Worker name and workers.dev hostname are unchanged.
+- GitHub Actions' separate Wrangler direct-deploy step can skip when `CLOUDFLARE_API_TOKEN` is absent; the independently connected Cloudflare Workers Builds deployment above is the verified production delivery path.
 
-## Implemented in v0.13.4
-- Simplified Amharic-first film workflow, Command Center and 14 production departments.
-- AI Movie Creator uses Supabase Edge Function `studio-generate` and the official Gemma 4 E4B Gradio Space for writing tasks.
-- Storyboard batch generation targets an explicitly selected saved scene; imported shots are checked for scene identity, unique frame numbers, Amharic visual descriptions, English visual prompt detail and duplicates.
-- AI Media Lab integrates FLUX.1 Schnell and Lightricks LTX-2.5 for stills and short video clips.
-- Audio Studio integrates OmniVoice Amharic and MOSS-SoundEffect.
-- Kaggle Film Factory is the off-phone workflow for scene rendering, Amharic voice-over, SRT/subtitle timing and H.264/AAC FFmpeg assembly.
-- Final Video Editor imports and arranges local media. When browser H.264/AAC encoding is unavailable it points to the Kaggle/FFmpeg path.
-- LTX-2.5 does not provide automatic Amharic lip-sync; spoken Amharic is generated separately in Audio Studio.
-- TikTok Growth Center for `@antenehe_` remains local-first and does not publish or schedule content automatically.
+## Latest CI
+- GitHub Actions run **50321734040**, exact current main HEAD `6e9024982f2f43e0f07c59bc8ca8ef1933ca5078`: **SUCCESS**.
+- Unit tests: **186/186 passed**, 0 failed.
+- JavaScript syntax checks, PWA build, responsive browser QA, public provider API contracts, Kaggle notebook static validation, Cloudflare Worker dry-runs and release packaging passed.
+- One-time live AI acceptance step was **SKIPPED**, because this run's commit did not contain the explicit `[live-acceptance]` marker. This green CI therefore proves application/static checks, not model inference.
 
-## Gemma production runtime fix — Supabase v11
-- Live acceptance on function v8 found that the official Gemma Space declares a Gradio `@app.api(name="chat")` endpoint while Studio sent a positional array.
-- Supabase logs showed the Gradio client `handle_payload` TypeError and a 54-second timeout. The guest text quota was refunded.
-- Fixed `buildGradioChatArgs()` to send the Python function's named fields as an object: `text`, `files`, `history`, `thinking`, `max_new_tokens`, `image_token_budget`, `system_prompt`, `temperature`, `top_p`, `top_k`, `repetition_penalty`.
-- Added `GRADIO_REQUEST_TIMEOUT_MS = 65000` and regression tests for named payload fields and continuation history.
-- A v9 live request then reached the provider but was rejected because the free ZeroGPU quota was too low. No `handle_payload` TypeError appeared in that v9 log.
-- Added `classifyGradioProviderFailure()` and unit tests to distinguish `zerogpu_quota_exhausted`, provider timeout and general provider-unavailable errors.
-- Supabase Edge Function `studio-generate`: **version 10, ACTIVE**. The live deployed file set includes the named-object argument builder, 65-second timeout and quota-specific error classification. `verify_jwt=false` remains the configured Edge Runtime setting; request authentication and server-side quota checks live in the function code.
+## Supabase Gemma function
+- Supabase project: `bcwctlmhxjclftpgpelf`.
+- Edge Function `studio-generate`: **version 11, ACTIVE**.
+- Function uses the official Gemma 4 E4B Gradio `/chat` API and sends named parameters (not a positional array).
+- `GRADIO_REQUEST_TIMEOUT_MS = 65000`; automatic continuation remains bounded to two rounds.
+- Function accepts an optional request-scoped Hugging Face read-only token, otherwise falls back to an optional server-side `HF_TOKEN` secret. It forwards the token only to the Gradio `Client.connect` call; it is not logged, returned, persisted to Studio tables or included in project backups.
+- `verify_jwt=false` is the Supabase Edge Runtime setting. The function itself validates the Supabase bearer session where present, enforces server-side quotas, refunds failed/incomplete generation and validates body input.
+- Quota and provider errors are distinguished; a free ZeroGPU refusal refunds the Studio usage reservation and returns an explicit provider-quota error.
 
-## Verification completed
-- GitHub Actions run **50318389717** for application-code revision `0ddce219b2d4e09a501f98ac19374194075daece`: **SUCCESS**. Unit tests: **183/183 passed**. JavaScript syntax checks, PWA build, responsive browser QA, public AI provider API contract checks, Kaggle notebook static validation, Worker dry-runs and packaging passed.
-- The run's one-time live Amharic acceptance step was intentionally **skipped** because this commit did not contain the explicit `[live-acceptance]` marker. This green CI run therefore does not prove real Gemma/TTS/video inference.
-- The separate GitHub Actions Wrangler production deploy step was **skipped**, not failed, because the optional repository secret `CLOUDFLARE_API_TOKEN` was absent. This is separate from the already-configured Cloudflare Workers Builds connection.
-- Cloudflare Workers Builds automatically built and deployed main revision `0ddce219b2d4e09a501f98ac19374194075daece`; build UUID `c31e8b1a-80c9-4a7d-91cf-f44450ac5e22`, outcome **success**. Cloudflare Worker `antenehe-ai-studio` version **31** is on **100% traffic**.
-- Live public URL: https://antenehe-ai-studio.antenehemasresha4.workers.dev. HTTP retrieval confirmed the Studio title, Amharic document language, app version `0.13.4` in `core.js`, and the standalone PWA manifest.
-- One-time live acceptance run **50317330777** failed at the Gemma stage after the public PWA test passed. Supabase v9 logs gave the exact error: `You have exceeded your ZeroGPU quota (180s requested vs. 126s left)`. Supabase restored the guest text quota. This is a provider free-quota blocker, not evidence of a passing Gemma generation.
-- The connected Hugging Face account is the free, non-PRO `antenehe` account. No paid hardware was selected. The quota error stated the daily reset was still approximately 23h52 away at the time of the request.
-- Because the live acceptance workflow is sequential, OmniVoice TTS, LTX video and final FFmpeg MP4 assembly did **not** run in the latest live acceptance attempt.
-- An earlier independent LTX-2.5 Space invocation returned 49 frames / 2.04 seconds. It was a short model smoke test only; the output was not downloaded and visually/audio-reviewed.
+## Free Hugging Face token workflow (v0.13.5)
+- The existing AI Media Lab → **Advanced connection** read-only Hugging Face token field is now shared with Movie Creator, Audio Studio and Media Lab in the current browser tab.
+- Typing or connecting updates a module-level in-memory value only. The token is not saved to localStorage, IndexedDB, project JSON or the Studio database.
+- Movie Creator sends the token in its HTTPS request to the Supabase function; the function forwards it to Hugging Face. Audio/Media clients use the same token for their own Gradio connections.
+- Recommended user action to enable personal free quota: create a Hugging Face **read** token (not write/admin), open the public Studio, go to AI Media Lab → Advanced connection, enter it, and click **Connect & verify**. Do not paste it into ChatGPT or GitHub source.
+- Hugging Face Free ZeroGPU quota is limited (documented as 5 minutes/day for an authenticated Free account; anonymous usage is lower). This is not unlimited inference, and each model's GPU reservation can exceed remaining seconds.
+- The connected Hugging Face account available to the plugin was a free, non-PRO account. No paid hardware or paid inference was used.
+
+## Actual model acceptance status — NOT YET PASSED
+- Live acceptance run **50317330777** reached the deployed Gemma function but returned HTTP 503. Supabase logs showed: `You have exceeded your ZeroGPU quota (180s requested vs. 126s left)`. The Studio quota was refunded; no Amharic output was generated.
+- The earlier v8 failure (Gradio `handle_payload` TypeError and 54-second timeout) was traced to positional arguments and fixed by named-object Gradio arguments.
+- Subsequent CI checks passed, but live model inference was deliberately skipped to avoid burning shared anonymous quota. No successful live Gemma Amharic writing result has yet been accepted.
+- OmniVoice Amharic TTS and LTX video were not executed in the latest sequential acceptance run. No final FFmpeg H.264/AAC Amharic MP4 was created in that run.
+- An earlier standalone LTX-2.5 Space call returned a short 49-frame / 2.04-second MP4, but it was not downloaded and visually/audio-reviewed. It is not an accepted final film.
+- No 15-minute or 30-minute film has been proven. Character continuity, speech quality, lip-sync, scene transitions and final sound still require real output review.
 
 ## One-time live acceptance workflow
-- Live smoke test is gated by a main-branch commit message containing `[live-acceptance]`; normal pushes do not spend model quota.
-- Intended stages: public PWA → one Gemma Amharic concept → one OmniVoice Amharic WAV → one LTX-2.5 short clip → FFmpeg H.264/AAC mux → upload test artifacts.
-- The latest live test was blocked at Gemma because the provider required 180 seconds while only 126 seconds of free ZeroGPU quota remained. Supabase restored the Studio quota; the request did not generate text.
-- Do not retry until the daily free quota has reset or an owner-configured Hugging Face read token is securely stored only in Supabase Edge Function secrets. Never ask the owner to paste a token into chat, and never switch to paid compute.
+- A one-time main-branch CI step is gated by a commit message containing `[live-acceptance]`; ordinary pushes do not call models.
+- It first verifies production PWA, then (only when the optional GitHub Actions repository secret `HF_TOKEN` exists) makes one Gemma Amharic request, one OmniVoice Amharic TTS request, one LTX short clip request and an FFmpeg/ffprobe mux test.
+- Without `HF_TOKEN`, it writes a blocked acceptance artifact and skips inference. A recognized free ZeroGPU quota refusal also records a blocked status/warning; it does not falsely claim a pass. Other model/runtime errors remain failures.
+- No repository secret has been configured or read by this task. Users should never paste a token into chat. Use the existing in-app read-only token field instead.
 
-## Remaining release acceptance gates
-1. Rerun live Gemma generation when enough free ZeroGPU quota is available; verify a substantial Ethiopic-script Amharic response.
-2. Generate an OmniVoice Amharic WAV, listen to it, and review pronunciation, dialect, prosody and timing with a fluent speaker.
-3. Generate and visually review a short LTX clip; assemble it with the Amharic WAV using FFmpeg and verify H.264/AAC streams with ffprobe.
-4. Execute the Kaggle Film Factory notebook in a real Kaggle GPU session; static notebook validation is not GPU execution.
-5. Test PWA installation, navigation, backup/restore, media import, offline shell and actual export on a real Android device.
-6. A complete 15-minute/30-minute film with scene continuity, character consistency, lip-sync and accepted final sound has not been proven.
+## Remaining acceptance gates
+1. In the deployed Studio, enter a personal read-only HF token under AI Media Lab → Advanced connection → Connect & verify. This is needed to make a live Gemma request with the account's remaining free quota.
+2. Generate a short Amharic concept in Movie Creator and inspect the Ethiopic text for completeness and language quality.
+3. Generate an OmniVoice Amharic WAV, listen to it and have a fluent speaker review pronunciation, accent, prosody and timing.
+4. Generate a short LTX clip, visually review it, mux with the Amharic voice using FFmpeg, and verify H.264/AAC streams with ffprobe.
+5. Execute the Kaggle Film Factory notebook in an actual Kaggle GPU session. Static notebook validation is not model execution.
+6. Test installation, navigation, backup/restore, media import, offline shell and actual export on a real Android device.
+7. Only then accept a complete film workflow. A feature-length film with scene continuity, character consistency and lip-sync is not yet proven.
 
-## Deployment and rollback guardrails
-- Existing Worker: `antenehe-ai-studio`; preserve its existing `workers.dev` hostname.
-- Cloudflare Workers Builds watches `main` and currently deploys successful main builds. Verify the build result and current public assets after production-relevant changes.
-- The optional GitHub Actions manual Wrangler deploy requires a least-privilege `CLOUDFLARE_API_TOKEN` repository secret. Do not confuse a skipped manual step with the separate successful Cloudflare Workers Builds deployment.
-- Never switch to Netlify, change repository visibility, or replace the existing Worker/app architecture.
-- Do not pay for GPU/API services, merge unreviewed code, or publish external/social content without explicit owner authorization.
-
-## Shared free Hugging Face token support — v0.13.5
-- The existing Advanced connection token input in AI Media Lab is now the shared read-only token source for Movie Creator, Audio Studio and Media Lab.
-- Input updates only a module-level in-memory value in the open browser tab. It is not written to localStorage, IndexedDB, project JSON or the Studio database.
-- Movie Creator requests include the caller's token only in that one HTTPS request. Supabase resolves the request token first, otherwise falls back to the optional server-side `HF_TOKEN` secret. It forwards the selected token to the official Gemma Space via `Client.connect`; token values are never returned or logged.
-- Users should create a Hugging Face read-only access token, enter it under AI Media Lab → Advanced connection, and click Connect & verify once before using AI Movie Creator. The same tab-memory token is reused by Audio Studio and Media Lab.
-- Hugging Face currently documents 2 minutes/day for unauthenticated ZeroGPU use and 5 minutes/day for Free authenticated accounts. This is provider quota, not unlimited usage; each model reservation may exceed the caller's remaining GPU seconds.
-- One-time CI live acceptance can optionally use a repository secret named `HF_TOKEN`. Without it, the workflow records a clear blocked status and skips all inference to avoid consuming anonymous shared quota. A quota rejection is recorded as a warning instead of failing unrelated static validation. No paid hardware is enabled.
-
-## Latest acceptance scope
-- App code and PWA release candidate: v0.13.5. v0.13.4 was already live; Workers Builds will redeploy this patch from `main` after CI/build success.
-- Real Gemma writing, Amharic TTS and final MP4 acceptance remain unproven until an authenticated live request completes and the generated artifacts are reviewed.
+## Safety and deployment guardrails
+- Do not clear browser storage or reset IndexedDB until a project JSON backup (and original media export where applicable) is verified.
+- No paid APIs, paid GPU, paid Hugging Face hardware, or spending without explicit approval.
+- Never expose or commit service-role keys, HF tokens, session tokens, passwords or private keys.
+- Preserve the current Cloudflare Worker, hostname, Workers Builds integration, GitHub repository and app architecture.
+- Do not switch to Netlify, change repository visibility, or publish external/social content without explicit authorization.
+- Keep this handoff aligned to verified evidence; do not mark model generation or a final movie complete until actual outputs have been generated and reviewed.
