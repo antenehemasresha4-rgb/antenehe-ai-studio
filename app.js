@@ -177,8 +177,8 @@ function render(){
  app.innerHTML=(pages[view]||renderOverview)();
  bindPage();
  syncInstallControls();
- if(view==="settings"||view==="media"){
-  app.insertAdjacentHTML("beforeend",renderKaggleBridge(language,project));
+ if(view==="settings"){
+  app.insertAdjacentHTML("beforeend",'<details class="cloud-advanced-kaggle"><summary>'+$t("Kaggle Film Factory · የGPU ምርት ሂደት","Kaggle Film Factory · GPU production workflow")+"</summary>"+renderKaggleBridge(language,project)+"</details>");
   bindKaggleBridge(app,{language,project,onOpenEditor:()=>go("editor"),toast});
  }
  const onGeneratedMedia=async(blob,options={})=>{
