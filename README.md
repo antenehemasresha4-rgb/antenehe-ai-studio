@@ -74,7 +74,7 @@ The AI Media Lab and Sound Department Audio Studio offer phone-first cloud gener
 - On iPhone/iPad, open the Studio in Safari, tap **Share → Add to Home Screen**, enable **Open as Web App**, then tap **Add**.
 - On desktop Chrome/Edge, use the Install icon in the address bar or the browser menu's install action.
 - The installed PWA opens in its own app window. It is not an Android APK and does not require a Play Store listing; installation is handled by the browser and operating system.
-- The v0.14.2 Service Worker precaches the app shell, first-party JavaScript modules, manifest and launch icons; cache revision v30 forces an update of the current UI and media handoff. After the first successful online load, the shell and local IndexedDB project can reopen offline. AI generation, Supabase account features, remote model inference and first-time remote SDK downloads still require internet.
+- The v0.14.3 Service Worker precaches the app shell, first-party JavaScript modules, manifest and launch icons; cache revision v31 forces an update of the current UI and media handoff. After the first successful online load, the shell and local IndexedDB project can reopen offline. AI generation, Supabase account features, remote model inference and first-time remote SDK downloads still require internet.
 - Project and media data remain in this browser's IndexedDB/localStorage. Installing the PWA does not create a cloud backup or move data to another phone. Export a JSON Backup before clearing browser data, uninstalling or changing devices.
 - LTX-2.5 uses the LTX-2.x Community License, not Apache-2.0. The model creator states commercial use is available without a separate paid agreement for entities below US$10M annual revenue; entities at or above that threshold need a commercial agreement. The app requires users to acknowledge the license and links the full agreement.
 - LTX-2.5 public Space access can be tried without a token; an optional Hugging Face read-only token stays in page memory only and may associate requests with the user's account. Its `xlarge` GPU allocation consumes 2× quota. A Free Hugging Face account includes 5 minutes of daily ZeroGPU quota; an unauthenticated visitor gets 2 minutes. The quota resets 24 hours after first GPU use, and xlarge requests consume 2× quota; this is often insufficient for repeated high-quality clips. Start with 2 seconds. Do not add pre-paid credits if you want to avoid provider charges. Prompt enhancement is enabled by default and runs on a separate helper Space before video inference; it may add queue latency and falls back to the original prompt if unavailable.
@@ -84,7 +84,7 @@ The AI Media Lab and Sound Department Audio Studio offer phone-first cloud gener
 - The token field is memory-only and cleared when the page is reloaded or the user taps Clear token. Use a read-only Hugging Face token, never a write token.
 - The app does not upload the complete studio database to Hugging Face. Each feature sends only its necessary context: the selected film-writing context to Gemma, prompt + source image to Media Lab, and narration text/reference audio or SFX prompt to Audio Studio.
 
-## Generated media handoff — v0.14.2
+## Generated media handoff — v0.14.3
 
 - LTX-2.5 fixed-duration mode exposes the Space's 1–5 second control. Optional Auto length lets the model duration head choose a clip up to 15 seconds. Auto length reserves GPU capacity for the 15-second worst case, even when the model returns a shorter clip.
 - When a generated MP4 or image file can be fetched from the Space, the Studio stores the media bytes in the project's IndexedDB `mediaAssets` store and creates a Final Editor timeline asset. The Editor opens with the clip already present.
@@ -117,7 +117,7 @@ Tests cover the department registry, project migration, Ethiopic Unicode, relati
 
 ## Deployment status
 
-**Current release candidate:** v0.14.2 on branch `ux/smart-simple-studio-v0-14-0`; PR #17 remains Draft and unmerged. Production is not replaced by this branch.
+**Current release candidate:** v0.14.3 on branch `ux/smart-simple-studio-v0-14-0`; PR #17 remains Draft and unmerged. Production is not replaced by this branch.
 
 - Production URL: https://antenehe-ai-studio.antenehemasresha4.workers.dev/
 - Production application remains v0.13.5 until the owner approves and promotes the release.
@@ -134,7 +134,7 @@ The Antenehe AI STUDIO application code is MIT licensed. Third-party models, dat
 
 
 
-## Final Video Editor — v0.14.2
+## Final Video Editor — v0.14.3
 
 - Built into Post-production as a separate Final Video Editor view.
 - Uses [WebAV 1.2.8](https://github.com/WebAV-Tech/WebAV), MIT-licensed and based on browser WebCodecs. Its pinned modules load from esm.sh on first use; internet access is needed to load the SDK.
@@ -146,7 +146,7 @@ The Antenehe AI STUDIO application code is MIT licensed. Third-party models, dat
 - Advanced colour grading, multicam, keyframe automation, proxies and professional VFX remain outside this lightweight browser editor.
 
 
-## Kaggle Film Factory — v0.14.2
+## Kaggle Film Factory — v0.14.3
 
 The optional Kaggle workflow moves batch video generation off the Android phone and into the user's own Kaggle Notebook session. It uses **Wan2.1 T2V 1.3B** as a smaller local-GPU fallback and **Chatterbox Amharic** for narration/dialogue. The adapter is CC-BY-SA-4.0 over an MIT base; the result ZIP includes model attribution. The primary in-app video model is now WaveForcing-1.3B via a free shared ZeroGPU Space; LTX-2.5 is an optional high-quality alternative.
 
