@@ -25,7 +25,7 @@ test("quota edge function authenticates members before server-side quota access"
 
 test("failed media generation can safely release its reserved quota through the authenticated edge function", () => {
   assert.match(authSource, /export async function releaseStudioUsage\(feature\)/);
-  assert.match(authSource, /requestStudioQuota\("release", sessionData\.session \|\| null, feature\)/);
+  assert.match(authSource, /requestStudioQuota\("release", data\.session \|\| null, feature\)/);
   assert.match(quotaSource, /action === "release"/);
   assert.match(quotaSource, /admin\.rpc\(["']release_ai_quota["']/);
   assert.match(quotaSource, /release_guest_ai_quota/);
