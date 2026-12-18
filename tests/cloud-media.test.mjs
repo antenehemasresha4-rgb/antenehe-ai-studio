@@ -14,12 +14,14 @@ import {
 test("cloud providers point to the inspected public Hugging Face Spaces", () => {
   assert.equal(getProvider("image").id, "AhmedAbdelrazik/FLUX.1-schnell");
   assert.equal(getProvider("image").api, "/infer");
-  assert.equal(getProvider("video").id, "Lightricks/LTX-2.5");
-  assert.equal(getProvider("video").api, "/run");
-    assert.equal(getProvider("video").host, "https://lightricks-ltx-2-5.hf.space");
-  assert.equal(getProvider("video").title, "LTX-2.5 Distilled");
-  assert.equal(getProvider("video").id, "Lightricks/LTX-2.5");
-  assert.equal(getProvider("video").api, "/run");
+  assert.equal(getProvider("video").id, "hugging-apps/wave-forcing");
+  assert.equal(getProvider("video").api, "/generate");
+  assert.equal(getProvider("video").host, "https://hugging-apps-wave-forcing.hf.space");
+  assert.equal(getProvider("video").title, "WaveForcing 1.3B · 4-step");
+  assert.equal(getProvider("video").license, "Apache-2.0");
+  assert.equal(getProvider("video", "ltx25").id, "Lightricks/LTX-2.5");
+  assert.equal(getProvider("video", "ltx25").api, "/run");
+  assert.equal(getProvider("video", "ltx25").host, "https://lightricks-ltx-2-5.hf.space");
   assert.equal(getProvider("unknown"), null);
 });
 
@@ -46,10 +48,10 @@ test("mobile media page includes token safety notice and cloud modes", () => {
   assert.match(page, /cloudToken/);
   assert.match(page, /localStorage/);
   assert.match(page, /FLUX\.1 Schnell/);
-  assert.match(page, /LTX-2\.5/);
+  assert.match(page, /WaveForcing/);\n  assert.match(page, /LTX-2\.5/);
   assert.doesNotMatch(page, /Wan2\.2|wanvideo-studio|lighter fallback/i);
   assert.match(page, /cloudVideoEngine/);
-  assert.equal((page.match(/<option value="ltx25"/g)||[]).length,1);
+  assert.equal((page.match(/<option value="wave4" selected/g)||[]).length,1);\n  assert.equal((page.match(/<option value="ltx25"/g)||[]).length,1);
   assert.doesNotMatch(page,/value="wan22"|Wan2\.2|wanvideo-studio/i);
   assert.match(page, /cloudLtxTerms/);
   assert.match(page, /cloudVideoAspect/);
@@ -111,10 +113,18 @@ test("LTX-2.5 public Space access is optional-token and requires explicit model 
 });
 
 
-test("LTX-2.5 client follows the inspected public Space API contract", () => {
+test("WaveForcing is the free default and follows the inspected public Space API contract", () => {
+  assert.match(cloudSource, /id: "hugging-apps\/wave-forcing"/);
+  assert.match(cloudSource, /api: "\/generate"/);
+  assert.match(cloudSource, /hugging-apps-wave-forcing\.hf\.space/);
+  assert.match(cloudSource, /inputs = \[prompt\.value\.trim\(\), "4-step", duration, value\]/);
+  assert.match(cloudSource, /client\.submit\(provider\.api, inputs\)/);
+  assert.match(cloudSource, /WaveForcing-1\.3B · 832×480 · 16 FPS/);
+});
+test("LTX-2.5 remains an optional higher-quota alternative with its inspected API contract", () => {
+  assert.match(cloudSource, /id: "Lightricks\/LTX-2\.5"/);
   assert.match(cloudSource, /api: "\/run"/);
   assert.match(cloudSource, /dimensions\.height, dimensions\.width,\s*duration, value, decoder, autoLength, false/);
-  assert.match(cloudSource, /client\.submit\(provider\.api, inputs\)/);
   assert.match(cloudSource, /lightricks-ltx-2-5\.hf\.space/);
   assert.doesNotMatch(cloudSource, /chopperblu-ltx-2-5-demo/);
 });
@@ -122,7 +132,7 @@ test("LTX-2.5 client follows the inspected public Space API contract", () => {
 
 test("LTX-2.5 clearly separates synchronized soundtrack from Amharic speech generation", () => {
   const page = renderCloudMediaLab("en");
-  assert.match(page, /spoken Amharic dialogue must be generated separately in Audio Studio with OmniVoice/);
+  assert.match(page, /WaveForcing creates silent 832×480 clips/);\n  assert.match(page, /Chatterbox Amharic TTS workflow/);
   assert.match(page, /Automatic lip-sync is not included/);
 });
 
