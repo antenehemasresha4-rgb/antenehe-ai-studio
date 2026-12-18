@@ -18,12 +18,6 @@ export const MODEL_CATALOG = {
       license:"Apache-2.0 fine-tune metadata; upstream k2-fsa/OmniVoice base CC-BY-NC-4.0",
       size:"~2.45 GB checkpoint",
       status:"Audio Studio preview only; non-commercial QA; commercial rights not cleared"
-    },
-    {
-      id:"facebook/mms-tts-amh",
-      license:"CC-BY-NC-4.0",
-      size:"~145 MB checkpoint",
-      status:"research/local fallback only; non-commercial license and Latin uroman input conversion required"
     }
   ],
   video: {
