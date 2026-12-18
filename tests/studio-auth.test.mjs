@@ -23,6 +23,18 @@ test("quota edge function authenticates members before server-side quota access"
   assert.match(quotaSource, /consume_guest_ai_quota/);
 });
 
+test("failed media generation can safely release its reserved quota through the authenticated edge function", () => {
+  assert.match(authSource, /export async function releaseStudioUsage\(feature\)/);
+  assert.match(authSource, /requestStudioQuota\("release", sessionData\.session \|\| null, feature\)/);
+  assert.match(quotaSource, /action === "release"/);
+  assert.match(quotaSource, /admin\.rpc\(["']release_ai_quota["']/);
+  assert.match(quotaSource, /release_guest_ai_quota/);
+  const media = readFileSync(new URL("../cloud-media-lab.js", import.meta.url), "utf8");
+  assert.match(media, /quotaReserved = true/);
+  assert.match(media, /await releaseStudioUsage\(quotaFeature\)/);
+  assert.match(media, /quotaReserved = false/);
+});
+
 test("text generation verifies identity and consumes quota server-side", () => {
   assert.match(generateSource, /admin\.auth\.getUser\(token\)/);
   assert.match(generateSource, /admin\.rpc\(["']consume_ai_quota["']/);
