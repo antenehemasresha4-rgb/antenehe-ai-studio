@@ -6,13 +6,20 @@ This branch adds account access and server-controlled AI quotas without moving f
 - Public URL: https://antenehe-ai-studio.antenehemasresha4.workers.dev/
 - Hosting is online-first on the existing Cloudflare Worker. Offline/PWA behavior is optional and is not required for the studio to operate.
 - The public Worker uses `src/worker.js` and `wrangler.jsonc` to serve the built `dist/` Static Assets bundle through the `ASSETS` binding. It does not contain Supabase service-role credentials or AI provider secrets.
-- GitHub's automatic Cloudflare deploy workflow requires a repository Actions secret named `CLOUDFLARE_API_TOKEN` with Worker Scripts write permission. The current release was deployed directly through the authorized Cloudflare connection; do not paste API tokens into chat or commit them to Git.
+- GitHub's automatic Cloudflare deploy workflow requires a repository Actions secret named `CLOUDFLARE_API_TOKEN` with Worker Scripts write permission. The production Worker remains unchanged while this branch is under review. The current CI workflow deploys the same Static Assets configuration only from main after validation and skips safely if the CLOUDFLARE_API_TOKEN secret is absent. Do not paste API tokens into chat or commit them to Git.
 
 ## Supabase project
 - Project ID: `bcwctlmhxjclftpgpelf`
 - The browser uses only the publishable key embedded in `studio-auth.js`.
 - The Supabase service-role key is never included in browser code or Git.
 - `studio-generate` and `studio-quota` are Supabase Edge Functions. They disable gateway JWT verification only because they verify member tokens themselves and apply IP-hash quotas to anonymous guest requests; requests still require the project's publishable API key.
+
+## Verified live function versions and compatibility
+- Last checked 2026-12-18: `studio-generate` is ACTIVE v11 and `studio-quota` is ACTIVE v5.
+- The current production browser shell (v0.13.5) sends quota-consume requests as `{ feature }`. The deployed v5 quota function requires an explicit `action`, so media quota reservations can fail until the compatible Edge Function update is deployed.
+- The v0.14.2 branch fixes this safely: the browser sends explicit `action`; the new quota function also accepts the old `{ feature }` shape as a consume-only compatibility path, rejects unknown explicit actions, enforces a 2 KB UTF-8 body limit, and pins `@supabase/supabase-js@2.120.0`.
+- These Edge Function source updates are not yet deployed. Do not describe production quota compatibility as fixed until the active `studio-quota` version is rechecked after deployment.
+- The legacy `auth.uid()` quota RPC permissions migration has already been applied to the live database; the old RPCs are no longer executable by `anon`, `authenticated` or `service_role`. Current quota RPCs remain service-role-only.
 
 ## Required Auth dashboard settings
 Before public sign-up is enabled:
