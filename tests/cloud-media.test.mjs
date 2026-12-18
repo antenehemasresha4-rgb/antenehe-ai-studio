@@ -50,7 +50,7 @@ test("mobile media page includes token safety notice and cloud modes", () => {
   assert.match(page, /cloudAutoLength/);
   assert.match(page, /15 seconds|15 ሰከንድ/);
   assert.match(page, /cloudSourceImage/);
-  assert.match(page, /AI account connection \(optional\)/);
+  assert.match(page, /የAI መለያ ግንኙነት/);
   assert.match(page, /<details class="panel cloud-auth">/);
   assert.match(page, /free ZeroGPU quota/i);
   assert.match(page, /localStorage\/IndexedDB\/Studio database/);
