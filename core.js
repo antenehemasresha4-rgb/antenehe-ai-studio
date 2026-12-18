@@ -8,10 +8,16 @@ export const MODEL_CATALOG = {
   },
   tts: [
     {
+      id:"gabar-tech/chatterbox-amharic",
+      license:"CC-BY-SA-4.0 adapter + MIT base",
+      size:"~194 MB adapter plus separately downloaded Chatterbox base weights",
+      status:"Kaggle Film Factory Amharic TTS; attribution/share-alike obligations apply; default voice available; optional voice cloning requires informed consent; PerTh watermark retained; Kaggle runtime not yet verified"
+    },
+    {
       id:"Lab-et/omnivoice-amharic",
-      license:"Apache-2.0",
+      license:"Apache-2.0 fine-tune metadata; upstream k2-fsa/OmniVoice base CC-BY-NC-4.0",
       size:"~2.45 GB checkpoint",
-      status:"active Amharic specialist; pronunciation, dialect and dialogue quality still require human review"
+      status:"Audio Studio preview only; non-commercial QA; commercial rights not cleared"
     },
     {
       id:"facebook/mms-tts-amh",
