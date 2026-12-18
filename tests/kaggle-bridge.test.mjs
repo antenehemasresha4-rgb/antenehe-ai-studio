@@ -110,6 +110,10 @@ test("Kaggle Film Factory consumes the Studio render plan and protects resumable
   assert.match(source, /gabar-tech\/chatterbox-amharic/);
   assert.match(source, /voiceTimeline/);
   assert.match(source, /ttsLicense/);
+  assert.match(source, /TTS_MODEL_REVISION = "ddaf3dfe40a094d725f28a45132713a68c23849f"/);
+  assert.match(source, /TTS_BASE_REVISION = "5bb1f6ee58e50c3b8d408bc82a6d3740c2db6e18"/);
+  assert.match(source, /chatterbox-tts @ git\\+https:\\/\\/github\\.com\\/resemble-ai\\/chatterbox@5de7a54aa4e5e2baadb0182dde554908b48b85c2/);
+  assert.doesNotMatch(source, /OmniVoice|CC-BY-NC-4\\.0/);
   assert.match(source, /TTS-ATTRIBUTION\\.md/);
   assert.match(source, /CC-BY-SA-4\\.0/);
   assert.match(source, /Character identity and wardrobe continuity/);
