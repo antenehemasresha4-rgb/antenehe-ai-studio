@@ -36,7 +36,7 @@ test("live acceptance connects Gemma Amharic writing to TTS narration and video 
     "AMHARIC_NARRATION_MARKER",
     "ENGLISH_VIDEO_PROMPT_MARKER",
     "verifyOmniVoiceAmharic(generated.narration)",
-    "verifyLtxAndAssembleFilm(voicePath, generated.visualPrompt)"
+    "verifyLtxAndAssembleFilm(voicePath, generated.visualPrompt, stage => completedStages.push(stage))"
   ]) assert.ok(smoke.includes(required), "Missing end-to-end acceptance stage: " + required);
 });
 
