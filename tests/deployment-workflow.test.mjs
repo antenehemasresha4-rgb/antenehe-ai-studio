@@ -6,6 +6,10 @@ const ci = await readFile(new URL("../.github/workflows/ci.yml", import.meta.url
 const supabaseConfig = await readFile(new URL("../supabase/config.toml", import.meta.url), "utf8");
 const worker = await readFile(new URL("../src/worker.js", import.meta.url), "utf8");
 
+test("main pushes trigger validation so the gated production deployment can run", () => {
+  assert.match(ci, /push:\s*\n\s*branches:\s*\[[^\]]*\bmain\b/);
+});
+
 test("production deployment runs only after validation and only from main", () => {
   const providerCheck = ci.indexOf("run: npm run test:providers");
   const deployStep = ci.indexOf("Deploy public Cloudflare Worker after CI passes");
