@@ -65,6 +65,9 @@ test("Kaggle manifest is versioned and explicitly marks media as excluded",()=>{
   assert.equal(value.targetDurationMinutes,15);
   assert.equal(value.containsSourceMedia,false);
   assert.ok(value.videoPipeline.includes("Wan-AI/Wan2.1-T2V-1.3B"));
+  assert.ok(value.voicePipeline.includes("gabar-tech/chatterbox-amharic"));
+  assert.ok(value.voicePipeline.includes("CC-BY-SA-4.0"));
+  assert.ok(value.voicePipeline.includes("ResembleAI/chatterbox"));
 });
 
 
@@ -91,6 +94,8 @@ test("Kaggle UI links the notebook source and project export without replacing t
   assert.match(html, /kaggleOpenEditor/);
   assert.match(html, /character\/location bible/);
   assert.match(html, /frame-accurate lip-sync/);
+  assert.match(html, /Chatterbox Amharic/);
+  assert.match(html, /CC-BY-SA-4.0/);
 });
 
 
@@ -109,8 +114,8 @@ test("Kaggle Film Factory consumes the Studio render plan and protects resumable
   assert.match(source, /tpad=stop_mode=clone/);
   assert.match(source, /not frame-accurate lip-synced/);
   assert.match(source, /voice_profiles/);
-  assert.match(source, /create_voice_clone_prompt/);
-  assert.match(source, /voice_clone_prompt/);
+  assert.match(source, /VOICE_CLONING_CONSENT_CONFIRMED/);
+  assert.match(source, /audio_prompt_path=str\\(profile\\) if profile is not None else None/);
   assert.match(source, /profile_duration < 10\.0/);
   assert.match(source, /BURN_AMHARIC_SUBTITLES = True/);
   assert.match(source, /NotoSansEthiopic-Regular\.ttf/);
