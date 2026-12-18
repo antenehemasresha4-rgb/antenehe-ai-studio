@@ -6,12 +6,12 @@ const source = await readFile(new URL("../sw.js", import.meta.url), "utf8");
 const app = await readFile(new URL("../app.js", import.meta.url), "utf8");
 
 test("service worker rotates the app-shell cache and versions mandatory browser assets", () => {
-  assert.match(source, /antenehe-studio-shell-v31/);
-  assert.match(source, /20261218-waveforging-v31/);
+  assert.match(source, /antenehe-studio-shell-v32/);
+  assert.match(source, /20261218-portrait-crop-v32/);
 });
 
 test("app registers the same versioned service worker that the PWA shell ships", () => {
-  assert.match(app, /register\("\.\/sw\.js\?v=20261218-waveforging-v31"/);
+  assert.match(app, /register\("\.\/sw\.js\?v=20261218-portrait-crop-v32"/);
 });
 
 test("source-only ComfyUI workflows are not precached by the cloud PWA", () => {
