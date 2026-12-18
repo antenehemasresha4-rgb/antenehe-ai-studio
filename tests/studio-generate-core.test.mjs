@@ -3,10 +3,12 @@ import assert from "node:assert/strict";
 import {
   COMPLETION_MARKER,
   CONTINUATION_TOKEN_BUDGET,
+  GRADIO_REQUEST_TIMEOUT_MS,
   MAX_GENERATION_ROUNDS,
   TASK_TOKEN_BUDGETS,
   appendGenerationChunk,
   buildContinuationMessages,
+  buildGradioChatArgs,
   buildInitialMessages,
   getAssistantText,
   getTaskTokenBudget,
@@ -20,6 +22,7 @@ test("Gemma output budget has an explicit budget for every supported Movie Creat
   }
   assert.equal(CONTINUATION_TOKEN_BUDGET, 1400);
   assert.equal(MAX_GENERATION_ROUNDS, 2);
+  assert.equal(GRADIO_REQUEST_TIMEOUT_MS, 65000);
   assert.equal(getTaskTokenBudget("concept"), 1500);
   assert.equal(getTaskTokenBudget("storyboardBatch"), 2400);
   assert.equal(getTaskTokenBudget("unknown"), 1400);
@@ -63,3 +66,41 @@ test("generation chunks join in order and the marker is removed only after compl
   assert.equal(stripCompletionMarker(combined), "first section\n\nsecond section");
   assert.throws(() => stripCompletionMarker("unfinished"), /incomplete AI response/);
 });
+
+
+test("Gemma @app.api uses named Gradio inputs instead of positional arguments", () => {
+  const args = buildGradioChatArgs("system", "Amharic prompt", "", 1500);
+  assert.equal(Array.isArray(args), false);
+  assert.deepEqual(Object.keys(args), [
+    "text", "files", "history", "thinking", "max_new_tokens",
+    "image_token_budget", "system_prompt", "temperature", "top_p",
+    "top_k", "repetition_penalty"
+  ]);
+  assert.match(args.text, /Amharic prompt/);
+  assert.deepEqual(args.files, []);
+  assert.deepEqual(args.history, []);
+  assert.equal(args.thinking, false);
+  assert.equal(args.max_new_tokens, 1500);
+  assert.equal(args.image_token_budget, 1024);
+  assert.equal(args.system_prompt, "system");
+  assert.equal(args.temperature, 0.7);
+  assert.equal(args.top_p, 0.9);
+  assert.equal(args.top_k, 20);
+  assert.equal(args.repetition_penalty, 1.0);
+});
+
+test("Gemma continuation sends the follow-up instruction with prior text in named history fields", () => {
+  const args = buildGradioChatArgs("system", "original request", "partial answer", 1400);
+  assert.equal(args.text.includes("CONTINUE THE SAME RESPONSE"), true);
+  assert.deepEqual(args.history, [
+    { role: "user", text: expectString(args.history[0].text), files: [] },
+    { role: "assistant", text: "partial answer", files: [] }
+  ]);
+  assert.match(args.history[0].text, /original request/);
+  assert.equal(args.max_new_tokens, 1400);
+});
+
+function expectString(value) {
+  assert.equal(typeof value, "string");
+  return value;
+}

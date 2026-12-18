@@ -5,6 +5,7 @@ import {
   getTaskTokenBudget,
   CONTINUATION_TOKEN_BUDGET,
   MAX_GENERATION_ROUNDS,
+  GRADIO_REQUEST_TIMEOUT_MS,
   buildGradioChatArgs,
   collectGradioJob,
   appendGenerationChunk,
@@ -195,7 +196,7 @@ Deno.serve(async (request: Request) => {
       let result: unknown;
       try {
         const timeoutPromise = new Promise<never>((_, reject) => {
-          timeoutId = setTimeout(() => reject(new Error("Gemma 4 Space request timed out after 54 seconds.")), 54000);
+          timeoutId = setTimeout(() => reject(new Error("Gemma 4 Space request timed out after 65 seconds.")), GRADIO_REQUEST_TIMEOUT_MS);
         });
         result = await Promise.race([collectGradioJob(job), timeoutPromise]);
       } catch (error) {

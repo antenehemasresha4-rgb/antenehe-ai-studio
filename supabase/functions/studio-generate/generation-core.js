@@ -33,6 +33,8 @@ export const TASK_TOKEN_BUDGETS = Object.freeze({
 
 export const CONTINUATION_TOKEN_BUDGET = 1400;
 export const MAX_GENERATION_ROUNDS = 2;
+// Keep two rounds under the Supabase Edge Function wall-clock budget.
+export const GRADIO_REQUEST_TIMEOUT_MS = 65000;
 
 export function getTaskTokenBudget(task) {
   return TASK_TOKEN_BUDGETS[String(task)] ?? 1400;
@@ -66,19 +68,21 @@ export function buildGradioChatArgs(system, prompt, previousContent, maxNewToken
       ]
     : [];
   const text = partial ? CONTINUATION_INSTRUCTION : initialPrompt;
-  return [
+  // This is a Gradio @app.api endpoint (not a Blocks positional endpoint).
+  // Gradio's generic Server API expects named arguments matching the Python signature.
+  return {
     text,
-    [],
+    files: [],
     history,
-    false,
-    Number(maxNewTokens),
-    1024,
-    String(system ?? ""),
-    0.7,
-    0.9,
-    20,
-    1.0
-  ];
+    thinking: false,
+    max_new_tokens: Number(maxNewTokens),
+    image_token_budget: 1024,
+    system_prompt: String(system ?? ""),
+    temperature: 0.7,
+    top_p: 0.9,
+    top_k: 20,
+    repetition_penalty: 1.0
+  };
 }
 
 export async function collectGradioJob(job) {
