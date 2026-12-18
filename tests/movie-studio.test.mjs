@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { readFileSync } from "node:fs";
+const movieSource = readFileSync(new URL("../movie-studio.js", import.meta.url), "utf8");
 import { buildMovieMessages, buildStoryboardImportRecords, buildStoryboardCoverageDirection, createStoryboardCoveragePlan, getMovieTask, parseStoryboardBatch, renderMovieStudio, validateMovieRequest } from "../movie-studio.js";
 
 const project = {
@@ -49,7 +51,6 @@ test("visual task asks for an English prompt with no text or watermark", () => {
 
 test("Movie Studio screen is Amharic-first and exposes save/apply/download actions", () => {
   const page = renderMovieStudio("am", project);
-  const source = await readFile(new URL("../movie-studio.js", import.meta.url), "utf8");
   assert.match(page, /AI Movie Creator/);
   assert.match(page, /movieGenerate/);
   assert.match(page, /movieSaveDraft/);
@@ -61,7 +62,7 @@ test("Movie Studio screen is Amharic-first and exposes save/apply/download actio
   assert.match(page, /movieStoryboardScene/);
   assert.match(page, /AI WRITING ENGINE/);
   assert.match(page, /movieOpenAudio/);
-  assert.match(source, /onNavigate\("sound"\)/);
+  assert.match(movieSource, /onNavigate\("sound"\)/);
   assert.doesNotMatch(page, /renderAudioStudio/);
 });
 
