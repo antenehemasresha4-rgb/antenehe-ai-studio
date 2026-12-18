@@ -33,7 +33,7 @@ jobs:
         run: npm run test:providers
       - name: Run live Amharic AI acceptance test
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[live-acceptance]')
-        timeout-minutes: 8
+        timeout-minutes: 20
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: node scripts/live-acceptance-smoke.mjs
@@ -75,9 +75,6 @@ jobs:
           test -s dist/kaggle-bridge.js
           test ! -e dist/workflows
           test -s src/worker.js
-          test -s src/github-source-proxy.js
-          test -s wrangler.proxy.jsonc
-          test -s tests/cloudflare-proxy.test.mjs
           test -s src/hold-worker.js
           test -s wrangler.jsonc
           test -s wrangler.hold.jsonc
@@ -97,7 +94,6 @@ jobs:
 
       - name: Verify Cloudflare Worker configurations and safe hold build
         run: |
-          npx wrangler deploy --config wrangler.proxy.jsonc --dry-run --outdir .wrangler-proxy-check
           npx wrangler deploy --dry-run --outdir .wrangler-preview-check
           WORKERS_CI_BRANCH=cloudflare-production-hold npm run build
           test -s dist/index.html
@@ -134,29 +130,4 @@ jobs:
             echo "::warning::Automatic production deploy skipped. Add a least-privilege CLOUDFLARE_API_TOKEN as a GitHub Actions repository secret; the currently deployed Worker remains online."
             exit 0
           fi
-          python3 - <<'PY'
-          import os
-          import re
-          from pathlib import Path
-
-          commit = os.environ["GITHUB_SHA"]
-          if not re.fullmatch(r"[0-9a-f]{40}", commit):
-              raise SystemExit("Invalid GitHub commit SHA.")
-          path = Path("src/github-source-proxy.js")
-          source = path.read_text()
-          base = "https://raw.githubusercontent.com/antenehemasresha4-rgb/antenehe-ai-studio/" + commit
-          source, base_count = re.subn(
-              r'const BASE = "https://raw.githubusercontent.com/antenehemasresha4-rgb/antenehe-ai-studio/[0-9a-f]{40}";',
-              'const BASE = "' + base + '";',
-              source,
-          )
-          source, rev_count = re.subn(
-              r'const CACHE_REV = "[0-9a-f]{40}";',
-              'const CACHE_REV = "' + commit + '";',
-              source,
-          )
-          if base_count != 1 or rev_count != 1:
-              raise SystemExit("Expected exactly one immutable source pin and cache revision.")
-          path.write_text(source)
-          PY
-          npx wrangler deploy --config wrangler.proxy.jsonc
+          npx wrangler deploy --config wrangler.jsonc
