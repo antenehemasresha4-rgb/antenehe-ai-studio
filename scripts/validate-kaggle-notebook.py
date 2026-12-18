@@ -26,13 +26,13 @@ factory_text = factory_path.read_text(encoding="utf-8")
 for marker in (
     "Wan-AI/Wan2.1-T2V-1.3B-Diffusers",
     "render-plan.csv", "renderPlanReady", "fingerprint", ", hashlib", "hashlib.sha256",
-    "ENABLE_AMHARIC_TTS = True", "OmniVoice.from_pretrained", "Lab-et/omnivoice-amharic", "voiceTimeline", "ttsLicense",
+    "ENABLE_AMHARIC_TTS = True", "load_amharic_tts", "gabar-tech/chatterbox-amharic", "chatterbox-tts @ git+https://github.com/resemble-ai/chatterbox", "voiceTimeline", "ttsLicense",
     "Character identity and wardrobe continuity", "voice_lines = []", "MAX_SHOTS == 0 and not voice_lines",
     "tpad=stop_mode=clone", "rendered_scene_ids", "rendered_duration_seconds", "def parse_timecode(value):",
     "explicit_start = parse_timecode(line.get(", "shot_actual_durations", "video_duration = sum(shot_actual_durations)",
     "scene_cursors", "authored_timecode_used", "def format_srt_timecode(seconds):",
     "rendered_subtitles.srt", "subtitleFile", "adelay=", "amix=inputs=", "videoDurationSeconds",
-    "voice_profiles", "create_voice_clone_prompt", "voice_clone_prompt", "profile_duration < 10.0",
+    "voice_profiles", "VOICE_CLONING_CONSENT_CONFIRMED", "audio_prompt_path=str(profile) if profile is not None else None", "profile_duration < 10.0", "CC-BY-SA-4.0", "TTS-ATTRIBUTION.md",
     "BURN_AMHARIC_SUBTITLES = True", "NotoSansEthiopic-Regular.ttf", "subtitlesBurnedIn", "not frame-accurate lip-synced", "antenehe-kaggle-result.zip"
 ):
     assert marker in factory_text, f"Current Film Factory missing: {marker}"
