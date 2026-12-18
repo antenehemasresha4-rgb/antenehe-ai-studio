@@ -109,7 +109,7 @@ test("Kaggle Film Factory consumes the Studio render plan and protects resumable
   assert.match(source, /load_amharic_tts/);
   assert.match(source, /Lab-et\/omnivoice-amharic/);
   assert.match(source, /voiceTimeline/);
-  assert.match(source, /ttsLicense/);
+  assert.match(source, /ttsLicense/);\n  assert.match(source, /TTS-ATTRIBUTION\\.md/);\n  assert.match(source, /CC-BY-SA-4\\.0/);
   assert.match(source, /Character identity and wardrobe continuity/);
   assert.match(source, /tpad=stop_mode=clone/);
   assert.match(source, /not frame-accurate lip-synced/);
