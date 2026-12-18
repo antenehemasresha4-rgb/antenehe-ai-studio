@@ -52,7 +52,7 @@ test("mobile media page includes token safety notice and cloud modes", () => {
   assert.match(page, /cloudSourceImage/);
   assert.match(page, /Advanced connection/);
   assert.match(page, /<details class="panel cloud-auth">/);
-  assert.match(page, /free quota is limited/i);
+  assert.match(page, /free ZeroGPU quota/i);
   assert.match(page, /not saved to localStorage, IndexedDB or the Studio database/i);
 });
 
