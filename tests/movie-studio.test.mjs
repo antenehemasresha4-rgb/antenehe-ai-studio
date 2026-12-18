@@ -61,6 +61,7 @@ test("Movie Studio screen is Amharic-first and exposes save/apply/download actio
   assert.match(page, /movieStoryboardSceneWrap/);
   assert.match(page, /movieStoryboardScene/);
   assert.match(page, /AI WRITING ENGINE/);
+  assert.match(page, /የሥራ ፍሰት/);
   assert.match(page, /movieOpenAudio/);
   assert.match(page, /id="movieOutput" class="movie-output" rows="8"/);
   assert.match(page, /id="movieAdvancedTools"/);
