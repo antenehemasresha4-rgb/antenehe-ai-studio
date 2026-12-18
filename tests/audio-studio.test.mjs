@@ -23,7 +23,7 @@ test("Audio Studio renders in-app TTS, optional reference voice and SFX controls
   assert.match(page, /voiceReferenceAudio/);
   assert.match(page, /voiceGenerate/);
   assert.match(page, /OmniVoice/);
-  assert.match(page, /CC-BY-NC-4\\.0/);
+  assert.match(page, /CC-BY-NC-4\.0/);
   assert.match(page, /Non-commercial test only/);
   assert.match(page, /voiceNonCommercialAck/);
   assert.match(page, /voiceReferenceConsent/);
