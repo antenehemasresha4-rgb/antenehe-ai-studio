@@ -224,6 +224,7 @@ export function renderCloudMediaLab(language = "am", project = {}) {
             <input id="cloudSeed" type="number" min="0" max="2147483647" value="42">
           </div>
           <div class="field" id="cloudVideoEngineWrap" hidden>
+            <p id="cloudVideoEngineInfo" class="sr-only" aria-hidden="true"></p>
             <select id="cloudVideoEngine" class="internal-control" aria-label="Video model"><option value="ltx25" selected>LTX-2.5</option></select>
           </div>
           <div id="cloudLtxControlsWrap" class="field full" hidden>
