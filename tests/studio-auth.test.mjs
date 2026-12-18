@@ -24,7 +24,7 @@ test("quota edge function authenticates members before server-side quota access"
 });
 
 test("public media quota actions cannot refund or bypass daily attempt limits", () => {
-  assert.match(authSource, /JSON\\.stringify\\(action === "status" \\? \\{ action: "status" \\} : \\{ action, feature \\}\\)/);
+  assert.ok(authSource.includes('body: JSON.stringify(action === "status" ? { action: "status" } : { action, feature })'));
   assert.ok(quotaSource.includes('body.action === "consume" ? "consume" : null'));
   assert.match(quotaSource, /Unsupported quota action/);
   assert.doesNotMatch(quotaSource, /action === "release"|release_ai_quota|release_guest_ai_quota/);
@@ -65,7 +65,6 @@ test("text generation accepts standard Authorization bearer spacing", () => {
   assert.ok(!generateSource.includes("authHeader.match(/^Bearer" + slash + slash + "s+"));
 });
 
-
 test("studio-generate continues incomplete Gemma output and only accepts a marked completion", () => {
   assert.match(generationCoreSource, /concept: 1500/);
   assert.match(generationCoreSource, /outline: 1700/);
@@ -86,7 +85,6 @@ test("movie creator never saves or applies an incomplete AI response as a comple
   assert.match(movie, /Incomplete output was not accepted; quota restored/);
 });
 
-
 test("public account and quota messages use neutral product language", () => {
   assert.doesNotMatch(authSource, /free daily|free AI limits|ነፃ የAI|ነፃ ሙከራ/i);
   assert.doesNotMatch(quotaSource, /Your free|free guest/i);
@@ -94,7 +92,6 @@ test("public account and quota messages use neutral product language", () => {
   assert.match(authSource, /daily guest allowance/);
   assert.match(quotaSource, /daily guest allowance/);
 });
-
 
 test("owner account shows one localized quota explanation and a distinct signed-in status", () => {
   assert.match(authSource, /ownerQuota: "በStudio ውስጥ የAI አጠቃቀም/);
