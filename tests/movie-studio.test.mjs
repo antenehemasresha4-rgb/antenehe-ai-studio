@@ -59,7 +59,9 @@ test("Movie Studio screen is Amharic-first and exposes save/apply/download actio
   assert.match(page, /movieStoryboardSceneWrap/);
   assert.match(page, /movieStoryboardScene/);
   assert.match(page, /AI WRITING ENGINE/);
-  assert.match(page, /movieOpenAudio/);\n  assert.match(page, /onNavigate\("sound"\)/);\n  assert.doesNotMatch(page, /renderAudioStudio/);
+  assert.match(page, /movieOpenAudio/);
+  assert.match(page, /onNavigate\("sound"\)/);
+  assert.doesNotMatch(page, /renderAudioStudio/);
 });
 
 test("movie page escapes project title in HTML", () => {
