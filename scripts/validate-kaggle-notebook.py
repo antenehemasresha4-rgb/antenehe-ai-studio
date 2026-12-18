@@ -22,7 +22,7 @@ def validate_notebook(path: Path, min_cells: int, min_code_cells: int):
 
 factory_path = Path("kaggle/antenehe_film_factory.ipynb")
 factory = validate_notebook(factory_path, min_cells=8, min_code_cells=7)
-factory_text = "\\n".join("".join(cell.get("source", [])) if isinstance(cell.get("source", []), list) else str(cell.get("source", "")) for cell in factory.get("cells", []))
+factory_text = chr(10).join("".join(cell.get("source", [])) if isinstance(cell.get("source", []), list) else str(cell.get("source", "")) for cell in factory.get("cells", []))
 for marker in (
     "Wan-AI/Wan2.1-T2V-1.3B-Diffusers",
     "render-plan.csv", "renderPlanReady", "fingerprint", ", hashlib", "hashlib.sha256",
