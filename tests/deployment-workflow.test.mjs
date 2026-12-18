@@ -50,7 +50,9 @@ test("the CI runner does not attempt npm caching without a committed lockfile", 
   assert.doesNotMatch(ci, /cache:\s*npm/);
 });
 
-test("the duplicate standalone deployment workflow has been removed", async () => {
+test("obsolete Pages hold and duplicate PR-only workflows are removed", async () => {
+  await assert.rejects(access(new URL("../.github/workflows/pages.yml", import.meta.url)));
+  await assert.rejects(access(new URL("../.github/workflows/pr-checks.yml", import.meta.url)));
   await assert.rejects(access(new URL("../.github/workflows/deploy-cloudflare.yml", import.meta.url)));
 });
 
