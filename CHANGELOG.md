@@ -13,6 +13,7 @@ All notable changes to Antenehe AI STUDIO are documented here.
 - Align PWA shell, asset URLs and service-worker registration at cache v32; bump package/core/displayed version to 0.14.3.
 - Make the Final Video Editor automatically center-crop landscape clips into the 9:16 portrait canvas, while preserving full-frame contain behavior for 16:9 landscape exports.
 - Update model registry, provider contract smoke tests, responsive QA and documentation for the new free-first video path.
+- Deploy and verify Supabase Edge Functions `studio-quota` v6 and `studio-generate` v12; quota v6 remains backward-compatible with the existing production v0.13.5 request shape.
 
 ### Validation boundary
 - A real free WaveForcing 4-step inference returned a 60-frame MP4 (832×480 at 16 FPS, 3.75 seconds); the temporary provider output has not yet been downloaded and visually reviewed.
