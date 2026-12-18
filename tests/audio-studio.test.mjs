@@ -67,3 +67,12 @@ test("voice and sound-effect failures restore reserved Studio quota", async () =
   assert.match(source, /let quotaReserved = false;/);
   assert.match(source, /quotaReserved = true;/);
 });
+
+
+test("audio Spaces prefer direct public origins and fall back to Space IDs", async () => {
+  const source = await readFile(new URL("../audio-studio.js", import.meta.url), "utf8");
+  assert.match(source, /Client\.connect\(host, options\)/);
+  assert.match(source, /Client\.connect\(space, options\)/);
+  assert.match(source, /getClient\(VOICE_SPACE, VOICE_HOST, currentToken\)/);
+  assert.match(source, /getClient\(SFX_SPACE, SFX_HOST, currentToken\)/);
+});
