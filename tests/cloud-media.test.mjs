@@ -23,6 +23,12 @@ test("cloud providers point to the inspected public Hugging Face Spaces", () => 
   assert.equal(getProvider("unknown"), null);
 });
 
+test("hosted Gradio connection prefers the direct Space URL and keeps the Space ID fallback", () => {
+  assert.match(cloudSource, /Client\\.connect\\(provider\\.host, options\\)/);
+  assert.match(cloudSource, /Client\\.connect\\(provider\\.id, options\\)/);
+  assert.match(cloudSource, /Direct Space URL/);
+});
+
 test("cloud prompt validation trims whitespace and enforces a size cap", () => {
   assert.match(validateCloudPrompt("  "), /required/i);
   assert.equal(validateCloudPrompt("  cinematic scene  "), "");
