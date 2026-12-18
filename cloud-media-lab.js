@@ -390,7 +390,7 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
   };
   const syncMode = () => {
     const isVideo = mode.value === "video";
-    $("#cloudModeInfo").textContent = providerText(mode.value, language);
+    $("#cloudModeInfo").textContent = providerText(mode.value, language, videoEngine.value);
     $("#cloudImageSizeWrap").hidden = isVideo;
     syncVideoEngine();
     $("#cloudGenerate").textContent = isVideo ? (am ? "✦ ቪዲዮ ፍጠር" : "✦ Generate video") : (am ? "✦ ምስል ፍጠር" : "✦ Generate image");
@@ -442,7 +442,7 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
     const provider = getProvider(selectedMode, selectedEngine);
     const isLtxVideo = selectedMode === "video" && selectedEngine === "ltx25";
     const isWaveVideo = selectedMode === "video" && selectedEngine === "wave4";
-    const source = sourceInput.files[0];
+    const source = isLtxVideo ? sourceInput.files[0] : null;
     const autoLength = isLtxVideo && $("#cloudAutoLength").checked;
     if (isLtxVideo && !$("#cloudLtxTerms").checked) {
       setStatus(am ? "LTX-2.x License መመሪያዎችን አንብበህ መቀበል አለብህ።" : "Review and accept the LTX-2.x Community License before using this model.", "danger");
@@ -481,11 +481,11 @@ export function bindCloudMediaLab(root, { language = "am", toast = () => {}, pro
         const size = Number($("#cloudImageSize").value) || 1024;
         inputs = [prompt.value.trim(), value, false, size, size, 4];
       } else {
-        const { handle_file } = await loadGradioClient();
-        const duration = Number($("#cloudDuration").value) || 2;
+        const duration = Number($("#cloudDuration").value) || (isWaveVideo ? 15 : 2);
         if (isWaveVideo) {
           inputs = [prompt.value.trim(), "4-step", duration, value];
         } else if (isLtxVideo) {
+          const { handle_file } = await loadGradioClient();
           let imageFile = null;
           let sourceWidth = 16;
           let sourceHeight = 9;
