@@ -21,6 +21,16 @@ This branch adds account access and server-controlled AI quotas without moving f
 - Both branch Edge Function updates are deployed and verified active: `studio-quota` v6 and `studio-generate` v12. Quota v6 preserves the legacy consume request used by the production v0.13.5 shell while supporting explicit actions in v0.14.3.
 - The legacy `auth.uid()` quota RPC permissions migration has already been applied to the live database; the old RPCs are no longer executable by `anon`, `authenticated` or `service_role`. Current quota RPCs remain service-role-only.
 
+## Security audit notes (2026-12-18)
+- Supabase Security Advisor reports leaked-password protection is disabled. This is an Auth hardening setting and remains to be enabled in the Supabase Auth dashboard.
+- Security Advisor also reports RLS disabled on `private.owner_allowlist` and `private.ai_guest_usage_daily`. A direct PostgreSQL privilege check confirmed the `private` schema has no USAGE for `anon` or `authenticated`, and neither role has SELECT/INSERT on those tables. They are not currently reachable through the public client API, but RLS is still recommended as defense-in-depth.
+- RLS was not enabled automatically. Review and approve this SQL after confirming the service-role/security-definer access path:
+  ```sql
+  alter table private.owner_allowlist enable row level security;
+  alter table private.ai_guest_usage_daily enable row level security;
+  ```
+- The legacy quota RPC revocation migration is applied; current quota RPC execution remains service-role-only.
+
 ## Required Auth dashboard settings
 Before public sign-up is enabled:
 1. In Supabase Dashboard → Authentication → Sign In / Providers, enable Email/password sign-in.
